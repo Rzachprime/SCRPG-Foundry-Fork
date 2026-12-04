@@ -8,7 +8,7 @@ if (Test-Path -LiteralPath $Destination) { throw 'Choose an empty, new staging d
 $privateRoot = (Resolve-Path -LiteralPath $PrivateData).Path
 $stage = New-Item -ItemType Directory -Path $Destination
 $root = New-Item -ItemType Directory -Path (Join-Path $stage.FullName 'scrpg')
-foreach ($name in @('SCRPG.js','README.md','PORTING.md','NPCS.md','system.json','template.json','SCSS','dist','lang','module','packs','templates')) {
+foreach ($name in @('SCRPG.js','README.md','PORTING.md','NPCS.md','MINIONS.md','system.json','template.json','SCSS','dist','lang','module','packs','templates')) {
     Copy-Item -LiteralPath (Join-Path $repo $name) -Destination $root.FullName -Recurse
 }
 $target = Join-Path $root.FullName 'system.json'

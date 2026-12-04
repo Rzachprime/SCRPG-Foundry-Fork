@@ -1,6 +1,8 @@
 import * as dice from "../dice.js";
 import * as status from "../status.js";
 import * as scene from "../scene.js";
+import { LINKABLE_MINION_TYPES, SUMMON_LINK_FLAG, normalizeSummonLinks, worldMinionId,
+    addSummonLink, assignSummonAbility, removeSummonLink } from "../npcs/summon-links.js";
 
 /**
  * An Actor sheet for hero or villain type actors.
@@ -46,6 +48,21 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         data.config = CONFIG.SCRPG;
 
         if (this.actor.type == "hero") {
+            data.canEditSummonLinks = this.isEditable && this.actor.isOwner;
+            const linkAbilities = this.actor.items.filter(item => item.type === "ability");
+            const types = { summon: "Summon", singleMinion: "Individual Minion",
+                minionGroup: "Minion Group", minion: "Legacy Minion Roster" };
+            data.summonLinks = normalizeSummonLinks(this.actor.getFlag("scrpg", SUMMON_LINK_FLAG)).map(link => {
+                const candidate = game.actors.get(link.actorId);
+                const npc = candidate?.visible && LINKABLE_MINION_TYPES.includes(candidate.type) ? candidate : null;
+                const source = linkAbilities.find(item => item.id === link.abilityId);
+                return { id: link.actorId, name: npc?.name ?? "Actor unavailable", img: npc?.img,
+                    type: npc && types[npc.type], die: npc?.system?.dieType,
+                    inactive: Boolean(npc?.system?.knockedOut || npc?.system?.dismissed),
+                    openable: Boolean(npc), abilityName: source?.name, staleAbility: Boolean(link.abilityId && !source),
+                    abilities: linkAbilities.map(item => ({ id: item.id, name: item.name, selected: item.id === link.abilityId }))
+                };
+            });
             data.enrichedModeDescriptionMain = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.main, { async: true });
             data.enrichedModeDescriptionGreen1 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.Green1, { async: true });
             data.enrichedModeDescriptionGreen2 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.Green2, { async: true });
@@ -208,7 +225,30 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     /*  Event Listeners and Handlers
     /* -------------------------------------------- */
 
+    _onChangeInput(event) {
+        if (event.target?.hasAttribute?.("data-summon-link-ability")) return;
+        return super._onChangeInput(event);
+    }
+
     activateListeners(html) {
+        html.find("[data-open-summon-link]").on("click", event => {
+            const id = event.currentTarget.dataset.openSummonLink;
+            const listed = normalizeSummonLinks(this.actor.getFlag("scrpg", SUMMON_LINK_FLAG)).some(row => row.actorId === id);
+            const npc = game.actors.get(id);
+            if (listed && npc?.visible && LINKABLE_MINION_TYPES.includes(npc.type)) npc.sheet?.render(true);
+        });
+        if (this.isEditable && this.actor.isOwner) {
+            html.find("[data-remove-summon-link]").on("click", event => {
+                const id = event.currentTarget.dataset.removeSummonLink;
+                void this._queueSummonLinkWrite(() => removeSummonLink(this.actor, id));
+            });
+            html.find("[data-summon-link-ability]").on("change", event => {
+                const input = event.currentTarget;
+                const id = input.dataset.summonLinkAbility;
+                const value = input.value;
+                void this._queueSummonLinkWrite(() => assignSummonAbility(this.actor, id, value));
+            });
+        }
 
         if (this.actor.isOwner) {
 
@@ -1148,6 +1188,29 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             status.HealthUpdate(scene, health, actor);
             this.actor.update({ "system.wounds.value": health });
         }
+    }
+
+    _queueSummonLinkWrite(callback) {
+        const pending = (this._summonLinkWrites ?? Promise.resolve()).then(callback);
+        this._summonLinkWrites = pending.catch(error => {
+            ui.notifications.warn(error.message ?? String(error));
+            return false;
+        });
+        return this._summonLinkWrites;
+    }
+
+    async _onDropActor(event, data) {
+        if (this.actor.type !== "hero" || !event.target?.closest?.("[data-summon-link-drop]")) {
+            return super._onDropActor(event, data);
+        }
+        if (!this.isEditable || !this.actor.isOwner) return false;
+        const match = typeof data?.uuid === "string" && /^Actor\.([a-zA-Z0-9]{16})$/.exec(data.uuid);
+        const id = worldMinionId(data, match ? game.actors.get(match[1]) : null);
+        if (!id) {
+            ui.notifications.warn("Drop a world Summon or Minion actor here. Import compendium actors first.");
+            return false;
+        }
+        return this._queueSummonLinkWrite(() => addSummonLink(this.actor, id));
     }
 
     async _onDropItem(event, data) {

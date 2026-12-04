@@ -1,5 +1,6 @@
 import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, villainHealthZone,
-    villainRollFormula, summarizeRoll, lieutenantSave, lowerLieutenantDie } from "../npcs/rules.js";
+    villainRollFormula, summarizeRoll, lieutenantSave, lowerLieutenantDie, minionSave, summonDieFromEffect, minionAllowedActions,
+    groupCounts, groupReinforce, groupRequestedRolls, groupDamageSaves, prototypePortraitUpdate, GROUP_ROLL_LIMIT } from "../npcs/rules.js";
 
 const dice = DIE_SIDES.map(n => ({ value: "d" + n, label: "d" + n }));
 const label = (value) => String(value ?? "");
@@ -35,9 +36,17 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
         }
         return {
             ...context, system, npcName: this.actor.name, editable: this.isEditable,
+            npcPortrait: this.actor.img, prototypeImage: this.actor.prototypeToken?.texture?.src,
             dice, basicActions: BASIC_ACTIONS, abilities,
             savingDie: dice.map(d => ({ ...d, selected: d.value === system.dieType }))
         };
+    }
+
+    _onChangeInput(event) {
+        // A scratch amount is not an Actor field. Don't save/rerender while the
+        // GM is filling out a roll, or blur-to-click can replace the amount.
+        if (event.target?.hasAttribute?.("data-scrpg-local")) return;
+        return super._onChangeInput(event);
     }
 
     activateListeners(html) {
@@ -72,7 +81,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
             .filter(i => !builds.includes(i))
             .filter(item => allow.includes(item?.type))
             .filter(item => item.type !== "ability" || !item.flags?.scrpg?.audience
-                || item.flags.scrpg.audience === this.actor.type)
+                || item.flags.scrpg.audience === (this.actor.type === "singleMinion" ? "minion" : this.actor.type))
             .map(item => {
                 const copy = foundry.utils.deepClone(item);
                 delete copy._id;
@@ -90,6 +99,21 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     async handleNPCAction(action, button) {
+        if (action === "choose-portrait") {
+            const picker = new foundry.applications.apps.FilePicker.implementation({
+                type: "image", current: this.actor.img,
+                callback: async path => {
+                    try {
+                        if (this.actor.isOwner && path) await this.actor.update({ img: path });
+                    } catch (error) { notify(error); }
+                }
+            });
+            return picker.browse();
+        }
+        if (action === "portrait-to-token") {
+            await this.actor.update(prototypePortraitUpdate(this.actor.img));
+            return ui.notifications.info("Portrait copied to the prototype token. Tokens already placed are unchanged.");
+        }
         if (action === "create") {
             const type = button.dataset.itemType;
             if (!VALID_NPC_ITEMS[this.actor.type].includes(type)) return;
@@ -195,22 +219,32 @@ export class SCRPGVillainSheet extends NPCSheet {
     }
 }
 
-export class SCRPGLieutenantSheet extends NPCSheet {
+class SingleDieNPCSheet extends NPCSheet {
+    get savePolicy() { return lieutenantSave; }
+    get inactive() { return Boolean(this.actor.system.knockedOut); }
+    get label() { return "lieutenant"; }
+    get allowedActions() { return [...BASIC_ACTIONS]; }
+
+    async getData(options) {
+        return { ...await super.getData(options), basicActions: this.allowedActions, inactive: this.inactive };
+    }
+
     async handleNPCAction(action, button) {
-        const { knockedOut, dieType } = this.actor.system;
-        if (["roll-action", "roll-ability", "save", "degrade"].includes(action) && knockedOut) {
-            return ui.notifications.warn("This lieutenant is knocked out.");
+        const { dieType } = this.actor.system;
+        if (["roll-action", "roll-ability", "save", "degrade", "minor-twist"].includes(action) && this.inactive) {
+            return ui.notifications.warn("This " + this.label + " is not active.");
         }
         if (action === "roll-action" || action === "roll-ability") {
             const ability = action === "roll-ability" ? this.actor.items.get(button.dataset.itemId) : null;
             const name = ability?.name ?? button.dataset.actionName;
-            if (!ability && !BASIC_ACTIONS.includes(name)) return;
+            if (action === "roll-ability" && (ability?.type !== "ability" || ability.system.type !== "A")) return;
+            if (!ability && !this.allowedActions.includes(name)) return;
             const roll = new foundry.dice.Roll("d" + dieSides(dieType)).evaluateSync();
             return roll.toMessage({ speaker: this.speaker(), flavor: foundry.utils.escapeHTML(name) });
         }
         if (action === "save") {
-            const damage = this.form.querySelector("[data-lieutenant-damage]").value;
-            let result = lieutenantSave(dieType, damage);
+            const damage = this.form.querySelector("[data-lieutenant-damage], [data-single-die-damage]").value;
+            let result = this.savePolicy(dieType, damage);
             if (result.outcome === "no-damage") return;
             let roll;
             if (result.outcome === "roll-save") {
@@ -220,7 +254,7 @@ export class SCRPGLieutenantSheet extends NPCSheet {
                 const formula = (twice ? "2" + dieType + "kh" : dieType)
                     + (mod < 0 ? " - " + Math.abs(mod) : " + " + mod);
                 roll = new foundry.dice.Roll(formula).evaluateSync();
-                result = lieutenantSave(dieType, damage, roll.total);
+                result = this.savePolicy(dieType, damage, roll.total);
             }
             await this.applySave(result.changes);
             const flavor = "Damage save (" + Number(damage) + "): " + result.outcome.replaceAll("-", " ")
@@ -228,7 +262,6 @@ export class SCRPGLieutenantSheet extends NPCSheet {
             if (roll) return roll.toMessage({ speaker: this.speaker(), flavor });
             return foundry.documents.ChatMessage.create({ speaker: this.speaker(), content: flavor });
         }
-        if (action === "degrade") return this.applySave(lowerLieutenantDie(dieType));
         return super.handleNPCAction(action, button);
     }
 
@@ -237,5 +270,139 @@ export class SCRPGLieutenantSheet extends NPCSheet {
         if ("die" in changes) updates["system.dieType"] = changes.die;
         if ("knockedOut" in changes) updates["system.knockedOut"] = changes.knockedOut;
         if (Object.keys(updates).length) return this.actor.update(updates);
+    }
+}
+
+
+export class SCRPGLieutenantSheet extends SingleDieNPCSheet {
+    async handleNPCAction(action, button) {
+        if (action === "degrade" && !this.inactive) {
+            return this.applySave(lowerLieutenantDie(this.actor.system.dieType));
+        }
+        return super.handleNPCAction(action, button);
+    }
+}
+
+const selectOptions = (options, value) => options.map(({ id, name }) => ({
+    value: id, label: name, selected: id === value
+}));
+
+export class SCRPGMinionSheet extends SingleDieNPCSheet {
+    get savePolicy() { return minionSave; }
+    get label() { return "minion"; }
+    get allowedActions() { return minionAllowedActions(this.actor.system.commandedAction); }
+    get template() { return "systems/scrpg/templates/sheets/minion-npc.hbs"; }
+
+    async getData(options) {
+        const data = await super.getData(options);
+        const actionChoices = [{ id: "", name: "Any basic action (autonomous)" },
+            ...BASIC_ACTIONS.map(name => ({ id: name, name }))];
+        return { ...data, titleLabel: "Minion", actionChoices: selectOptions(actionChoices, data.system.commandedAction) };
+    }
+
+    async handleNPCAction(action, button) {
+        if (action === "minor-twist" && !this.inactive) {
+            const confirmed = await foundry.appv1.api.Dialog.confirm({
+                title: "Pay the minor twist?",
+                content: "<p>Knock this minion out to keep its Overcome success.</p>"
+            });
+            if (confirmed) return this.applySave({ knockedOut: true });
+            return;
+        }
+        return super.handleNPCAction(action, button);
+    }
+}
+
+export class SCRPGSummonSheet extends SCRPGMinionSheet {
+    get label() { return "summon"; }
+    get inactive() { return super.inactive || Boolean(this.actor.system.dismissed); }
+
+    async getData(options) {
+        const data = await super.getData(options);
+        const heroes = [...game.actors].filter(actor => actor.type === "hero" && actor.visible);
+        const timings = [{ id: "summoner-start", name: "Start of summoner's turn" },
+            { id: "now-and-start", name: "Immediately, then at the start of summoner's turn" },
+            { id: "other", name: "As specified by the source ability" }];
+        const durations = [{ id: "scene", name: "End of scene" }, { id: "manual", name: "Special / manual" }];
+        const forms = this.actor.items.filter(item => item.type === "minionForm");
+        return { ...data, titleLabel: "Summon", isSummon: true,
+            summoners: selectOptions(heroes, data.system.summonerId),
+            timings: selectOptions(timings, data.system.turnTiming),
+            durations: selectOptions(durations, data.system.durationMode),
+            forms: await Promise.all(forms.map(async form => ({
+                id: form.id, name: form.name,
+                description: await foundry.applications.ux.TextEditor.implementation.enrichHTML(form.system.description ?? "")
+            })))
+        };
+    }
+
+    async handleNPCAction(action, button) {
+        if (action === "creation-die") {
+            const result = this.form.querySelector("[data-summon-creation-result]").value;
+            return this.actor.update({ "system.dieType": summonDieFromEffect(result) });
+        }
+        if (action === "dismiss") return this.actor.update({ "system.dismissed": true });
+        if (action === "restore") return this.actor.update({ "system.dismissed": false });
+        return super.handleNPCAction(action, button);
+    }
+}
+
+
+export class SCRPGMinionGroupSheet extends NPCSheet {
+    get template() { return "systems/scrpg/templates/sheets/minion-group-npc.hbs"; }
+    get allowedActions() { return minionAllowedActions(this.actor.system.commandedAction); }
+
+    async getData(options) {
+        const data = await super.getData(options);
+        const sys = this.actor.system;
+        const counts = groupCounts(sys.counts);
+        const actionChoices = [{ id: "", name: "Any basic action (autonomous)" },
+            ...BASIC_ACTIONS.map(name => ({ id: name, name }))];
+        return { ...data, titleLabel: "Minion Group", basicActions: this.allowedActions,
+            actionChoices: selectOptions(actionChoices, sys.commandedAction), buckets: dice.map(d => ({
+                ...d, count: counts[d.value], selected: sys.dieType === d.value
+            })), activeCount: Object.values(counts).reduce((sum, count) => sum + count, 0), rollLimit: GROUP_ROLL_LIMIT
+        };
+    }
+
+    saveFormula(die) {
+        const mod = Number(this.actor.system.saveModifier ?? 0);
+        if (!Number.isSafeInteger(mod) || Math.abs(mod) > 999) throw new Error("Invalid save modifier.");
+        const twice = this.form.querySelector("[data-save-twice]").checked;
+        return (twice ? "2" + die + "kh" : die) + (mod < 0 ? " - " + Math.abs(mod) : " + " + mod);
+    }
+
+    async handleNPCAction(action, button) {
+        const sys = this.actor.system;
+        if (action === "reinforce-group") {
+            const count = this.form.querySelector("[data-reinforcement-count]").value;
+            return this.actor.update({ "system.counts": groupReinforce(sys.counts, sys.dieType, count) });
+        }
+        if (["group-roll", "group-save", "group-ability"].includes(action)) {
+            const die = "d" + dieSides(this.form.querySelector("[data-active-tier]").value);
+            const count = groupRequestedRolls(sys.counts, die, this.form.querySelector("[data-affected-count]").value);
+            const ability = action === "group-ability" ? this.actor.items.get(button.dataset.itemId) : null;
+            if (action === "group-ability" && (ability?.type !== "ability" || ability.system.type !== "A")) return;
+            if (action === "group-roll" && !this.allowedActions.includes(button.dataset.actionName)) return;
+            const saving = action === "group-save";
+            const damage = Number(this.form.querySelector("[data-group-damage]").value);
+            if (saving && (!Number.isSafeInteger(damage) || damage < 1)) throw new Error("Enter positive whole-number damage.");
+            const formula = saving ? this.saveFormula(die) : die;
+            const rolls = Array.from({ length: count }, () => new foundry.dice.Roll(formula).evaluateSync());
+            const results = rolls.map(roll => roll.total);
+            let title = (ability?.name ?? button.dataset.actionName ?? "Damage saves") + " (" + count + " × " + die + ")";
+            if (saving) {
+                const next = groupDamageSaves(sys.counts, die, damage, results);
+                await this.actor.update({ "system.counts": next.counts,
+                    "system.defeatedCount": Number(sys.defeatedCount ?? 0) + next.defeated });
+                title += " — " + next.defeated + " knocked out, " + next.downgraded + " stepped down, "
+                    + next.unchanged + " unchanged";
+            }
+            // Present each minion's result, not an aggregate damage total.
+            const content = "<p><strong>" + foundry.utils.escapeHTML(title) + "</strong></p><p>"
+                + results.join(", ") + "</p>";
+            return foundry.documents.ChatMessage.create({ speaker: this.speaker(), content, rolls });
+        }
+        return super.handleNPCAction(action, button);
     }
 }

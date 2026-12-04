@@ -1,0 +1,31 @@
+<section class="scrpg-summons-tab" data-summon-link-drop>
+  <h3>Summons and linked minions</h3>
+  <p>Drop a Summon, Individual Minion, Minion Group, or legacy roster from the Actors directory here.
+    Import compendium actors into Actors first. These links open the original actor and do not grant ownership.</p>
+  {{#each summonLinks}}
+  <div class="summon-roster-row">
+    {{#if img}}<img src="{{img}}" alt="" />{{else}}<span></span>{{/if}}
+    <div>
+      <strong>{{name}}</strong>
+      {{#if type}}<p>{{type}}{{#if die}} · {{die}}{{/if}}{{#if inactive}} · Inactive{{/if}}</p>{{/if}}
+      {{#if staleAbility}}<small>The earlier source ability no longer exists.</small>{{/if}}
+    </div>
+    {{#if ../canEditSummonLinks}}
+    <label>Source ability
+      <select data-summon-link-ability="{{id}}">
+        <option value="">No source assigned</option>
+        {{#each abilities}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+      </select>
+    </label>
+    {{else}}<span>{{abilityName}}</span>{{/if}}
+    <div>
+      {{#if openable}}<button type="button" data-open-summon-link="{{id}}">Open sheet</button>{{/if}}
+      {{#if ../canEditSummonLinks}}<button type="button" data-remove-summon-link="{{id}}" title="Unlink without deleting the Actor">Unlink</button>{{/if}}
+    </div>
+  </div>
+  {{else}}
+  <p>No actors linked yet. You can link a different actor for each kind or active instance.</p>
+  {{/each}}
+  {{> "systems/scrpg/templates/partials/summon-creation-chart.hbs"}}
+  <p>Use the named ability if it supplies a fixed die or different timing. A summon generally uses one die for its action and damage saves.</p>
+</section>

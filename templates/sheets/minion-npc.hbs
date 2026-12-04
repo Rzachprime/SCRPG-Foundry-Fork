@@ -1,0 +1,103 @@
+<form class="npc-sheet minion-npc-sheet" autocomplete="off">
+  <header class="npc-head">
+    <img src="{{actor.img}}" data-edit="img" title="{{npcName}}" alt="" />
+    <div><p class="npc-kicker">Sentinel Comics · {{titleLabel}}</p>
+      <input name="name" value="{{npcName}}" aria-label="{{titleLabel}} name" />
+      <label>Alias <input name="system.alias" value="{{system.alias}}" /></label>
+    </div>
+  </header>
+  {{> "systems/scrpg/templates/partials/npc-portrait.hbs"}}
+  <section class="npc-section npc-grid">
+    <label>Current die
+      <select name="system.dieType">
+        {{#each savingDie}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
+    <label>Basic action
+      <select name="system.commandedAction">
+        {{#each actionChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
+    <label class="npc-check"><input name="system.knockedOut" type="checkbox" {{checked system.knockedOut}} /> Knocked out</label>
+    <p><strong>{{#if inactive}}Inactive{{else}}Active{{/if}}</strong>{{#if system.dismissed}} · Dismissed{{/if}}. One die, no Health or GYRO track.</p>
+  </section>
+  {{#if isSummon}}
+  <section class="npc-section">
+    <h3>Summoner and duration</h3>
+    <div class="npc-grid">
+      <label>Summoner
+        <select name="system.summonerId">
+          <option value="">No hero linked</option>
+          {{#each summoners}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      <label>Source ability <input name="system.summonOrigin" value="{{system.summonOrigin}}" placeholder="Example: Make Minion" /></label>
+      <label>When it acts
+        <select name="system.turnTiming">
+          {{#each timings}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      <label>Expires
+        <select name="system.durationMode">
+          {{#each durations}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+    </div>
+    <label>Duration notes <input name="system.durationNotes" value="{{system.durationNotes}}" /></label>
+    <p>Turn and duration reminders only. The summoner field does not grant ownership or roll automatically.</p>
+    {{#if editable}}
+    <div class="npc-buttons">
+      {{#if system.dismissed}}<button type="button" data-npc-action="restore">Restore summon</button>
+      {{else}}<button type="button" data-npc-action="dismiss">Dismiss summon</button>{{/if}}
+    </div>
+    {{/if}}
+  </section>
+  <section class="npc-section">
+    <h3>Creation and forms · pp. 86–88</h3>
+    {{> "systems/scrpg/templates/partials/summon-creation-chart.hbs"}}
+    <p>Use the chart only if the source uses the Minion-Maker creation result. A fixed die from another source can be selected directly above.</p>
+    {{#if editable}}
+    <label>Creation effect result <input data-summon-creation-result data-scrpg-local type="number" step="1" /></label>
+    <button type="button" data-npc-action="creation-die">Set die from result</button>
+    {{/if}}
+    <ol class="npc-rows item-list">
+      {{#each forms}}
+      <li class="item npc-row" data-item-id="{{id}}">
+        <div><strong>{{name}}</strong><div class="npc-rules">{{{description}}}</div></div>
+        <button type="button" data-open-item="{{id}}">Open form</button>
+        {{#if ../editable}}<button type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">×</button>{{/if}}
+      </li>
+      {{else}}
+      <li class="npc-empty">Drop a Minion Form item here if this summon uses a form.</li>
+      {{/each}}
+    </ol>
+  </section>
+  {{/if}}
+  {{#if editable}}
+  {{#unless inactive}}
+  <section class="npc-section">
+    <h3>Basic actions</h3>
+    <div class="npc-buttons">
+      {{#each basicActions}}<button type="button" data-npc-action="roll-action" data-action-name="{{this}}">{{this}}</button>{{/each}}
+    </div>
+  </section>
+  <section class="npc-section">
+    <h3>Damage save · pp. 17, 156</h3>
+    <label>Final damage after reductions <input data-single-die-damage data-scrpg-local type="number" min="0" step="1" value="0" /></label>
+    <div class="npc-grid">
+      <label>Save modifier <input name="system.saveModifier" type="number" step="1" value="{{system.saveModifier}}" /></label>
+      <label class="npc-check"><input data-save-twice data-scrpg-local type="checkbox" /> Roll twice, take higher (if allowed)</label>
+    </div>
+    <div class="npc-buttons">
+      <button type="button" data-npc-action="save">Resolve damage</button>
+      {{#unless isSummon}}<button type="button" data-npc-action="minor-twist">Pay minor twist (knock out)</button>{{/unless}}
+    </div>
+    <p>Failure knocks the minion out. A successful save steps the die down, except a successful d4 stays d4.</p>
+    {{#unless isSummon}}<p>The minor-twist knockout is for a GM-controlled minion's Overcome, not a hero-controlled summon.</p>{{/unless}}
+  </section>
+  {{/unless}}
+  {{/if}}
+  {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Signature abilities" entries=abilities editable=editable roll="roll-ability"}}
+  {{#if editable}}<button type="button" data-npc-action="create" data-item-type="ability">Add ability</button>{{/if}}
+  <section class="npc-section"><label>Notes <textarea name="system.notes" rows="4">{{system.notes}}</textarea></label></section>
+</form>

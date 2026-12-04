@@ -6,6 +6,7 @@
       <label>Alias <input name="system.alias" value="{{system.alias}}" /></label>
     </div>
   </header>
+  {{> "systems/scrpg/templates/partials/npc-portrait.hbs"}}
   <section class="npc-section npc-grid">
     <label>Current die
       <select name="system.dieType">
@@ -24,10 +25,10 @@
   </section>
   <section class="npc-section">
     <h3>Damage save · pp. 17, 156</h3>
-    <label>Final damage after reductions <input data-lieutenant-damage type="number" min="0" step="1" value="0" /></label>
+    <label>Final damage after reductions <input data-lieutenant-damage data-scrpg-local type="number" min="0" step="1" value="0" /></label>
     <div class="npc-grid">
       <label>Save modifier <input name="system.saveModifier" type="number" step="1" value="{{system.saveModifier}}" /></label>
-      <label class="npc-check"><input data-save-twice type="checkbox" /> Roll twice, take higher</label>
+      <label class="npc-check"><input data-save-twice data-scrpg-local type="checkbox" /> Roll twice, take higher</label>
     </div>
     <div class="npc-buttons"><button type="button" data-npc-action="save">Resolve damage</button>
       <button type="button" data-npc-action="degrade">Step die down (twist)</button>

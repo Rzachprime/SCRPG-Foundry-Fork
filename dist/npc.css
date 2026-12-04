@@ -17,3 +17,13 @@
 .scrpg-npc .npc-buttons button, .scrpg-npc .npc-row button { width:auto; }
 .scrpg-npc .npc-empty { font-style:italic; }
 .scrpg-npc .npc-rules { white-space:pre-line; }
+.scrpg-npc .npc-art-content { display:flex; align-items:center; gap:10px; }
+.scrpg-npc .npc-token-preview { flex:0 0 48px; width:48px; height:48px; object-fit:contain; }
+.npc-creation-chart caption { text-align:left; font-weight:bold; padding:4px 0; }
+.npc-creation-chart th, .npc-creation-chart td { text-align:left; padding:4px; }
+.SCRPG .scrpg-summons-tab { padding:8px; }
+.SCRPG .summon-roster-row { display:grid; grid-template-columns:44px minmax(90px, 1fr) minmax(125px, 1fr) auto; gap:8px; padding:6px; align-items:center; border-bottom:1px solid var(--color-border, #83785c); }
+.SCRPG .summon-roster-row img { width:44px; height:44px; object-fit:contain; }
+.SCRPG .summon-roster-row label { display:grid; gap:2px; min-width:0; }
+.SCRPG .summon-roster-row select { width:100%; }
+.SCRPG .summon-roster-row button { width:auto; }

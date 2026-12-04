@@ -1,0 +1,57 @@
+<form class="npc-sheet minion-group-sheet" autocomplete="off">
+  <header class="npc-head">
+    <img src="{{npcPortrait}}" title="{{npcName}}" alt="" />
+    <div><p class="npc-kicker">Sentinel Comics · Minion Group</p>
+      <input name="name" value="{{npcName}}" aria-label="Group name" />
+      <label>Alias <input name="system.alias" value="{{system.alias}}" /></label>
+    </div>
+  </header>
+  {{> "systems/scrpg/templates/partials/npc-portrait.hbs"}}
+  <section class="npc-section">
+    <h3>Horde roster</h3>
+    <p><strong>{{activeCount}} active</strong> · {{system.defeatedCount}} knocked out. Use this sheet for minions with the same identity and abilities.</p>
+    <div class="npc-grid">
+      {{#each buckets}}
+      <label>{{label}} active <input type="number" min="0" step="1" name="system.counts.{{value}}" value="{{count}}" /></label>
+      {{/each}}
+      <label>Knocked out <input type="number" min="0" step="1" name="system.defeatedCount" value="{{system.defeatedCount}}" /></label>
+      <label>Starting / reinforcement die
+        <select name="system.dieType">
+          {{#each buckets}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      <label>Basic action
+        <select name="system.commandedAction">
+          {{#each actionChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      {{#if editable}}<label>Number of reinforcements <input data-reinforcement-count data-scrpg-local type="number" min="1" step="1" value="1" /></label>{{/if}}
+    </div>
+    {{#if editable}}<button type="button" data-npc-action="reinforce-group">Add reinforcements</button>{{/if}}
+  </section>
+  {{#if editable}}
+  <section class="npc-section">
+    <h3>Batch actions and saves</h3>
+    <p>Each result belongs to one minion. Results are not added together. Roll up to {{rollLimit}} at a time.</p>
+    <div class="npc-grid">
+      <label>Current die tier to roll
+        <select data-active-tier data-scrpg-local>
+          {{#each buckets}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}} ({{count}} active)</option>{{/each}}
+        </select>
+      </label>
+      <label>Number of minions to roll <input data-affected-count data-scrpg-local type="number" min="1" step="1" value="1" /></label>
+      <label>Damage per affected minion <input data-group-damage data-scrpg-local type="number" min="1" step="1" /></label>
+      <label>Save modifier <input name="system.saveModifier" type="number" step="1" value="{{system.saveModifier}}" /></label>
+      <label class="npc-check"><input data-save-twice data-scrpg-local type="checkbox" /> Roll each save twice if allowed</label>
+    </div>
+    <div class="npc-buttons">
+      {{#each basicActions}}<button type="button" data-npc-action="group-roll" data-action-name="{{this}}">{{this}}</button>{{/each}}
+      <button type="button" data-npc-action="group-save">Resolve damage saves</button>
+    </div>
+    <p>Failed saves knock members out. Successful saves move survivors down one bucket; d4 survivors stay in d4.</p>
+  </section>
+  {{/if}}
+  {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Shared abilities" entries=abilities editable=editable roll="group-ability"}}
+  {{#if editable}}<button type="button" data-npc-action="create" data-item-type="ability">Add shared ability</button>{{/if}}
+  <section class="npc-section"><label>Notes <textarea name="system.notes" rows="4">{{system.notes}}</textarea></label></section>
+</form>

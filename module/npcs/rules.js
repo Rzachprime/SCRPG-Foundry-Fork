@@ -2,7 +2,10 @@ export const DIE_SIDES = Object.freeze([4, 6, 8, 10, 12]);
 export const BASIC_ACTIONS = Object.freeze(["Attack", "Boost", "Hinder", "Defend", "Overcome"]);
 export const VALID_NPC_ITEMS = Object.freeze({
     villain: ["power", "quality", "villainStatus", "ability", "mod", "villainApproach", "villainArchetype"],
-    lieutenant: ["ability"]
+    lieutenant: ["ability"],
+    singleMinion: ["ability"],
+    summon: ["ability", "minionForm"],
+    minionGroup: ["ability"]
 });
 
 export function dieSides(die) {
@@ -64,4 +67,83 @@ export function villainRollFormula(power, quality, status) {
 export function summarizeRoll(dice) {
     const [max, mid, min] = [...dice].map(die => Number(die.total)).sort((a, b) => b - a);
     return { max, mid, min };
+}
+
+
+// Core rulebook p. 17: reverse the lieutenant outcomes for failed and successful saves.
+// A minion that passes a save on d4 remains at d4, regardless of damage.
+export function minionSave(die, damage, save) {
+    const sides = dieSides(die);
+    const amount = integer(damage, "Damage");
+    if (!amount) return { outcome: "no-damage", changes: {} };
+    if (save == null) return { outcome: "roll-save", changes: {} };
+    if (integer(save, "Save", -9999) < amount) {
+        return { outcome: "knocked-out", changes: { knockedOut: true } };
+    }
+    if (sides === 4) return { outcome: "saved", changes: {} };
+    return { outcome: "degraded", changes: lowerLieutenantDie(die) };
+}
+
+// Minion-Maker's standard creation chart (p. 87). A specific ability can supply
+// a fixed die instead; the sheet keeps that editable rather than forcing the chart.
+export function summonDieFromEffect(value) {
+    const result = integer(value, "Creation result", -9999);
+    return result <= 0 ? "d4" : result <= 3 ? "d6" : result <= 7 ? "d8" : result <= 11 ? "d10" : "d12";
+}
+
+export function minionAllowedActions(commandedAction) {
+    if (commandedAction === "" || commandedAction == null) return [...BASIC_ACTIONS];
+    return BASIC_ACTIONS.includes(commandedAction) ? [commandedAction] : [];
+}
+
+
+export const GROUP_ROLL_LIMIT = 100;
+
+export function groupCounts(counts = {}) {
+    return Object.fromEntries(DIE_SIDES.map(sides => {
+        const die = "d" + sides;
+        return [die, integer(counts[die] ?? 0, die + " count")];
+    }));
+}
+
+export function groupReinforce(counts, die, count) {
+    const key = "d" + dieSides(die);
+    const next = groupCounts(counts);
+    next[key] = integer(next[key] + integer(count, "Reinforcement count", 1), "Group size");
+    return next;
+}
+
+export function groupRequestedRolls(counts, die, count) {
+    const key = "d" + dieSides(die);
+    const quantity = integer(count, "Number to roll", 1);
+    if (quantity > groupCounts(counts)[key]) throw new RangeError("There are not that many active minions in the selected die tier.");
+    if (quantity > GROUP_ROLL_LIMIT) throw new RangeError("Roll at most " + GROUP_ROLL_LIMIT + " minions at a time.");
+    return quantity;
+}
+
+// All saves are applied to members of the original bucket exactly once.
+export function groupDamageSaves(counts, die, damage, saves) {
+    const key = "d" + dieSides(die);
+    const amount = integer(damage, "Damage", 1);
+    const next = groupCounts(counts);
+    groupRequestedRolls(next, die, saves.length);
+    const results = { defeated: 0, downgraded: 0, unchanged: 0 };
+    for (const save of saves) {
+        const result = minionSave(die, amount, save);
+        if (result.outcome === "roll-save") throw new TypeError("Every group member must have a save result.");
+        if (result.changes.knockedOut) {
+            next[key]--;
+            results.defeated++;
+        } else if (result.changes.die) {
+            next[key]--;
+            next[result.changes.die]++;
+            results.downgraded++;
+        } else results.unchanged++;
+    }
+    return { counts: next, ...results };
+}
+
+export function prototypePortraitUpdate(image) {
+    if (typeof image !== "string" || !image.trim()) throw new TypeError("Choose a portrait first.");
+    return { "prototypeToken.texture.src": image };
 }

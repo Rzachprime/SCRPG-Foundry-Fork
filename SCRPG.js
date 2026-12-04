@@ -1,6 +1,6 @@
 import { SCRPG } from "./module/config.js";
 import SCRPGItemSheet from "./module/sheets/SCRPGItemSheet.js";
-import { SCRPGVillainSheet, SCRPGLieutenantSheet } from "./module/sheets/SCRPGNPCSheets.js";
+import { SCRPGVillainSheet, SCRPGLieutenantSheet, SCRPGMinionSheet, SCRPGSummonSheet, SCRPGMinionGroupSheet } from "./module/sheets/SCRPGNPCSheets.js";
 import SCRPGCharacterSheet from "./module/sheets/SCRPGCharacterSheet.js";
 
 //register all handlebars templates
@@ -23,7 +23,10 @@ async function preloadHandlebarsTemplates() {
         "systems/scrpg/templates/chat/partials/modDisplay.hbs",
         "systems/scrpg/templates/partials/miniongroups.hbs",
         "systems/scrpg/templates/partials/minionsheetbuttons.hbs",
-        "systems/scrpg/templates/partials/npc-abilities.hbs"
+        "systems/scrpg/templates/partials/npc-abilities.hbs",
+        "systems/scrpg/templates/partials/npc-portrait.hbs",
+        "systems/scrpg/templates/partials/summon-creation-chart.hbs",
+        "systems/scrpg/templates/partials/hero-summons.hbs"
     ];
 
     return foundry.applications.handlebars.loadTemplates(templatePaths);
@@ -76,6 +79,17 @@ Hooks.once("init", function () {
     });
     DocumentSheetConfig.registerSheet(Actor, "SCRPG", SCRPGLieutenantSheet, {
         types: ["lieutenant"], makeDefault: true, label: "SCRPG Lieutenant"
+    });
+
+    DocumentSheetConfig.registerSheet(Actor, "SCRPG", SCRPGMinionSheet, {
+        types: ["singleMinion"], makeDefault: true, label: "SCRPG Individual Minion"
+    });
+    DocumentSheetConfig.registerSheet(Actor, "SCRPG", SCRPGSummonSheet, {
+        types: ["summon"], makeDefault: true, label: "SCRPG Summon"
+    });
+
+    DocumentSheetConfig.registerSheet(Actor, "SCRPG", SCRPGMinionGroupSheet, {
+        types: ["minionGroup"], makeDefault: true, label: "SCRPG Minion Group"
     });
 
     registerSystemSettings();

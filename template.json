@@ -6,7 +6,10 @@
             "environment",
             "scene",
             "minion",
-            "lieutenant"
+            "lieutenant",
+            "singleMinion",
+            "summon",
+            "minionGroup"
         ],
         "templates": {
             "heroic": {
@@ -238,6 +241,43 @@
             "knockedOut": false,
             "notes": "",
             "saveModifier": 0
+        },
+        "singleMinion": {
+            "alias": "",
+            "dieType": "d6",
+            "knockedOut": false,
+            "saveModifier": 0,
+            "commandedAction": "",
+            "notes": ""
+        },
+        "summon": {
+            "alias": "",
+            "dieType": "d6",
+            "knockedOut": false,
+            "saveModifier": 0,
+            "commandedAction": "Attack",
+            "notes": "",
+            "summonerId": "",
+            "summonOrigin": "",
+            "turnTiming": "summoner-start",
+            "durationMode": "scene",
+            "durationNotes": "",
+            "dismissed": false
+        },
+        "minionGroup": {
+            "alias": "",
+            "dieType": "d6",
+            "commandedAction": "",
+            "saveModifier": 0,
+            "notes": "",
+            "defeatedCount": 0,
+            "counts": {
+                "d4": 0,
+                "d6": 0,
+                "d8": 0,
+                "d10": 0,
+                "d12": 0
+            }
         }
     },
     "Item": {

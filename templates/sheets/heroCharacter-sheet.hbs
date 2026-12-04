@@ -8,6 +8,7 @@
         {{#if (eq actor.limited false)}}
         <a class="item" data-tab="powerabilities">{{ localize "SCRPG.tabs.powers" }}</a>
         <a class="item" data-tab="auxiliary">{{ localize "SCRPG.tabs.auxiliary" }}</a>
+        <a class="item" data-tab="summons">Summons</a>
         {{/if}}
         {{/if}}
 
@@ -37,6 +38,9 @@
         </div>
         <div class="tab auxiliary" data-group="primary" data-tab="auxiliary">
             {{> "systems/scrpg/templates/partials/auxiliary.hbs"}}
+        </div>
+        <div class="tab summons" data-group="primary" data-tab="summons">
+            {{> "systems/scrpg/templates/partials/hero-summons.hbs"}}
         </div>
         {{/if}}
         {{/if}}

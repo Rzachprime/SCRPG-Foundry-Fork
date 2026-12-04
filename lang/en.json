@@ -3,7 +3,7 @@
     "ACTOR.TypeVillain": "Villain",
     "ACTOR.TypeEnvironment": "Environment",
     "ACTOR.TypeScene": "Scene",
-    "ACTOR.TypeMinion": "Minion/Lieutenant",
+    "ACTOR.TypeMinion": "Minion Roster (Legacy)",
     "ITEM.TypePower": "Power",
     "ITEM.TypeQuality": "Quality",
     "ITEM.TypeAbility": "Ability",
@@ -237,5 +237,11 @@
             "power": "Power Type",
             "twist": "Twist Color/Type"
         }
-    }
+    },
+    "ACTOR.TypeSingleminion": "Minion (Individual)",
+    "ACTOR.TypeSummon": "Summon",
+    "ACTOR.TypeLieutenant": "Lieutenant",
+    "ACTOR.TypeMiniongroup": "Minion Group",
+    "ACTOR.TypeSingleMinion": "Minion (Individual)",
+    "ACTOR.TypeMinionGroup": "Minion Group"
 }

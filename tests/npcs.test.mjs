@@ -90,7 +90,9 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     handlebars.registerHelper("eq", (a, b) => a === b);
     handlebars.registerHelper("checked", (x) => x ? "checked" : "");
     const source = path => readFile(new URL("../templates/" + path, import.meta.url), "utf8");
-    handlebars.registerPartial("systems/scrpg/templates/partials/npc-abilities.hbs", await source("partials/npc-abilities.hbs"));
+    for (const name of ["npc-abilities", "npc-portrait"]) {
+        handlebars.registerPartial("systems/scrpg/templates/partials/" + name + ".hbs", await source("partials/" + name + ".hbs"));
+    }
     const villain = handlebars.compile(await source("sheets/villain-npc.hbs"))({
         npcName: "Proof Villain", editable: true, system: { wounds: { value: 20, max: 50 } },
         powers: [{ id: "one", name: "Flight", dieType: "d10", selected: true }],
