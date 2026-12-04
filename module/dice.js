@@ -30,10 +30,10 @@ export async function TaskCheck(actor = null) {
 
     //Sets the roll formula and rolls it
     let rollFormula = "{" + d1 + "," + d2 + "," + d3 + "}";
-    let rollResult = new Roll(rollFormula).roll({ async: false });
+    let rollResult = new foundry.dice.Roll(rollFormula).evaluateSync();
 
     //Sorts dice in order of highest result
-    let diceresults = rollResult.dice.sort(function (a, b) { if (b.total - a.total == 0) { return b.faces - a.faces } else { return b.total - a.total } });
+    let diceresults = [...rollResult.dice].sort(function (a, b) { if (b.total - a.total == 0) { return b.faces - a.faces } else { return b.total - a.total } });
 
     //Assigns the higest result Max, mid result Mid and lowest result Min
     let dicePosition = ["Max", "Mid", "Min"];
@@ -75,22 +75,22 @@ export async function TaskCheck(actor = null) {
     await UnselectPersistentMods(actor);
 
     //renders roll template using mainroll.hbs
-    let render = await renderTemplate(messageTemplate, chatData)
+    let render = await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData)
 
     let messageData = {
-        speaker: ChatMessage.getSpeaker(),
+        speaker: foundry.documents.ChatMessage.getSpeaker(),
         content: render
     };
 
     //push roll result to chat
-    rollResult.toMessage(messageData);
+    return rollResult.toMessage(messageData);
 }
 
 /* Rolls either power, quality or status and displays to chat */
 export async function SingleCheck(roll = null, rollType = null, rollName = null, actor = null) {
     const messageTemplate = "systems/scrpg/templates/chat/minorroll.hbs";
     let color = game.settings.get("scrpg", "coloredDice");
-    let rollResult = new Roll(roll).evaluate({ async: false });
+    let rollResult = new foundry.dice.Roll(roll).evaluateSync();
     let coloring = "black";
     let mods = actor.mod;
     let modsOn = game.settings.get("scrpg", "mod");
@@ -135,15 +135,15 @@ export async function SingleCheck(roll = null, rollType = null, rollName = null,
     await UnselectPersistentMods(actor);
 
     //renders roll template using minorroll.hbs
-    let render = await renderTemplate(messageTemplate, chatData);
+    let render = await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData);
 
     let messageData = {
-        speaker: ChatMessage.getSpeaker(),
+        speaker: foundry.documents.ChatMessage.getSpeaker(),
         content: render,
     };
 
     //push roll result to chat
-    rollResult.toMessage(messageData);
+    return rollResult.toMessage(messageData);
 }
 
 //Function for displaying an item in the chat window
@@ -154,14 +154,14 @@ export async function ItemRoll(item = null) {
     }
     const messageTemplate = "systems/scrpg/templates/chat/" + item.type + "roll.hbs";
 
-    let render = await renderTemplate(messageTemplate, chatData)
+    let render = await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData)
 
     let messageData = {
-        speaker: ChatMessage.getSpeaker(),
+        speaker: foundry.documents.ChatMessage.getSpeaker(),
         content: render,
     };
 
-    return ChatMessage.create(messageData);
+    return foundry.documents.ChatMessage.create(messageData);
 }
 
 // Rolls all minions that are part of the same group
@@ -208,7 +208,7 @@ export async function RollAllMinions(actor = null, group = 1) {
     for (let i = 0; i < actor.heroMinion.length; i++) {
         if (actor.heroMinion[i].system.group == group) {
 
-            rollResult = new Roll(actor.heroMinion[i].system.dieType).evaluate({ async: false });
+            rollResult = new foundry.dice.Roll(actor.heroMinion[i].system.dieType).evaluateSync();
 
             //checks the number of die faces and attachs the corresponding dice image
             if ([4, 6, 8, 10, 12].indexOf(rollResult.dice[0].faces) > -1) {
@@ -219,12 +219,12 @@ export async function RollAllMinions(actor = null, group = 1) {
                 }
             };
 
-            minions[i] = {
+            minions.push({
                 groupName: groupName,
                 dice: actor.heroMinion[i].system.dieType,
                 name: actor.heroMinion[i].name,
                 rollResult: rollResult
-            };
+            });
         };
     };
 
@@ -234,14 +234,14 @@ export async function RollAllMinions(actor = null, group = 1) {
     }
     const messageTemplate = "systems/scrpg/templates/chat/minionsroll.hbs";
 
-    let render = await renderTemplate(messageTemplate, chatData)
+    let render = await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData)
 
     let messageData = {
-        speaker: ChatMessage.getSpeaker(),
+        speaker: foundry.documents.ChatMessage.getSpeaker(),
         content: render,
     };
 
-    return ChatMessage.create(messageData);
+    return foundry.documents.ChatMessage.create(messageData);
 
 }
 
@@ -253,33 +253,34 @@ export async function OutRoll(out = null) {
     }
     const messageTemplate = "systems/scrpg/templates/chat/outroll.hbs";
 
-    let render = await renderTemplate(messageTemplate, chatData)
+    let render = await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData)
 
     let messageData = {
-        speaker: ChatMessage.getSpeaker(),
+        speaker: foundry.documents.ChatMessage.getSpeaker(),
         content: render,
     };
 
-    return ChatMessage.create(messageData);
+    return foundry.documents.ChatMessage.create(messageData);
 }
 
 //helper functions
 async function RemoveUsedMods(actor) {
     //Delete mods afterwards
     let toDelId = actor.items.filter(it => it.type == "mod" && it.system.selected && !it.system.persistent).map(m => m._id);
-    actor.deleteEmbeddedDocuments("Item", toDelId);
+    if (toDelId.length) await actor.deleteEmbeddedDocuments("Item", toDelId);
 }
 
 async function UnselectPersistentMods(actor) {
     //unselects mods after roll
     let toUnselectId = actor.items.filter(it => it.type == "mod" && it.system.selected && it.system.persistent).map(m => m._id);
-    for (let i = 0; i < toUnselectId.length; i++) {
-        actor.items.get(toUnselectId[i]).update({ "system.selected": false });;
+    if (toUnselectId.length) {
+        await actor.updateEmbeddedDocuments("Item", toUnselectId.map(_id => ({ _id, "system.selected": false })));
     }
 }
 
 //Function for checking if all valid penalties have been used
-async function usedAllValidPenalties(mods) {
+async function usedAllValidPenalties(mods = []) {
+    mods ??= [];
     let selectedPenalties = mods.filter(m => (m.system.selected == true) && parseInt(m.system.value) < 0);
     let unselectedPenalties = mods.filter(m => !(m.system.selected == true) && parseInt(m.system.value) < 0);
 

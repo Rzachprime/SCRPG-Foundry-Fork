@@ -6,9 +6,9 @@ import * as scene from "../scene.js";
  * An Actor sheet for hero or villain type actors.
  */
 
-export default class SCRPGCharacterSheet extends ActorSheet {
+export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet {
     static get defaultOptions() {
-        return mergeObject(super.defaultOptions, {
+        return foundry.utils.mergeObject(super.defaultOptions, {
             template: "systems/scrpg/templates/sheets/heroCharacter-sheet.hbs",
             classes: ["SCRPG", "sheet", "actor"],
             tabs: [{ navSelector: ".sheet-tabs", contentSelector: ".sheet-body", initial: "info" }]
@@ -46,19 +46,19 @@ export default class SCRPGCharacterSheet extends ActorSheet {
         data.config = CONFIG.SCRPG;
 
         if (this.actor.type == "hero") {
-            data.enrichedModeDescriptionMain = await TextEditor.enrichHTML(this.object.system.modeDescription.main, { async: true });
-            data.enrichedModeDescriptionGreen1 = await TextEditor.enrichHTML(this.object.system.modeDescription.Green1, { async: true });
-            data.enrichedModeDescriptionGreen2 = await TextEditor.enrichHTML(this.object.system.modeDescription.Green2, { async: true });
-            data.enrichedModeDescriptionYellow1 = await TextEditor.enrichHTML(this.object.system.modeDescription.yellow1, { async: true });
-            data.enrichedModeDescriptionYellow2 = await TextEditor.enrichHTML(this.object.system.modeDescription.yellow2, { async: true });
-            data.enrichedModeDescriptionRed1 = await TextEditor.enrichHTML(this.object.system.modeDescription.red1, { async: true });
-            data.enrichedCostume = await TextEditor.enrichHTML(this.object.system.costume, { async: true });
-            data.enrichedFirstPrincipleRoleplaying = await TextEditor.enrichHTML(this.object.system.firstPrinciple.roleplaying, { async: true });
-            data.enrichedFirstPrincipleMinorTwist = await TextEditor.enrichHTML(this.object.system.firstPrinciple.minorTwist, { async: true });
-            data.enrichedFirstPrincipleMajorTwist = await TextEditor.enrichHTML(this.object.system.firstPrinciple.majorTwist, { async: true });
-            data.enrichedSecondPrincipleRoleplaying = await TextEditor.enrichHTML(this.object.system.secondPrinciple.roleplaying, { async: true });
-            data.enrichedSecondPrincipleMinorTwist = await TextEditor.enrichHTML(this.object.system.secondPrinciple.minorTwist, { async: true });
-            data.enrichedSecondPrincipleMajorTwist = await TextEditor.enrichHTML(this.object.system.secondPrinciple.majorTwist, { async: true });
+            data.enrichedModeDescriptionMain = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.main, { async: true });
+            data.enrichedModeDescriptionGreen1 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.Green1, { async: true });
+            data.enrichedModeDescriptionGreen2 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.Green2, { async: true });
+            data.enrichedModeDescriptionYellow1 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.yellow1, { async: true });
+            data.enrichedModeDescriptionYellow2 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.yellow2, { async: true });
+            data.enrichedModeDescriptionRed1 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.red1, { async: true });
+            data.enrichedCostume = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.costume, { async: true });
+            data.enrichedFirstPrincipleRoleplaying = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.firstPrinciple.roleplaying, { async: true });
+            data.enrichedFirstPrincipleMinorTwist = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.firstPrinciple.minorTwist, { async: true });
+            data.enrichedFirstPrincipleMajorTwist = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.firstPrinciple.majorTwist, { async: true });
+            data.enrichedSecondPrincipleRoleplaying = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.secondPrinciple.roleplaying, { async: true });
+            data.enrichedSecondPrincipleMinorTwist = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.secondPrinciple.minorTwist, { async: true });
+            data.enrichedSecondPrincipleMajorTwist = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.secondPrinciple.majorTwist, { async: true });
         }
 
         //prepares items for actor
@@ -212,15 +212,15 @@ export default class SCRPGCharacterSheet extends ActorSheet {
 
         if (this.actor.isOwner) {
 
-            new ContextMenu(html, ".ability-item", this.itemContextMenu);
-            new ContextMenu(html, ".power-item", this.itemContextMenu);
-            new ContextMenu(html, ".quality-item", this.itemContextMenu);
-            new ContextMenu(html, ".villain-status-item", this.itemContextMenu);
-            new ContextMenu(html, ".mod-item", this.itemContextMenu);
-            new ContextMenu(html, ".environmentTwist-item", this.itemContextMenu);
-            new ContextMenu(html, ".heroMinion-item", this.itemContextMenu);
-            new ContextMenu(html, ".minionForm-item", this.itemContextMenu);
-            new ContextMenu(html, ".initiativeActor-item", this.itemContextMenu);
+            new foundry.applications.ux.ContextMenu.implementation(html, ".ability-item", this.itemContextMenu, { jQuery: true });
+            new foundry.applications.ux.ContextMenu.implementation(html, ".power-item", this.itemContextMenu, { jQuery: true });
+            new foundry.applications.ux.ContextMenu.implementation(html, ".quality-item", this.itemContextMenu, { jQuery: true });
+            new foundry.applications.ux.ContextMenu.implementation(html, ".villain-status-item", this.itemContextMenu, { jQuery: true });
+            new foundry.applications.ux.ContextMenu.implementation(html, ".mod-item", this.itemContextMenu, { jQuery: true });
+            new foundry.applications.ux.ContextMenu.implementation(html, ".environmentTwist-item", this.itemContextMenu, { jQuery: true });
+            new foundry.applications.ux.ContextMenu.implementation(html, ".heroMinion-item", this.itemContextMenu, { jQuery: true });
+            new foundry.applications.ux.ContextMenu.implementation(html, ".minionForm-item", this.itemContextMenu, { jQuery: true });
+            new foundry.applications.ux.ContextMenu.implementation(html, ".initiativeActor-item", this.itemContextMenu, { jQuery: true });
 
             //item creation
             html.find(".item-create").click(this._onItemCreate.bind(this));
@@ -443,7 +443,7 @@ export default class SCRPGCharacterSheet extends ActorSheet {
         let element = event.currentTarget;
         let itemId = element.closest(".item").dataset.itemId;
 
-        let d = Dialog.confirm({
+        let d = foundry.appv1.api.Dialog.confirm({
             title: "Delete",
             content: "<p>Are you sure you want to delete this item?</p>",
             yes: () => this.actor.deleteEmbeddedDocuments("Item", [itemId]),
@@ -473,7 +473,7 @@ export default class SCRPGCharacterSheet extends ActorSheet {
                 break
         }
 
-        let d = Dialog.confirm({
+        let d = foundry.appv1.api.Dialog.confirm({
             title: "Delete",
             content: content,
             yes: () => this.actor.deleteEmbeddedDocuments("Item", itemsId),
@@ -494,7 +494,7 @@ export default class SCRPGCharacterSheet extends ActorSheet {
 
         content = "<p>Are you sure you want to delete all Minions in this group?</p>"
 
-        let d = Dialog.confirm({
+        let d = foundry.appv1.api.Dialog.confirm({
             title: "Delete",
             content: content,
             yes: () => this.actor.deleteEmbeddedDocuments("Item", itemsId),

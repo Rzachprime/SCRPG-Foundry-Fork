@@ -24,7 +24,7 @@ async function preloadHandlebarsTemplates() {
         "systems/scrpg/templates/partials/minionsheetbuttons.hbs"
     ];
 
-    return loadTemplates(templatePaths)
+    return foundry.applications.handlebars.loadTemplates(templatePaths);
 };
 
 // Sets up a system setting to run on and off colored dice as part of the roll templates
@@ -60,17 +60,15 @@ Hooks.once("init", function () {
 
     CONFIG.SCRPG = SCRPG;
 
-    //unregister core item sheets and use SCRPGItemSheet
-    Items.unregisterSheet("core", ItemSheet);
-    Items.registerSheet("SCRPG", SCRPGItemSheet, { makeDefault: true });
-
-    //unregister core actor sheet and use SCRPGHeroCharacterSheet
-    Actors.unregisterSheet("core", ActorSheet);
-    Actors.registerSheet("SCRPG", SCRPGCharacterSheet, { makeDefault: true });
+    // Keep the existing sheet registration IDs so old sheet preferences still resolve.
+    const { DocumentSheetConfig } = foundry.applications.apps;
+    const { Actor, Item } = foundry.documents;
+    DocumentSheetConfig.registerSheet(Item, "SCRPG", SCRPGItemSheet, { makeDefault: true });
+    DocumentSheetConfig.registerSheet(Actor, "SCRPG", SCRPGCharacterSheet, { makeDefault: true });
 
     registerSystemSettings();
 
-    preloadHandlebarsTemplates();
+    void preloadHandlebarsTemplates().catch(error => console.error("SCRPG | Template preload failed", error));
 });
 
 //handlebars helper that changes keywords used for ability/power aux to

@@ -10,11 +10,10 @@
             "name": "GamerDragon"
         }
     ],
-    "version": "1.5.5",
+    "version": "1.6.0-alpha.1",
     "compatibility": {
-        "minimum": "10",
-        "verified": "11",
-        "maximum": "11"
+        "minimum": "14",
+        "maximum": "14"
     },
     "esmodules": [
         "SCRPG.js"
@@ -37,11 +36,13 @@
             "path": "lang/en.json"
         }
     ],
-    "gridDistance": 5,
-    "gridUnits": "ft",
-    "primaryTokenAttribute": "health",
+    "primaryTokenAttribute": "wounds",
     "initiative": "N/A",
     "url": "https://gitlab.com/RabidRaccoon/scrpg",
-    "manifest": "https://gitlab.com/RabidRaccoon/scrpg/-/raw/main/system.json",
-    "download": "https://gitlab.com/RabidRaccoon/scrpg/-/archive/v1.5.5/scrpg-v1.5.5.zip"
+    "grid": {
+        "type": 1,
+        "distance": 5,
+        "units": "ft",
+        "diagonals": 0
+    }
 }

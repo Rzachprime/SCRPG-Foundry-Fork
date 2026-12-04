@@ -1,83 +1,38 @@
-export async function SceneReset(actor = null) {
-    actor.update({ "system.redSpace.current": 0 });
-    actor.update({ "system.yellowSpace.current": 0 });
-    actor.update({ "system.greenSpace.current": 0 });
-};
+// Update documents directly, independent of whether the Actors sidebar is open.
+export async function SceneReset(actor) {
+    return actor.update({
+        "system.redSpace.current": 0,
+        "system.yellowSpace.current": 0,
+        "system.greenSpace.current": 0
+    });
+}
 
-export async function SetGreen() {
-    let actors = game.actors.apps[0].documents;
-    for (let i = 0; i < actors.length; i++) {
-        if (actors[i].type == "hero") {
-            let health = actors[i].system.wounds.value;
-            let redHigh = actors[i].system.health.redHigh;
-            let yellowHigh = actors[i].system.health.yellowHigh;
-            actors[i].update({ "system.scene": "green" });
-            if (health <= redHigh) {
-                actors[i].update({ "system.thirdDieName": "red" });
-                if (actors[i].system.civilianMode == true) {
-                    actors[i].update({ "system.thirdDie": actors[i].system.statusDie.civilianRed });
-                } else {
-                    actors[i].update({ "system.thirdDie": actors[i].system.statusDie.red });
-                };
-            } else if (health <= yellowHigh) {
-                actors[i].update({ "system.thirdDieName": "yellow" });
-                if (actors[i].system.civilianMode == true) {
-                    actors[i].update({ "system.thirdDie": actors[i].system.statusDie.civilianYellow });
-                } else {
-                    actors[i].update({ "system.thirdDie": actors[i].system.statusDie.yellow });
-                };
-            } else {
-                actors[i].update({ "system.thirdDieName": "green" });
-                if (actors[i].system.civilianMode == true) {
-                    actors[i].update({ "system.thirdDie": actors[i].system.statusDie.civilianGreen });
-                } else {
-                    actors[i].update({ "system.thirdDie": actors[i].system.statusDie.green });
-                };
-            };
-        };
+// The worse of the scene and personal thresholds supplies the status die.
+export function sceneStatusUpdate(system, zone) {
+    const health = system.wounds.value;
+    const personal = health <= system.health.redHigh ? "red"
+        : health <= system.health.yellowHigh ? "yellow" : "green";
+    const order = ["green", "yellow", "red"];
+    const effective = order[Math.max(order.indexOf(zone), order.indexOf(personal))];
+    const split = system.dividedStatus && system.civilianMode;
+    const key = split ? "civilian" + effective[0].toUpperCase() + effective.slice(1) : effective;
+    return {
+        "system.scene": zone,
+        "system.thirdDieName": effective,
+        "system.thirdDie": system.statusDie[key]
     };
-};
+}
 
-export async function SetYellow() {
-    let actors = game.actors.apps[0].documents;
-    for (let i = 0; i < actors.length; i++) {
-        if (actors[i].type == "hero") {
-            let health = actors[i].system.wounds.value;
-            let redHigh = actors[i].system.health.redHigh;
-            actors[i].update({ "system.scene": "yellow" });
-            if (health <= redHigh) {
-                actors[i].update({ "system.thirdDieName": "red" });
-                if (actors[i].system.civilianMode == true) {
-                    actors[i].update({ "system.thirdDie": actors[i].system.statusDie.civilianRed });
-                } else {
-                    actors[i].update({ "system.thirdDie": actors[i].system.statusDie.red });
-                };
-            } else {
-                actors[i].update({ "system.thirdDieName": "yellow" });
-                if (actors[i].system.civilianMode == true) {
-                    actors[i].update({ "system.thirdDie": actors[i].system.statusDie.civilianYellow });
-                } else {
-                    actors[i].update({ "system.thirdDie": actors[i].system.statusDie.yellow });
-                };
-            };
-        };
-    };
-};
+async function setScene(zone) {
+    for (const actor of game.actors) {
+        if (actor.type !== "hero" || !actor.isOwner) continue;
+        await actor.update(sceneStatusUpdate(actor.system, zone));
+    }
+}
 
-export async function SetRed() {
-    let actors = game.actors.apps[0].documents;
-    for (let i = 0; i < actors.length; i++) {
-        if (actors[i].type == "hero") {
-            actors[i].update({ "system.scene": "red" });
-            if (actors[i].system.civilianMode == true) {
-                actors[i].update({ "system.thirdDie": actors[i].system.statusDie.civilianRed });
-            } else {
-                actors[i].update({ "system.thirdDie": actors[i].system.statusDie.red });
-            };
-            actors[i].update({ "system.thirdDieName": "red" });
-        };
-    };
-};
+export function SetGreen() { return setScene("green"); }
+export function SetYellow() { return setScene("yellow"); }
+export function SetRed() { return setScene("red"); }
 
 export async function SceneStatus(gc = 0, yc = 0, rc = 0, gt = 0, yt = 0, rt = 0) {
 
@@ -92,13 +47,13 @@ export async function SceneStatus(gc = 0, yc = 0, rc = 0, gt = 0, yt = 0, rt = 0
 
     const messageTemplate = "systems/scrpg/templates/chat/scenestatus.hbs";
 
-    let render = await renderTemplate(messageTemplate, chatData)
+    let render = await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData)
 
     let messageData = {
-        speaker: ChatMessage.getSpeaker(),
+        speaker: foundry.documents.ChatMessage.getSpeaker(),
         content: render,
     };
 
-    return ChatMessage.create(messageData);
+    return foundry.documents.ChatMessage.create(messageData);
 
 }
