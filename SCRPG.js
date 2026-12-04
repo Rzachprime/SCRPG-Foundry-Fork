@@ -1,3 +1,4 @@
+import { registerDataModels } from "./module/data/models.js";
 import { SCRPG } from "./module/config.js";
 import SCRPGItemSheet from "./module/sheets/SCRPGItemSheet.js";
 import { SCRPGVillainSheet, SCRPGLieutenantSheet, SCRPGMinionSheet, SCRPGSummonSheet, SCRPGMinionGroupSheet } from "./module/sheets/SCRPGNPCSheets.js";
@@ -64,6 +65,7 @@ Hooks.once("init", function () {
     console.log("SCRPG | Initialising SCRPG");
 
     CONFIG.SCRPG = SCRPG;
+    registerDataModels();
 
     // Keep the existing sheet registration IDs so old sheet preferences still resolve.
     const { DocumentSheetConfig } = foundry.applications.apps;

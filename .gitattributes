@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# A LevelDB compendium must be byte-for-byte identical across hosts.
+/packs/macros/** -text -diff

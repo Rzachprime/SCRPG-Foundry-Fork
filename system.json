@@ -4,13 +4,20 @@
     "description": "A system for playing Sentinel Comics the Roleplaying Game",
     "authors": [
         {
+            "name": "Rzachprime",
+            "url": "https://github.com/Rzachprime"
+        },
+        {
+            "name": "Astra (OpenAI)"
+        },
+        {
             "name": "RabidRaccoon"
         },
         {
             "name": "GamerDragon"
         }
     ],
-    "version": "1.6.0-alpha.3",
+    "version": "1.6.0-alpha.4",
     "compatibility": {
         "minimum": "14",
         "maximum": "14"
@@ -26,7 +33,7 @@
         {
             "name": "macros",
             "label": "SCRPG Macros",
-            "path": "packs/macros.db",
+            "path": "packs/macros",
             "type": "Macro"
         }
     ],
@@ -41,11 +48,138 @@
     "initiative": "N/A",
     "url": "https://github.com/Rzachprime/SCRPG-Foundry-Fork",
     "manifest": "https://raw.githubusercontent.com/Rzachprime/SCRPG-Foundry-Fork/main/system.json",
-    "download": "https://github.com/Rzachprime/SCRPG-Foundry-Fork/releases/download/v1.6.0-alpha.3/scrpg.zip",
+    "download": "https://github.com/Rzachprime/SCRPG-Foundry-Fork/releases/download/v1.6.0-alpha.4/scrpg.zip",
     "grid": {
         "type": 1,
         "distance": 5,
         "units": "ft",
         "diagonals": 0
+    },
+    "documentTypes": {
+        "Actor": {
+            "hero": {
+                "htmlFields": [
+                    "costume",
+                    "out",
+                    "modeDescription.main",
+                    "modeDescription.green1",
+                    "modeDescription.green2",
+                    "modeDescription.yellow1",
+                    "modeDescription.yellow2",
+                    "modeDescription.red1",
+                    "firstPrinciple.roleplaying",
+                    "firstPrinciple.minorTwist",
+                    "firstPrinciple.majorTwist",
+                    "secondPrinciple.roleplaying",
+                    "secondPrinciple.minorTwist",
+                    "secondPrinciple.majorTwist"
+                ]
+            },
+            "villain": {
+                "htmlFields": [
+                    "notes"
+                ]
+            },
+            "environment": {
+                "htmlFields": [
+                    "description"
+                ]
+            },
+            "scene": {},
+            "minion": {},
+            "lieutenant": {
+                "htmlFields": [
+                    "notes"
+                ]
+            },
+            "singleMinion": {
+                "htmlFields": [
+                    "notes"
+                ]
+            },
+            "summon": {
+                "htmlFields": [
+                    "notes"
+                ]
+            },
+            "minionGroup": {
+                "htmlFields": [
+                    "notes"
+                ]
+            }
+        },
+        "Item": {
+            "power": {
+                "htmlFields": [
+                    "description"
+                ]
+            },
+            "quality": {
+                "htmlFields": [
+                    "description"
+                ]
+            },
+            "ability": {
+                "htmlFields": [
+                    "gameText"
+                ]
+            },
+            "villainStatus": {
+                "htmlFields": [
+                    "description"
+                ]
+            },
+            "environmentTwist": {
+                "htmlFields": [
+                    "description"
+                ]
+            },
+            "heroMinion": {},
+            "minionForm": {
+                "htmlFields": [
+                    "description"
+                ]
+            },
+            "mod": {},
+            "principles": {
+                "htmlFields": [
+                    "roleplaying",
+                    "minorTwist",
+                    "majorTwist"
+                ]
+            },
+            "backgrounds": {
+                "htmlFields": [
+                    "description"
+                ]
+            },
+            "powerSources": {
+                "htmlFields": [
+                    "description"
+                ]
+            },
+            "archetypes": {
+                "htmlFields": [
+                    "description"
+                ]
+            },
+            "personality": {
+                "htmlFields": [
+                    "description",
+                    "out"
+                ]
+            },
+            "initiativeActor": {},
+            "villainApproach": {
+                "htmlFields": [
+                    "description"
+                ]
+            },
+            "villainArchetype": {
+                "htmlFields": [
+                    "description"
+                ]
+            }
+        }
     }
 }

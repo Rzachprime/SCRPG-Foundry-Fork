@@ -120,6 +120,7 @@ test("private package matches Foundry's manifest schema and NeDB reader", { skip
     const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
     globalThis.release = { version: pkg.version, generation: 14, maxStableGeneration: 14, maxGeneration: 14 };
     const manifest = JSON.parse(await readFile(join(staged, "system.json"), "utf8"));
+    globalThis.getDocumentClass = name => f.documents["Base" + name];
     const normalized = new f.packages.BaseSystem(structuredClone(manifest), { strict: true }).toObject();
     const counts = { macros: 3, powers: 54, qualities: 25, "hero-abilities": 378,
         "villain-abilities": 219, "villain-builds": 32, villains: 4, lieutenants: 8 };
@@ -128,9 +129,21 @@ test("private package matches Foundry's manifest schema and NeDB reader", { skip
     assert.equal(normalized.packs.length, Object.keys(counts).length);
     for (const pack of normalized.packs) {
         assert.equal(pack.path, "packs/" + pack.name);
-        const store = NEDB.create({ filename: join(staged, pack.path + ".db"), corruptAlertThreshold: 0 });
-        await store.load();
-        const entities = await store.find({});
+        let entities;
+        if (pack.type === "Macro") {
+            const {ClassicLevel} = require("classic-level");
+            const db = new ClassicLevel(join(staged, pack.path), {valueEncoding: "json", createIfMissing: false});
+            try {
+                await db.open();
+                entities = await db.sublevel(f.documents.BaseMacro.metadata.collection, {valueEncoding: "json"}).values().all();
+            } finally {
+                await db.close();
+            }
+        } else {
+            const store = NEDB.create({ filename: join(staged, pack.path + ".db"), corruptAlertThreshold: 0 });
+            await store.load();
+            entities = await store.find({});
+        }
         assert.equal(entities.length, counts[pack.name], pack.name);
         assert.equal(new Set(entities.map(e => e._id)).size, counts[pack.name], pack.name);
         for (const entity of entities) {

@@ -26,6 +26,7 @@ class FakeRoll {
     }
 }
 const fakeFoundry = {
+    abstract: {TypeDataModel: class {}}, data: {fields: {}},
     appv1: { sheets: { ActorSheet, ItemSheet } },
     dice: { Roll: FakeRoll },
     documents: {
@@ -42,7 +43,7 @@ const fakeFoundry = {
     }
 };
 Object.assign(globalThis, {
-    foundry: fakeFoundry, CONFIG: {}, Hooks: { once: (key, fn) => hooks.set(key, fn) },
+    foundry: fakeFoundry, CONFIG: {Actor: {dataModels: {}}, Item: {dataModels: {}}}, Hooks: { once: (key, fn) => hooks.set(key, fn) },
     Handlebars: { registerHelper() {} },
     game: { actors: [], settings: { register: (...args) => settings.push(args), get: () => true } }
 });
@@ -51,7 +52,7 @@ const { TaskCheck, SingleCheck, RollAllMinions } = await import(src("module/dice
 const { sceneStatusUpdate, SetGreen, SetYellow, SceneReset } = await import(src("module/scene.js"));
 await import(src("SCRPG.js"));
 const manifest = JSON.parse(await readFile(src("system.json"), "utf8"));
-const schema = JSON.parse(await readFile(src("template.json"), "utf8"));
+const schema = JSON.parse(await readFile(src("tests/fixtures/legacy-template.json"), "utf8"));
 
 test("registers actor and item sheets without legacy globals, and finds each preloaded template", async () => {
     hooks.get("init")();
@@ -62,6 +63,8 @@ test("registers actor and item sheets without legacy globals, and finds each pre
         ["Actor", "SCRPG", "SCRPGMinionSheet", true], ["Actor", "SCRPG", "SCRPGSummonSheet", true],
         ["Actor", "SCRPG", "SCRPGMinionGroupSheet", true]
     ]);
+    assert.deepEqual(Object.keys(CONFIG.Actor.dataModels), schema.Actor.types);
+    assert.deepEqual(Object.keys(CONFIG.Item.dataModels), schema.Item.types);
     assert.equal(settings.length, 3);
     assert.equal(templates.length, 21);
     await Promise.all(templates.map(path => access(src(path.replace("systems/scrpg/", "")))));
@@ -156,7 +159,7 @@ test("scene macros use actors directly and skip non-heroes and actors the caller
     await SceneReset({ update: async data => updates.push(data) });
     assert.deepEqual(updates.map(x => x["system.scene"]), ["yellow", "green", undefined]);
     assert.equal(Object.keys(updates[2]).length, 3);
-    const macros = (await readFile(src(manifest.packs[0].path), "utf8")).trim().split("\n").map(line => JSON.parse(line));
+    const macros = JSON.parse(await readFile(src("pack-sources/macros.json"), "utf8"));
     assert.equal(macros.length, 3);
     assert.equal(new Set(macros.map(m => m._id)).size, 3);
     for (const m of macros) assert.match(m.command, /await scene\.Set(?:Green|Yellow|Red)\(\)/);
@@ -169,6 +172,7 @@ test("parses the manifest using the installed Foundry system schema", { skip: !p
     const previous = globalThis.release;
     try {
         globalThis.release = { version: pkg.version, generation: 14, maxStableGeneration: 14, maxGeneration: 14 };
+        globalThis.getDocumentClass = name => f.documents["Base" + name];
         const system = new f.packages.BaseSystem(structuredClone(manifest), { strict: true });
         assert.equal(system.id, "scrpg");
         assert.equal(system.grid.distance, 5);

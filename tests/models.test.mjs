@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import { access, cp, mkdtemp, readFile, readdir, rmdir, unlink } from "node:fs/promises";
+import { test } from "node:test";
+import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { createDataModels } from "../module/data/models.js";
+import { HTML_PATHS } from "../module/data/definitions.js";
+
+const src = name => new URL("../" + name, import.meta.url);
+const json = async name => JSON.parse(await readFile(src(name), "utf8"));
+const legacy = await json("tests/fixtures/legacy-template.json");
+const manifest = await json("system.json");
+const root = process.env.FOUNDRY_APP_ROOT;
+const baseCore = async () => import(pathToFileURL(join(root, "common", "server.mjs")).href);
+
+function oldDefaults(group, type) {
+    const {templates = [], ...own} = group[type];
+    return {...Object.assign({}, ...templates.map(key => group.templates[key])), ...own};
+}
+
+test("manifest declares every legacy document type and rich-text path without a runtime template", async () => {
+    await assert.rejects(access(src("template.json")), {code: "ENOENT"});
+    for (const [doc, legacyGroup] of Object.entries(legacy)) {
+        assert.deepEqual(Object.keys(manifest.documentTypes[doc]), legacyGroup.types);
+        for (const type of legacyGroup.types) {
+            const paths = manifest.documentTypes[doc][type].htmlFields ?? [];
+            assert.deepEqual(paths, HTML_PATHS[doc][type] ?? []);
+            for (const path of paths) {
+                assert.equal(typeof path.split(".").reduce((o, key) => o[key], oldDefaults(legacyGroup, type)), "string");
+            }
+        }
+    }
+    assert.deepEqual(manifest.authors.map(a => a.name), ["Rzachprime", "Astra (OpenAI)", "RabidRaccoon", "GamerDragon"]);
+});
+
+test("real Foundry models preserve the defaults for all 25 Actor and Item types", {skip: !root}, async () => {
+    const models = createDataModels(await baseCore());
+    let count = 0;
+    for (const [doc, legacyGroup] of Object.entries(legacy)) {
+        for (const type of legacyGroup.types) {
+            const {legacyFields, ...source} = new models[doc][type]({}, {strict: true}).toObject();
+            assert.deepEqual(legacyFields, {}, type);
+            const extra = type === "hero" ? {powerless: false} : {};
+            assert.deepEqual(source, {...oldDefaults(legacyGroup, type), ...extra}, type);
+            count++;
+        }
+    }
+    assert.equal(count, 25);
+});
+
+test("legacy character fields and custom data survive updates and reconstruction", {skip: !root}, async () => {
+    const models = createDataModels(await baseCore());
+    const hero = new models.Actor.hero({
+        health: {greenLow: 21, redHigh: 10, houseRule: 5}, wounds: {value: "27", max: 35},
+        firstDie: "d10", firstPrinciple: {roleplaying: "<p>Keep this.</p>"},
+        modeDescription: {Green1: "<p>Saved form</p>"}, powerlessMode: true,
+        backIssues: {one: "The Harbor"}, collectionsUsed: {one: true},
+        campaignNotes: {contact: "an invented contact"}
+    }, {strict: true});
+    assert.deepEqual(hero.wounds, {value: 27, max: 35});
+    assert.equal(hero.powerless, true);
+    assert.equal(hero.modeDescription.green1, "<p>Saved form</p>");
+    assert.equal(hero.firstPrinciple.roleplaying, "<p>Keep this.</p>");
+    assert.equal(hero.backIssues.one, "The Harbor");
+    assert.equal(hero.collectionsUsed.one, true);
+    assert.equal(hero.legacyFields.health.houseRule, 5);
+    assert.equal(hero.legacyFields.campaignNotes.contact, "an invented contact");
+    hero.updateSource({"wounds.value": "18", "modeDescription.green2": "<p>Second form</p>"});
+    const reopened = new models.Actor.hero(hero.toObject(), {strict: true});
+    assert.equal(reopened.wounds.value, 18);
+    assert.equal(reopened.wounds.max, 35);
+    assert.equal(reopened.modeDescription.green2, "<p>Second form</p>");
+    assert.equal(reopened.legacyFields.health.houseRule, 5);
+    assert.deepEqual(reopened.toObject(), hero.toObject());
+});
+
+test("NPC state and mixed legacy selection values survive native model loading", {skip: !root}, async () => {
+    const {Actor, Item} = createDataModels(await baseCore());
+    const villain = new Actor.villain({wounds:{value:22,max:40}, villainBuild:{heroCount:3}, statusRowId:"old-status"}, {strict:true});
+    assert.equal(villain.wounds.value, 22);
+    assert.equal(villain.villainBuild.heroCount, 3);
+    assert.equal(villain.statusRowId, "old-status");
+    const summon = new Actor.summon({summonOrigin:"Raise", dieType:"d10", dismissed:true}, {strict:true});
+    assert.equal(new Actor.summon(summon.toObject()).summonOrigin, "Raise");
+    assert.equal(summon.dismissed, true);
+    const group = new Actor.minionGroup({counts:{d6:4,d8:2}, defeatedCount:3}, {strict:true});
+    group.updateSource({"counts.d6": 3});
+    assert.equal(group.counts.d6, 3);
+    assert.equal(group.counts.d8, 2);
+    assert.equal(group.defeatedCount, 3);
+    for (const selected of ["power", "quality", false, true, null]) {
+        assert.equal(new Item.power({selected}).toObject().selected, selected);
+    }
+    const ability = new Item.ability({aux:"villain",type:"R",gameText:"<p>Test effect.</p>",icon:{boost:true}}, {strict:true});
+    assert.equal(ability.gameText, "<p>Test effect.</p>");
+    assert.equal(ability.icon.boost, true);
+    assert.equal(ability.icon.attack, false);
+});
+
+test("Foundry Actor and embedded Item documents use the native models and retain identity and flags", {skip: !root}, async () => {
+    const core = await baseCore();
+    const models = createDataModels(core);
+    globalThis.foundry = core;
+    globalThis.CONFIG = { Token: {}, Actor: {dataModels: models.Actor}, Item: {dataModels: models.Item} };
+    globalThis.game = { release: {version: "14.371"}, system: {id: "scrpg", version: manifest.version, documentTypes: manifest.documentTypes}, modules: new Map(),
+        model: {Actor: manifest.documentTypes.Actor, Item: manifest.documentTypes.Item} };
+    globalThis.getDocumentClass = name => core.documents["Base" + name];
+    const source = {
+        _id: "TestHeroActor001", name: "Test Hero", type: "hero",
+        system: {firstDie: "d10", wounds: {value: 20, max: 30}, houseTrait: "keep me"},
+        flags: {scrpg: {summonLinks: [{actorId: "TestSummon000001", abilityId: "TestHeroItem0001"}]}},
+        items: [{_id: "TestHeroItem0001", name: "Test Ability", type: "ability",
+            system: {aux: "green", gameText: "<p>Test ability.</p>"},
+            flags: {scrpg: {category: "Homebrew"}}}]
+    };
+    const actor = new core.documents.BaseActor(source, {strict:true});
+    assert.ok(actor.system instanceof models.Actor.hero);
+    assert.ok(actor.items.get("TestHeroItem0001").system instanceof models.Item.ability);
+    actor.updateSource({"system.wounds.value": 15});
+    const reopened = new core.documents.BaseActor(actor.toObject(), {strict:true});
+    assert.equal(reopened.id, source._id);
+    assert.equal(reopened.system.wounds.value, 15);
+    assert.equal(reopened.system.wounds.max, 30);
+    assert.equal(reopened.system.legacyFields.houseTrait, "keep me");
+    assert.deepEqual(reopened.flags, source.flags);
+    assert.equal(reopened.items.get("TestHeroItem0001").flags.scrpg.category, "Homebrew");
+    assert.equal(reopened.items.get("TestHeroItem0001").system.gameText, "<p>Test ability.</p>");
+});
+
+
+test("bundled macro pack opens with Foundry's native LevelDB reader", {skip: !root}, async () => {
+    const core = await baseCore();
+    const {ClassicLevel} = createRequire(join(root, "package.json"))("classic-level");
+    const scratch = await mkdtemp(join(tmpdir(), "scrpg-macro-test-"));
+    const packDir = join(scratch, "macros");
+    await cp(src("packs/macros"), packDir, {recursive: true});
+    const db = new ClassicLevel(packDir, {valueEncoding: "json", createIfMissing: false});
+    try {
+        await db.open();
+        const stored = await db.sublevel(core.documents.BaseMacro.metadata.collection, {valueEncoding:"json"}).values().all();
+        const expected = await json("pack-sources/macros.json");
+        globalThis.game.model.Macro = {script:{}, chat:{}};
+        for (const document of stored) new core.documents.BaseMacro(structuredClone(document), {strict:true});
+        const byId = (a,b) => a._id.localeCompare(b._id);
+        assert.equal(stored.length, 3);
+        assert.deepEqual(stored.sort(byId), expected.sort(byId));
+    } finally {
+        await db.close();
+        for (const name of await readdir(packDir)) await unlink(join(packDir, name));
+        await rmdir(packDir);
+        await rmdir(scratch);
+    }
+});

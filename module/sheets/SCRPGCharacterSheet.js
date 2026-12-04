@@ -64,8 +64,8 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
                 };
             });
             data.enrichedModeDescriptionMain = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.main, { async: true });
-            data.enrichedModeDescriptionGreen1 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.Green1, { async: true });
-            data.enrichedModeDescriptionGreen2 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.Green2, { async: true });
+            data.enrichedModeDescriptionGreen1 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.green1, { async: true });
+            data.enrichedModeDescriptionGreen2 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.green2, { async: true });
             data.enrichedModeDescriptionYellow1 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.yellow1, { async: true });
             data.enrichedModeDescriptionYellow2 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.yellow2, { async: true });
             data.enrichedModeDescriptionRed1 = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.modeDescription.red1, { async: true });

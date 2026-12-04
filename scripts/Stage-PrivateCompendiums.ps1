@@ -16,11 +16,11 @@ if (Test-Path -LiteralPath $destinationPath) { throw 'Choose an empty, new stagi
 $privateRoot = (Resolve-Path -LiteralPath $PrivateData).Path
 $stage = New-Item -ItemType Directory -Path $destinationPath
 $root = New-Item -ItemType Directory -Path (Join-Path $stage.FullName 'scrpg')
-foreach ($name in @('SCRPG.js','README.md','PORTING.md','NPCS.md','MINIONS.md','system.json','template.json','SCSS','dist','lang','module','templates')) {
+foreach ($name in @('SCRPG.js','README.md','CREDITS.md','GITHUB_DESKTOP.md','V14-MIGRATION.md','PORTING.md','NPCS.md','MINIONS.md','system.json','SCSS','dist','lang','module','templates')) {
     Copy-Item -LiteralPath (Join-Path $repo $name) -Destination $root.FullName -Recurse
 }
 $macroDir = New-Item -ItemType Directory -Path (Join-Path $root.FullName 'packs')
-Copy-Item -LiteralPath (Join-Path $repo 'packs/macros.db') -Destination $macroDir.FullName
+Copy-Item -LiteralPath (Join-Path $repo 'packs/macros') -Destination $macroDir.FullName -Recurse
 $target = Join-Path $root.FullName 'system.json'
 $system = Get-Content -LiteralPath $target -Raw | ConvertFrom-Json -AsHashtable
 $catalog = Get-Content -LiteralPath (Join-Path $privateRoot 'manifest-packs.json') -Raw | ConvertFrom-Json -AsHashtable

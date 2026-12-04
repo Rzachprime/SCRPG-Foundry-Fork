@@ -2,6 +2,8 @@
 
 > **Foundry v14 alpha.** See the [GitHub Desktop handoff](GITHUB_DESKTOP.md) for local setup, private data, and publication notes.
 
+**Fork maintainers:** Richard Troester (Rzachprime) and Astra (OpenAI). **Original system:** RabidRaccoon, with GamerDragon and upstream contributors. [Full credits](CREDITS.md). See the [v14 migration notes](V14-MIGRATION.md) for testing and compatibility.
+
 This game system for [Foundry Virtual Tabletop](https://foundryvtt.com/) provides the character sheets and game system for [Sentinel Comics the Roleplaying Game](https://greaterthangames.com/product/sentinel-comics-the-role-playing-game-core-rulebook/) by [Greater than Games](https://greaterthangames.com/).
 
 This system provides character sheet support for Heroes, Villains and Environments. It also provides macros for updating all hero character's scene status.

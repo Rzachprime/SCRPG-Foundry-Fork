@@ -1,6 +1,12 @@
 # Private or generated files do not belong in Git.
 packs/*
-!packs/macros.db
+!packs/macros/
+packs/macros/*
+!packs/macros/CURRENT
+!packs/macros/MANIFEST-*
+!packs/macros/[0-9]*.log
+!packs/macros/[0-9]*.ldb
+!packs/macros/[0-9]*.sst
 /private/
 /staging/
 /builds/
@@ -8,7 +14,6 @@ packs/*
 /Data/
 /node_modules/
 *.db
-!/packs/macros.db
 *.ldb
 *.sqlite*
 *.zip
