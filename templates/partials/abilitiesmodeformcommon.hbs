@@ -1,16 +1,14 @@
 <select name="system.mode" class="section-name section-name-formmode change-mode">
-    {{#select actor.system.mode}}
-    <option value="main" class="green-abilities">{{actor.system.modeName.main}}</option>
-    <option value="green1" class="green-abilities">{{actor.system.modeName.green1}}</option>
+        <option value="main" {{scrpgSelected @root.actor.system.mode "main"}} class="green-abilities">{{actor.system.modeName.main}}</option>
+    <option value="green1" {{scrpgSelected @root.actor.system.mode "green1"}} class="green-abilities">{{actor.system.modeName.green1}}</option>
     {{#if (eq actor.system.powerless true)}}
-    <option value="green2" class="green-abilities">{{actor.system.modeName.green2}}</option>
+    <option value="green2" {{scrpgSelected @root.actor.system.mode "green2"}} class="green-abilities">{{actor.system.modeName.green2}}</option>
     {{/if}}
-    <option value="yellow1" class="yellow-abilities">{{actor.system.modeName.yellow1}}</option>
+    <option value="yellow1" {{scrpgSelected @root.actor.system.mode "yellow1"}} class="yellow-abilities">{{actor.system.modeName.yellow1}}</option>
     {{#if (eq actor.system.modular true)}}
-    <option value="yellow2" class="yellow-abilities">{{actor.system.modeName.yellow2}}</option>
-    <option value="red1" class="red-abilities">{{actor.system.modeName.red1}}</option>
+    <option value="yellow2" {{scrpgSelected @root.actor.system.mode "yellow2"}} class="yellow-abilities">{{actor.system.modeName.yellow2}}</option>
+    <option value="red1" {{scrpgSelected @root.actor.system.mode "red1"}} class="red-abilities">{{actor.system.modeName.red1}}</option>
     {{/if}}
-    {{/select}}
 </select>
 
 

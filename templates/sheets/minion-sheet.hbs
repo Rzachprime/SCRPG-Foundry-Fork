@@ -3,18 +3,16 @@
         <h3 style="padding-right: 4px;">{{localize "SCRPG.sheet.group"}}:</h3>
 
         <select name="system.groups">
-            {{#select actor.system.groups}}
-            <option value="1">{{actor.system.groupName.one}}</option>
-            <option value="2">{{actor.system.groupName.two}}</option>
-            <option value="3">{{actor.system.groupName.three}}</option>
-            <option value="4">{{actor.system.groupName.four}}</option>
-            <option value="5">{{actor.system.groupName.five}}</option>
-            <option value="6">{{actor.system.groupName.six}}</option>
-            <option value="7">{{actor.system.groupName.seven}}</option>
-            <option value="8">{{actor.system.groupName.eight}}</option>
-            <option value="9">{{actor.system.groupName.nine}}</option>
-            <option value="10">{{actor.system.groupName.ten}}</option>
-            {{/select}}
+                        <option value="1" {{scrpgSelected @root.actor.system.groups "1"}}>{{actor.system.groupName.one}}</option>
+            <option value="2" {{scrpgSelected @root.actor.system.groups "2"}}>{{actor.system.groupName.two}}</option>
+            <option value="3" {{scrpgSelected @root.actor.system.groups "3"}}>{{actor.system.groupName.three}}</option>
+            <option value="4" {{scrpgSelected @root.actor.system.groups "4"}}>{{actor.system.groupName.four}}</option>
+            <option value="5" {{scrpgSelected @root.actor.system.groups "5"}}>{{actor.system.groupName.five}}</option>
+            <option value="6" {{scrpgSelected @root.actor.system.groups "6"}}>{{actor.system.groupName.six}}</option>
+            <option value="7" {{scrpgSelected @root.actor.system.groups "7"}}>{{actor.system.groupName.seven}}</option>
+            <option value="8" {{scrpgSelected @root.actor.system.groups "8"}}>{{actor.system.groupName.eight}}</option>
+            <option value="9" {{scrpgSelected @root.actor.system.groups "9"}}>{{actor.system.groupName.nine}}</option>
+            <option value="10" {{scrpgSelected @root.actor.system.groups "10"}}>{{actor.system.groupName.ten}}</option>
         </select>
     </div>
 
@@ -26,11 +24,7 @@
         </h3>
         {{!-- Buttons for minimizing the details and applying it to character --}}
         <select name="system.typicalDie.one">
-            {{#select actor.system.typicalDie.one}}
-            {{#each config.dieTypes as |name type|}}
-            <option value="{{type}}">{{localize name}}</option>
-            {{/each}}
-            {{/select}}
+            {{selectOptions config.dieTypes selected=actor.system.typicalDie.one localize=true}}
         </select>
         <a title='{{localize "SCRPG.button.addNew" }}' class="item-create minion-group-item" data-type="heroMinion"
             data-group=1 data-dietype={{actor.system.typicalDie.one}}>
@@ -50,11 +44,7 @@
         </h3>
         {{!-- Buttons for minimizing the details and applying it to character --}}
         <select name="system.typicalDie.two">
-            {{#select actor.system.typicalDie.two}}
-            {{#each config.dieTypes as |name type|}}
-            <option value="{{type}}">{{localize name}}</option>
-            {{/each}}
-            {{/select}}
+            {{selectOptions config.dieTypes selected=actor.system.typicalDie.two localize=true}}
         </select>
         <a title='{{localize "SCRPG.button.addNew" }}' class="item-create minion-group-item" data-type="heroMinion"
             data-group=2 data-dietype={{actor.system.typicalDie.two}}>
@@ -74,11 +64,7 @@
         </h3>
         {{!-- Buttons for minimizing the details and applying it to character --}}
         <select name="system.typicalDie.three">
-            {{#select actor.system.typicalDie.three}}
-            {{#each config.dieTypes as |name type|}}
-            <option value="{{type}}">{{localize name}}</option>
-            {{/each}}
-            {{/select}}
+            {{selectOptions config.dieTypes selected=actor.system.typicalDie.three localize=true}}
         </select>
         <a title='{{localize "SCRPG.button.addNew" }}' class="item-create minion-group-item" data-type="heroMinion"
             data-group=3 data-dietype={{actor.system.typicalDie.three}}>
@@ -98,11 +84,7 @@
         </h3>
         {{!-- Buttons for minimizing the details and applying it to character --}}
         <select name="system.typicalDie.four">
-            {{#select actor.system.typicalDie.four}}
-            {{#each config.dieTypes as |name type|}}
-            <option value="{{type}}">{{localize name}}</option>
-            {{/each}}
-            {{/select}}
+            {{selectOptions config.dieTypes selected=actor.system.typicalDie.four localize=true}}
         </select>
         <a title='{{localize "SCRPG.button.addNew" }}' class="item-create minion-group-item" data-type="heroMinion"
             data-group=4 data-dietype={{actor.system.typicalDie.four}}>
@@ -122,11 +104,7 @@
         </h3>
         {{!-- Buttons for minimizing the details and applying it to character --}}
         <select name="system.typicalDie.five">
-            {{#select actor.system.typicalDie.five}}
-            {{#each config.dieTypes as |name type|}}
-            <option value="{{type}}">{{localize name}}</option>
-            {{/each}}
-            {{/select}}
+            {{selectOptions config.dieTypes selected=actor.system.typicalDie.five localize=true}}
         </select>
         <a title='{{localize "SCRPG.button.addNew" }}' class="item-create minion-group-item" data-type="heroMinion"
             data-group=5 data-dietype={{actor.system.typicalDie.five}}>
@@ -146,11 +124,7 @@
         </h3>
         {{!-- Buttons for minimizing the details and applying it to character --}}
         <select name="system.typicalDie.six">
-            {{#select actor.system.typicalDie.six}}
-            {{#each config.dieTypes as |name type|}}
-            <option value="{{type}}">{{localize name}}</option>
-            {{/each}}
-            {{/select}}
+            {{selectOptions config.dieTypes selected=actor.system.typicalDie.six localize=true}}
         </select>
         <a title='{{localize "SCRPG.button.addNew" }}' class="item-create minion-group-item" data-type="heroMinion"
             data-group=6 data-dietype={{actor.system.typicalDie.six}}>
@@ -170,11 +144,7 @@
         </h3>
         {{!-- Buttons for minimizing the details and applying it to character --}}
         <select name="system.typicalDie.seven">
-            {{#select actor.system.typicalDie.seven}}
-            {{#each config.dieTypes as |name type|}}
-            <option value="{{type}}">{{localize name}}</option>
-            {{/each}}
-            {{/select}}
+            {{selectOptions config.dieTypes selected=actor.system.typicalDie.seven localize=true}}
         </select>
         <a title='{{localize "SCRPG.button.addNew" }}' class="item-create minion-group-item" data-type="heroMinion"
             data-group=7 data-dietype={{actor.system.typicalDie.seven}}>
@@ -194,11 +164,7 @@
         </h3>
         {{!-- Buttons for minimizing the details and applying it to character --}}
         <select name="system.typicalDie.eight">
-            {{#select actor.system.typicalDie.eight}}
-            {{#each config.dieTypes as |name type|}}
-            <option value="{{type}}">{{localize name}}</option>
-            {{/each}}
-            {{/select}}
+            {{selectOptions config.dieTypes selected=actor.system.typicalDie.eight localize=true}}
         </select>
         <a title='{{localize "SCRPG.button.addNew" }}' class="item-create minion-group-item" data-type="heroMinion"
             data-group=8 data-dietype={{actor.system.typicalDie.eight}}>
@@ -218,11 +184,7 @@
         </h3>
         {{!-- Buttons for minimizing the details and applying it to character --}}
         <select name="system.typicalDie.nine">
-            {{#select actor.system.typicalDie.nine}}
-            {{#each config.dieTypes as |name type|}}
-            <option value="{{type}}">{{localize name}}</option>
-            {{/each}}
-            {{/select}}
+            {{selectOptions config.dieTypes selected=actor.system.typicalDie.nine localize=true}}
         </select>
         <a title='{{localize "SCRPG.button.addNew" }}' class="item-create minion-group-item" data-type="heroMinion"
             data-group=9 data-dietype={{actor.system.typicalDie.nine}}>
@@ -242,11 +204,7 @@
         </h3>
         {{!-- Buttons for minimizing the details and applying it to character --}}
         <select name="system.typicalDie.ten">
-            {{#select actor.system.typicalDie.ten}}
-            {{#each config.dieTypes as |name type|}}
-            <option value="{{type}}">{{localize name}}</option>
-            {{/each}}
-            {{/select}}
+            {{selectOptions config.dieTypes selected=actor.system.typicalDie.ten localize=true}}
         </select>
         <a title='{{localize "SCRPG.button.addNew" }}' class="item-create minion-group-item" data-type="heroMinion"
             data-group=10 data-dietype={{actor.system.typicalDie.ten}}>

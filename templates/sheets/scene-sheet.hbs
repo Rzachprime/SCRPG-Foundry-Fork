@@ -27,29 +27,23 @@
         <div class="scene-tracker-child scene-tracker-options">
             <select name="system.greenSpace.setting" class="adjust-green update-scene green-border green-abilities"
                 data-color="green">
-                {{#select actor.system.greenSpace.setting}}
-                {{#multiple "10"}}
-                <option value="{{@index}}">{{@index}}</option>
+                                {{#multiple "10"}}
+                <option value="{{@index}}" {{scrpgSelected @root.actor.system.greenSpace.setting @index}}>{{@index}}</option>
                 {{/multiple}}
-                {{/select}}
             </select>
 
             <select name="system.yellowSpace.setting" class="adjust-yellow update-scene yellow-border yellow-abilities"
                 data-color="yellow">
-                {{#select actor.system.yellowSpace.setting}}
-                {{#multiple "10"}}
-                <option value="{{@index}}">{{@index}}</option>
+                                {{#multiple "10"}}
+                <option value="{{@index}}" {{scrpgSelected @root.actor.system.yellowSpace.setting @index}}>{{@index}}</option>
                 {{/multiple}}
-                {{/select}}
             </select>
 
             <select name="system.redSpace.setting" class="adjust-red update-scene red-border red-abilities"
                 data-color="red">
-                {{#select actor.system.redSpace.setting}}
-                {{#multiple "10"}}
-                <option value="{{@index}}">{{@index}}</option>
+                                {{#multiple "10"}}
+                <option value="{{@index}}" {{scrpgSelected @root.actor.system.redSpace.setting @index}}>{{@index}}</option>
                 {{/multiple}}
-                {{/select}}
             </select>
         </div>
         {{/if}}

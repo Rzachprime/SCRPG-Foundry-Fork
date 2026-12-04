@@ -170,51 +170,27 @@
     <h3>{{localize "SCRPG.auxiliary.powered"}}</h3>
     <h3>{{localize "SCRPG.auxiliary.civilian"}}</h3>
     <select class="status-die-update green-border green-status-background" name="system.statusDie.green">
-        {{#select actor.system.statusDie.green}}
-        {{#each config.dieTypes as |name type|}}
-        <option value="{{type}}">{{localize name}}</option>
-        {{/each}}
-        {{/select}}
+        {{selectOptions config.dieTypes selected=actor.system.statusDie.green localize=true}}
     </select>
 
     <select class="status-die-update green-border green-status-background" name="system.statusDie.civilianGreen">
-        {{#select actor.system.statusDie.civilianGreen}}
-        {{#each config.dieTypes as |name type|}}
-        <option value="{{type}}">{{localize name}}</option>
-        {{/each}}
-        {{/select}}
+        {{selectOptions config.dieTypes selected=actor.system.statusDie.civilianGreen localize=true}}
     </select>
 
     <select class="status-die-update yellow-border yellow-status-background" name="system.statusDie.yellow">
-        {{#select actor.system.statusDie.yellow}}
-        {{#each config.dieTypes as |name type|}}
-        <option value="{{type}}">{{localize name}}</option>
-        {{/each}}
-        {{/select}}
+        {{selectOptions config.dieTypes selected=actor.system.statusDie.yellow localize=true}}
     </select>
 
     <select class="status-die-update yellow-border yellow-status-background" name="system.statusDie.civilianYellow">
-        {{#select actor.system.statusDie.civilianYellow}}
-        {{#each config.dieTypes as |name type|}}
-        <option value="{{type}}">{{localize name}}</option>
-        {{/each}}
-        {{/select}}
+        {{selectOptions config.dieTypes selected=actor.system.statusDie.civilianYellow localize=true}}
     </select>
 
     <select class="status-die-update red-border red-status-background" name="system.statusDie.red">
-        {{#select actor.system.statusDie.red}}
-        {{#each config.dieTypes as |name type|}}
-        <option value="{{type}}">{{localize name}}</option>
-        {{/each}}
-        {{/select}}
+        {{selectOptions config.dieTypes selected=actor.system.statusDie.red localize=true}}
     </select>
 
     <select class="status-die-update red-border red-status-background" name="system.statusDie.civilianRed">
-        {{#select actor.system.statusDie.civilianRed}}
-        {{#each config.dieTypes as |name type|}}
-        <option value="{{type}}">{{localize name}}</option>
-        {{/each}}
-        {{/select}}
+        {{selectOptions config.dieTypes selected=actor.system.statusDie.civilianRed localize=true}}
     </select>
 </div>
 

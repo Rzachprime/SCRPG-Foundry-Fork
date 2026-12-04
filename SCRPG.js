@@ -99,6 +99,15 @@ Hooks.once("init", function () {
     void preloadHandlebarsTemplates().catch(error => console.error("SCRPG | Template preload failed", error));
 });
 
+// Preserve a selected value for hand-authored option lists (including old +1
+// modifier labels persisted as numeric 1). Foundry v14 removed the select block.
+Handlebars.registerHelper("scrpgSelected", (selected, option) => {
+    if (selected == null || option == null) return "";
+    const a = String(selected), b = String(option);
+    const integers = /^[+-]?\d+$/;
+    return (a === b || (integers.test(a) && integers.test(b) && Number(a) === Number(b))) ? "selected" : "";
+});
+
 //handlebars helper that changes keywords used for ability/power aux to
 //a color to allow for more generic handlebars partials
 Handlebars.registerHelper("color", function (color) {

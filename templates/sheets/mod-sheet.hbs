@@ -22,11 +22,9 @@
                 <td>
                     {{!-- Drop down to select the mod --}}
                     <select name="system.value">
-                        {{#select item.system.value}}
-                        {{#each config.mod as |name type|}}
-                        <option value="{{type}}">{{localize name}}</option>
+                                                {{#each config.mod as |name type|}}
+                        <option value="{{type}}" {{scrpgSelected @root.item.system.value type}}>{{localize name}}</option>
                         {{/each}}
-                        {{/select}}
                     </select>
                 </td>
                 <td>
