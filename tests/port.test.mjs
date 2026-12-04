@@ -73,7 +73,7 @@ test("keeps the system id and actor types and points to the GitHub fork", async 
     assert.equal(manifest.compatibility.verified, undefined);
     assert.equal(manifest.url, "https://github.com/Rzachprime/SCRPG-Foundry-Fork");
     assert.equal(manifest.manifest, "https://raw.githubusercontent.com/Rzachprime/SCRPG-Foundry-Fork/main/system.json");
-    assert.equal(manifest.download, undefined);
+    assert.equal(manifest.download, `${manifest.url}/releases/download/v${manifest.version}/scrpg.zip`);
     assert.deepEqual(schema.Actor.types, ["hero", "villain", "environment", "scene", "minion", "lieutenant", "singleMinion", "summon", "minionGroup"]);
     assert.equal(manifest.primaryTokenAttribute, "wounds");
     await Promise.all([...manifest.esmodules, ...manifest.styles, ...manifest.packs.map(p => p.path)]
