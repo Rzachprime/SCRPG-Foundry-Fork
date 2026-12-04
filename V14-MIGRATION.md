@@ -7,7 +7,7 @@ This candidate keeps the system ID scrpg, all existing Actor and Item type names
 - Former powerlessMode and capitalized Green form text are recognized. Current values win if both spellings are present.
 - The three scene macros keep their original IDs and are supplied in a native LevelDB compendium. The edit source is pack-sources/macros.json. To rebuild, run node scripts/Build-MacroPack.mjs <new empty folder> with FOUNDRY_APP_ROOT set; compare the entries before replacing the bundled pack.
 - The existing AppV1 sheet layouts are preserved intentionally. Private packs remain local-only; the separate staging tool can import their existing legacy storage without adding it to Git.
-- The published alpha.3 release is unchanged. The candidate manifest's alpha.4 URL is prospective and is not a live install link.
+- Alpha.5 declares 14.371 as verified so Foundry does not report compatibility as unknown. This is separate from the full live-world playtest recommended below.
 
 ## Validation and rollout
 

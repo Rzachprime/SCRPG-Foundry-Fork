@@ -73,7 +73,7 @@ test("registers actor and item sheets without legacy globals, and finds each pre
 test("keeps the system id and actor types and points to the GitHub fork", async () => {
     assert.equal(manifest.id, "scrpg");
     assert.equal(manifest.compatibility.minimum, "14");
-    assert.equal(manifest.compatibility.verified, undefined);
+    assert.equal(manifest.compatibility.verified, "14.371");
     assert.equal(manifest.url, "https://github.com/Rzachprime/SCRPG-Foundry-Fork");
     assert.equal(manifest.manifest, "https://raw.githubusercontent.com/Rzachprime/SCRPG-Foundry-Fork/main/system.json");
     assert.equal(manifest.download, `${manifest.url}/releases/download/v${manifest.version}/scrpg.zip`);
@@ -175,6 +175,12 @@ test("parses the manifest using the installed Foundry system schema", { skip: !p
         globalThis.getDocumentClass = name => f.documents["Base" + name];
         const system = new f.packages.BaseSystem(structuredClone(manifest), { strict: true });
         assert.equal(system.id, "scrpg");
+        const codes = f.CONST.PACKAGE_AVAILABILITY_CODES;
+        const target = {version: "14.371", generation: 14, maxStableGeneration: 14, maxGeneration: 14};
+        assert.equal(f.packages.BaseSystem.testAvailability({compatibility: manifest.compatibility}, {release: target}), codes.VERIFIED);
+        assert.equal(f.packages.BaseSystem.testAvailability({compatibility: {minimum: "14", maximum: "14"}}, {release: target}), codes.UNKNOWN);
+        const next = {...target, version: "15.1", generation: 15};
+        assert.equal(f.packages.BaseSystem.testAvailability({compatibility: manifest.compatibility}, {release: next}), codes.REQUIRES_CORE_DOWNGRADE);
         assert.equal(system.grid.distance, 5);
         assert.equal(system.grid.units, "ft");
         assert.equal(system.primaryTokenAttribute, "wounds");
