@@ -67,11 +67,12 @@ test("registers actor and item sheets without legacy globals, and finds each pre
     await Promise.all(templates.map(path => access(src(path.replace("systems/scrpg/", "")))));
 });
 
-test("keeps the system id and actor types, with no inherited auto-update URLs", async () => {
+test("keeps the system id and actor types and points to the GitHub fork", async () => {
     assert.equal(manifest.id, "scrpg");
     assert.equal(manifest.compatibility.minimum, "14");
     assert.equal(manifest.compatibility.verified, undefined);
-    assert.equal(manifest.manifest, undefined);
+    assert.equal(manifest.url, "https://github.com/Rzachprime/SCRPG-Foundry-Fork");
+    assert.equal(manifest.manifest, "https://raw.githubusercontent.com/Rzachprime/SCRPG-Foundry-Fork/main/system.json");
     assert.equal(manifest.download, undefined);
     assert.deepEqual(schema.Actor.types, ["hero", "villain", "environment", "scene", "minion", "lieutenant", "singleMinion", "summon", "minionGroup"]);
     assert.equal(manifest.primaryTokenAttribute, "wounds");

@@ -39,7 +39,8 @@
     ],
     "primaryTokenAttribute": "wounds",
     "initiative": "N/A",
-    "url": "https://gitlab.com/RabidRaccoon/scrpg",
+    "url": "https://github.com/Rzachprime/SCRPG-Foundry-Fork",
+    "manifest": "https://raw.githubusercontent.com/Rzachprime/SCRPG-Foundry-Fork/main/system.json",
     "grid": {
         "type": 1,
         "distance": 5,
