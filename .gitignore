@@ -1,0 +1,21 @@
+# Private or generated files do not belong in Git.
+packs/*
+!packs/macros.db
+/private/
+/staging/
+/builds/
+/worlds/
+/Data/
+/node_modules/
+*.db
+!/packs/macros.db
+*.ldb
+*.sqlite*
+*.zip
+*.7z
+*.pdf
+*.xlsx
+.env
+.env.*
+Thumbs.db
+.DS_Store

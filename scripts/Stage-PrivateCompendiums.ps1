@@ -4,13 +4,23 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-if (Test-Path -LiteralPath $Destination) { throw 'Choose an empty, new staging directory.' }
+$destinationPath = [IO.Path]::GetFullPath($Destination, (Get-Location).ProviderPath)
+$cursor = $destinationPath
+while ($cursor) {
+    if (Test-Path -LiteralPath (Join-Path $cursor '.git')) {
+        throw 'Choose a separate staging folder outside every Git worktree.'
+    }
+    $cursor = Split-Path -Parent $cursor
+}
+if (Test-Path -LiteralPath $destinationPath) { throw 'Choose an empty, new staging directory.' }
 $privateRoot = (Resolve-Path -LiteralPath $PrivateData).Path
-$stage = New-Item -ItemType Directory -Path $Destination
+$stage = New-Item -ItemType Directory -Path $destinationPath
 $root = New-Item -ItemType Directory -Path (Join-Path $stage.FullName 'scrpg')
-foreach ($name in @('SCRPG.js','README.md','PORTING.md','NPCS.md','MINIONS.md','system.json','template.json','SCSS','dist','lang','module','packs','templates')) {
+foreach ($name in @('SCRPG.js','README.md','PORTING.md','NPCS.md','MINIONS.md','system.json','template.json','SCSS','dist','lang','module','templates')) {
     Copy-Item -LiteralPath (Join-Path $repo $name) -Destination $root.FullName -Recurse
 }
+$macroDir = New-Item -ItemType Directory -Path (Join-Path $root.FullName 'packs')
+Copy-Item -LiteralPath (Join-Path $repo 'packs/macros.db') -Destination $macroDir.FullName
 $target = Join-Path $root.FullName 'system.json'
 $system = Get-Content -LiteralPath $target -Raw | ConvertFrom-Json -AsHashtable
 $catalog = Get-Content -LiteralPath (Join-Path $privateRoot 'manifest-packs.json') -Raw | ConvertFrom-Json -AsHashtable
