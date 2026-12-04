@@ -1,0 +1,22 @@
+<section class="npc-section">
+  <h3>{{title}}</h3>
+  <ol class="npc-rows item-list">
+  {{#each entries}}
+    <li class="item npc-row" data-item-id="{{id}}">
+      <div class="npc-entry">
+        <strong>{{name}}</strong> <small>{{kind}}{{#if category}} · {{category}}{{/if}}{{#if page}} · p. {{page}}{{/if}}</small>
+        <div class="npc-rules">{{{enrichedEffect}}}</div>
+      </div>
+      {{#if ../editable}}
+      <div class="npc-buttons">
+        {{#if (eq kind "A")}}<button type="button" data-npc-action="{{../roll}}" data-item-id="{{id}}">Roll dice</button>{{/if}}
+        <button type="button" data-open-item="{{id}}">Edit</button>
+        <button type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">×</button>
+      </div>
+      {{/if}}
+    </li>
+  {{else}}
+    <li class="npc-empty">No entries yet. Drag a compatible ability here or create one.</li>
+  {{/each}}
+  </ol>
+</section>

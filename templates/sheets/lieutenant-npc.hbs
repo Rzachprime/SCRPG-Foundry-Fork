@@ -1,0 +1,42 @@
+<form class="npc-sheet lieutenant-sheet" autocomplete="off">
+  <header class="npc-head">
+    <img src="{{actor.img}}" data-edit="img" title="{{npcName}}" alt="" />
+    <div><p class="npc-kicker">Sentinel Comics · Lieutenant</p>
+      <input name="name" value="{{npcName}}" aria-label="Lieutenant name" />
+      <label>Alias <input name="system.alias" value="{{system.alias}}" /></label>
+    </div>
+  </header>
+  {{> "systems/scrpg/templates/partials/npc-portrait.hbs"}}
+  <section class="npc-section npc-grid">
+    <label>Current die
+      <select name="system.dieType">
+        {{#each savingDie}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
+    <label class="npc-check"><input name="system.knockedOut" type="checkbox" {{checked system.knockedOut}} /> Knocked out</label>
+    <p>One die for actions and saves. No Health pool or GYRO track.</p>
+  </section>
+  {{#if editable}}
+  <section class="npc-section">
+    <h3>Basic actions</h3>
+    <div class="npc-buttons">
+      {{#each basicActions}}<button type="button" data-npc-action="roll-action" data-action-name="{{this}}">{{this}}</button>{{/each}}
+    </div>
+  </section>
+  <section class="npc-section">
+    <h3>Damage save · pp. 17, 156</h3>
+    <label>Final damage after reductions <input data-lieutenant-damage data-scrpg-local type="number" min="0" step="1" value="0" /></label>
+    <div class="npc-grid">
+      <label>Save modifier <input name="system.saveModifier" type="number" step="1" value="{{system.saveModifier}}" /></label>
+      <label class="npc-check"><input data-save-twice data-scrpg-local type="checkbox" /> Roll twice, take higher</label>
+    </div>
+    <div class="npc-buttons"><button type="button" data-npc-action="save">Resolve damage</button>
+      <button type="button" data-npc-action="degrade">Step die down (twist)</button>
+    </div>
+    <p>A matching save keeps the die. Failure steps it down; failure on d4 knocks it out. Damage at least twice the die size knocks it out without a roll.</p>
+  </section>
+  {{/if}}
+  {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Signature abilities" entries=abilities editable=editable roll="roll-ability"}}
+  {{#if editable}}<button type="button" data-npc-action="create" data-item-type="ability">Add ability</button>{{/if}}
+  <section class="npc-section"><label>GM notes <textarea name="system.notes" rows="4">{{system.notes}}</textarea></label></section>
+</form>

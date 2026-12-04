@@ -1,0 +1,49 @@
+{
+    "id": "scrpg",
+    "title": "Sentinel Comics the Roleplaying Game (Unofficial)",
+    "description": "A system for playing Sentinel Comics the Roleplaying Game",
+    "authors": [
+        {
+            "name": "RabidRaccoon"
+        },
+        {
+            "name": "GamerDragon"
+        }
+    ],
+    "version": "1.6.0-alpha.3",
+    "compatibility": {
+        "minimum": "14",
+        "maximum": "14"
+    },
+    "esmodules": [
+        "SCRPG.js"
+    ],
+    "styles": [
+        "dist/SCRPG.css",
+        "dist/npc.css"
+    ],
+    "packs": [
+        {
+            "name": "macros",
+            "label": "SCRPG Macros",
+            "path": "packs/macros.db",
+            "type": "Macro"
+        }
+    ],
+    "languages": [
+        {
+            "lang": "en",
+            "name": "English",
+            "path": "lang/en.json"
+        }
+    ],
+    "primaryTokenAttribute": "wounds",
+    "initiative": "N/A",
+    "url": "https://gitlab.com/RabidRaccoon/scrpg",
+    "grid": {
+        "type": 1,
+        "distance": 5,
+        "units": "ft",
+        "diagonals": 0
+    }
+}

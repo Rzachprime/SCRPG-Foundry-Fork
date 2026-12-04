@@ -1,0 +1,15 @@
+<section class="npc-section npc-art">
+  <h3>Portrait and token</h3>
+  <div class="npc-art-content">
+    {{#if prototypeImage}}<img class="npc-token-preview" src="{{prototypeImage}}" alt="Prototype token preview" />{{/if}}
+    <div>
+      <p>The portrait appears on the sheet. Copy it to set the artwork for tokens placed later.</p>
+      {{#if editable}}
+      <div class="npc-buttons">
+        <button type="button" data-npc-action="choose-portrait">Choose portrait</button>
+        <button type="button" data-npc-action="portrait-to-token">Use portrait for new tokens</button>
+      </div>
+      {{/if}}
+    </div>
+  </div>
+</section>

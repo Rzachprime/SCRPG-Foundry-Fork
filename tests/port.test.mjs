@@ -1,0 +1,181 @@
+import assert from "node:assert/strict";
+import { access, readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { pathToFileURL } from "node:url";
+import { join } from "node:path";
+
+// The startup/sheet and game-flow tests stub browser-only Foundry APIs. The
+// optional manifest test below uses the classes in the installed Foundry app.
+const hooks = new Map(), registrations = [], settings = [], templates = [], messages = [];
+const core = { mergeObject: (a, b) => ({ ...a, ...b }) };
+class Actor {}
+class Item {}
+class ActorSheet { static defaultOptions = {}; }
+class ItemSheet { static defaultOptions = {}; }
+class FakeRoll {
+    constructor(formula) { this.formula = formula; }
+    evaluateSync() {
+        this.dice = this.formula.startsWith("{") ? [
+            { faces: 12, total: 2 }, { faces: 6, total: 5 }, { faces: 8, total: 5 }
+        ] : [{ faces: Number(this.formula.slice(1)), total: 3 }];
+        return this;
+    }
+    async toMessage(data) {
+        messages.push({ data, roll: this });
+        return data;
+    }
+}
+const fakeFoundry = {
+    appv1: { sheets: { ActorSheet, ItemSheet } },
+    dice: { Roll: FakeRoll },
+    documents: {
+        Actor, Item,
+        ChatMessage: { getSpeaker: () => ({ actor: "fixture" }), create: (data) => data }
+    },
+    utils: core,
+    applications: {
+        apps: { DocumentSheetConfig: { registerSheet: (...args) => registrations.push(args) } },
+        handlebars: {
+            loadTemplates: async (paths) => templates.push(...paths),
+            renderTemplate: async (path, context) => ({ path, context })
+        }
+    }
+};
+Object.assign(globalThis, {
+    foundry: fakeFoundry, CONFIG: {}, Hooks: { once: (key, fn) => hooks.set(key, fn) },
+    Handlebars: { registerHelper() {} },
+    game: { actors: [], settings: { register: (...args) => settings.push(args), get: () => true } }
+});
+const src = (name) => new URL("../" + name, import.meta.url);
+const { TaskCheck, SingleCheck, RollAllMinions } = await import(src("module/dice.js"));
+const { sceneStatusUpdate, SetGreen, SetYellow, SceneReset } = await import(src("module/scene.js"));
+await import(src("SCRPG.js"));
+const manifest = JSON.parse(await readFile(src("system.json"), "utf8"));
+const schema = JSON.parse(await readFile(src("template.json"), "utf8"));
+
+test("registers actor and item sheets without legacy globals, and finds each preloaded template", async () => {
+    hooks.get("init")();
+    assert.deepEqual(registrations.map(([type, scope, cls, options]) =>
+        [type.name, scope, cls.name, options.makeDefault]), [
+        ["Item", "SCRPG", "SCRPGItemSheet", true], ["Actor", "SCRPG", "SCRPGCharacterSheet", true],
+        ["Actor", "SCRPG", "SCRPGVillainSheet", true], ["Actor", "SCRPG", "SCRPGLieutenantSheet", true],
+        ["Actor", "SCRPG", "SCRPGMinionSheet", true], ["Actor", "SCRPG", "SCRPGSummonSheet", true],
+        ["Actor", "SCRPG", "SCRPGMinionGroupSheet", true]
+    ]);
+    assert.equal(settings.length, 3);
+    assert.equal(templates.length, 21);
+    await Promise.all(templates.map(path => access(src(path.replace("systems/scrpg/", "")))));
+});
+
+test("keeps the system id and actor types, with no inherited auto-update URLs", async () => {
+    assert.equal(manifest.id, "scrpg");
+    assert.equal(manifest.compatibility.minimum, "14");
+    assert.equal(manifest.compatibility.verified, undefined);
+    assert.equal(manifest.manifest, undefined);
+    assert.equal(manifest.download, undefined);
+    assert.deepEqual(schema.Actor.types, ["hero", "villain", "environment", "scene", "minion", "lieutenant", "singleMinion", "summon", "minionGroup"]);
+    assert.equal(manifest.primaryTokenAttribute, "wounds");
+    await Promise.all([...manifest.esmodules, ...manifest.styles, ...manifest.packs.map(p => p.path)]
+        .map(path => access(src(path))));
+});
+
+const actorFixture = () => ({
+    type: "hero",
+    system: { firstDie: "d12", secondDie: "d6", thirdDie: "d8",
+        firstDieName: "Test Power", secondDieName: "Test Quality", thirdDieName: "green" },
+    items: [],
+    async deleteEmbeddedDocuments() { throw new Error("Unexpected deletion"); },
+    async updateEmbeddedDocuments() { throw new Error("Unexpected update"); }
+});
+
+test("rolls the real three-trait formula and assigns ranks by result, not die size", async () => {
+    await TaskCheck(actorFixture());
+    const { data, roll } = messages.at(-1);
+    assert.equal(roll.formula, "{d12,d6,d8}");
+    assert.deepEqual(data.content.context.dice.map(d => [d.dicePosition, d.faces, d.total]),
+        [["Max", 8, 5], ["Mid", 6, 5], ["Min", 12, 2]]);
+    assert.deepEqual(roll.dice.map(d => d.faces), [12, 6, 8]);
+});
+
+test("single die remains single, and selected one-use and persistent mods resolve separately", async () => {
+    const actor = actorFixture();
+    actor.items = actor.mod = [
+        { type: "mod", _id: "consume", system: { selected: true, value: -1 } },
+        { type: "mod", _id: "persist", system: { selected: true, persistent: true, value: 2 } },
+        { type: "mod", _id: "ignored", system: { selected: false, value: 1 } }
+    ];
+    actor.deleteEmbeddedDocuments = async (type, ids) => {
+        assert.equal(type, "Item"); assert.deepEqual(ids, ["consume"]);
+    };
+    actor.updateEmbeddedDocuments = async (type, changes) => {
+        assert.equal(type, "Item"); assert.deepEqual(changes, [{ _id: "persist", "system.selected": false }]);
+    };
+    await SingleCheck("d8", "power", "Test Power", actor);
+    assert.equal(messages.at(-1).roll.dice.length, 1);
+    assert.equal(messages.at(-1).roll.dice[0].faces, 8);
+});
+
+test("only minions from the requested group are included with their own ratings", async () => {
+    const actor = { heroMinion: [
+        { name: "Other", system: { group: 2, dieType: "d10" } },
+        { name: "One", system: { group: 1, dieType: "d4" } },
+        { name: "Two", system: { group: 1, dieType: "d8" } }
+    ], system: { groupName: { one: "Alpha" } } };
+    const { content } = await RollAllMinions(actor, 1);
+    assert.deepEqual(content.context.minions.map(m => [m.name, m.rollResult.dice[0].faces]),
+        [["One", 4], ["Two", 8]]);
+});
+
+const hp = (value, options = {}) => ({
+    wounds: { value }, health: { redHigh: 5, yellowHigh: 11 },
+    statusDie: { green: "d6", yellow: "d8", red: "d10",
+        civilianGreen: "d8", civilianYellow: "d10", civilianRed: "d12" },
+    ...options
+});
+test("uses the higher scene/health zone, including a divided civilian status die", () => {
+    assert.deepEqual(sceneStatusUpdate(hp(16), "yellow"), {
+        "system.scene": "yellow", "system.thirdDieName": "yellow", "system.thirdDie": "d8"
+    });
+    assert.equal(sceneStatusUpdate(hp(4), "yellow")["system.thirdDieName"], "red");
+    assert.equal(sceneStatusUpdate(hp(6), "green")["system.thirdDieName"], "yellow");
+    assert.equal(sceneStatusUpdate(hp(17), "red")["system.thirdDieName"], "red");
+    assert.equal(sceneStatusUpdate(hp(17, { dividedStatus: true, civilianMode: true }), "red")["system.thirdDie"], "d12");
+    assert.equal(sceneStatusUpdate(hp(17, { dividedStatus: false, civilianMode: true }), "red")["system.thirdDie"], "d10");
+});
+
+test("scene macros use actors directly and skip non-heroes and actors the caller cannot edit", async () => {
+    const updates = [];
+    game.actors = [
+        { type: "hero", isOwner: true, system: hp(16), update: async data => updates.push(data) },
+        { type: "villain", isOwner: true, update: () => assert.fail("Changed villain") },
+        { type: "hero", isOwner: false, update: () => assert.fail("Changed unowned actor") }
+    ];
+    await SetYellow();
+    await SetGreen();
+    await SceneReset({ update: async data => updates.push(data) });
+    assert.deepEqual(updates.map(x => x["system.scene"]), ["yellow", "green", undefined]);
+    assert.equal(Object.keys(updates[2]).length, 3);
+    const macros = (await readFile(src(manifest.packs[0].path), "utf8")).trim().split("\n").map(line => JSON.parse(line));
+    assert.equal(macros.length, 3);
+    assert.equal(new Set(macros.map(m => m._id)).size, 3);
+    for (const m of macros) assert.match(m.command, /await scene\.Set(?:Green|Yellow|Red)\(\)/);
+});
+
+test("parses the manifest using the installed Foundry system schema", { skip: !process.env.FOUNDRY_APP_ROOT }, async () => {
+    const root = process.env.FOUNDRY_APP_ROOT;
+    const f = await import(pathToFileURL(join(root, "common", "server.mjs")).href);
+    const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+    const previous = globalThis.release;
+    try {
+        globalThis.release = { version: pkg.version, generation: 14, maxStableGeneration: 14, maxGeneration: 14 };
+        const system = new f.packages.BaseSystem(structuredClone(manifest), { strict: true });
+        assert.equal(system.id, "scrpg");
+        assert.equal(system.grid.distance, 5);
+        assert.equal(system.grid.units, "ft");
+        assert.equal(system.primaryTokenAttribute, "wounds");
+        assert.equal(system.toObject().packs[0].type, "Macro");
+    } finally {
+        globalThis.release = previous;
+        globalThis.foundry = fakeFoundry;
+    }
+});

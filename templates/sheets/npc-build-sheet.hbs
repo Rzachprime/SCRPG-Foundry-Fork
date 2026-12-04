@@ -1,0 +1,6 @@
+<form autocomplete="off" class="npc-build-item">
+  <h2><input name="name" value="{{item.name}}" aria-label="Villain build name" /></h2>
+  <p>Drag to a villain sheet to set the approach or archetype and its Health adjustment. Existing traits and current Health are retained.</p>
+  <label>Health adjustment <input type="number" name="system.health" value="{{item.system.health}}" /></label>
+  <div>{{editor enrichedArchetypeDescription target="system.description" button=true editable=editable}}</div>
+</form>
