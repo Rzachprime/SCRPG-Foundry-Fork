@@ -1,0 +1,48 @@
+{{!-- Sheet for displaying bonuses and penalties --}}
+
+<form class="{{cssClass}}" autocomplete="off">
+    <header class="mod-title sheet-header">
+        <h3 class="box-border villain-abilities"><input name="name" type="text" value="{{item.name}}"
+                placeholder="{{ localize 'Name' }}" /></h3>
+    </header>
+    <div class="sheet-content mod-sheet">
+        <table class="box-border villain-abilities">
+            <tr>
+                <th>
+                    {{localize "SCRPG.mod.mod"}}
+                </th>
+                <th>
+                    {{localize "SCRPG.mod.persistent"}}
+                </th>
+                <th>
+                    {{localize "SCRPG.mod.exclusive"}}
+                </th>
+            </tr>
+            <tr>
+                <td>
+                    {{!-- Drop down to select the mod --}}
+                    <select name="system.value">
+                        {{#select item.system.value}}
+                        {{#each config.mod as |name type|}}
+                        <option value="{{type}}">{{localize name}}</option>
+                        {{/each}}
+                        {{/select}}
+                    </select>
+                </td>
+                <td>
+                    {{!-- Toggle wether the mod is persistent --}}
+                    <input type="checkbox" name="system.persistent" {{checked item.system.persistent}}
+                        data-dtype="boolean" />
+                </td>
+                <td>
+                    {{!-- Toggle wether the mod is exclusvie --}}
+                    <input type="checkbox" name="system.exclusive" {{checked item.system.exclusive}}
+                        data-dtype="boolean" />
+                </td>
+            </tr>
+
+        </table>
+    </div>
+
+
+</form>
