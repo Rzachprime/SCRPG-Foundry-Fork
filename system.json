@@ -10,7 +10,7 @@
             "name": "GamerDragon"
         }
     ],
-    "version": "1.6.0-alpha.1",
+    "version": "1.6.0-alpha.2",
     "compatibility": {
         "minimum": "14",
         "maximum": "14"
@@ -19,7 +19,8 @@
         "SCRPG.js"
     ],
     "styles": [
-        "dist/SCRPG.css"
+        "dist/SCRPG.css",
+        "dist/npc.css"
     ],
     "packs": [
         {

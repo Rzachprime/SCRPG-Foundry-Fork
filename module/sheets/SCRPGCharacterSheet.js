@@ -1153,7 +1153,10 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     async _onDropItem(event, data) {
         if (!this.actor.isOwner) return false;
         const item = await Item.implementation.fromDropData(data);
+        if (!item) return false;
         const itemData = item.toObject();
+        if (this.actor.type === "hero" && ["villain", "lieutenant"].includes(itemData.flags?.scrpg?.audience)) return false;
+        if (this.actor.type === "villain" && itemData.flags?.scrpg?.audience === "hero") return false;
 
         if (!this.isValidDropItem(this.actor.type, itemData.type))
         {
@@ -1200,7 +1203,8 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         if (this.actor.uuid === item.parent?.uuid) return this._onSortItem(event, itemData);
 
         // Create the owned item
-        return this._onDropItemCreate(itemData);
+        delete itemData._id;
+        return this._onDropItemCreate(itemData, event);
     }
 
     /**    

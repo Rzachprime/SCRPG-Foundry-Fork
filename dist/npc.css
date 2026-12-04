@@ -1,0 +1,19 @@
+.scrpg-npc .npc-sheet { display:grid; gap:10px; padding:10px; min-width:0; }
+.scrpg-npc .npc-head { display:grid; grid-template-columns:72px 1fr; gap:12px; align-items:center; border-bottom:2px solid var(--color-border, #83785c); padding-bottom:8px; }
+.scrpg-npc .npc-head img { width:72px; height:72px; object-fit:contain; }
+.scrpg-npc .npc-kicker { font-weight:bold; letter-spacing:.06em; text-transform:uppercase; margin:0 0 4px; }
+.scrpg-npc .villain-sheet .npc-kicker { color:var(--color-text-accent, #9d3939); }
+.scrpg-npc .npc-section { border:1px solid var(--color-border, #83785c); border-radius:5px; padding:8px; margin:0; min-width:0; }
+.scrpg-npc .npc-section h3 { margin:0 0 6px; font-weight:bold; }
+.scrpg-npc .npc-section label { display:grid; grid-template-columns: 1fr; gap:3px; }
+.scrpg-npc .npc-section .npc-check { display:flex; gap:6px; align-items:center; }
+.scrpg-npc .npc-section summary { cursor:pointer; font-weight:bold; }
+.scrpg-npc .npc-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.scrpg-npc .npc-pool, .scrpg-npc .npc-calc { margin:6px 0; }
+.scrpg-npc .npc-rows { margin:0; padding:0; list-style:none; }
+.scrpg-npc .npc-row { display:flex; align-items:start; gap:6px; padding:4px 1px; border-bottom:1px solid var(--color-border, #83785c); }
+.scrpg-npc .npc-row > :first-child { flex:1; min-width:0; overflow-wrap:anywhere; }
+.scrpg-npc .npc-buttons { display:flex; flex-wrap:wrap; gap:4px; }
+.scrpg-npc .npc-buttons button, .scrpg-npc .npc-row button { width:auto; }
+.scrpg-npc .npc-empty { font-style:italic; }
+.scrpg-npc .npc-rules { white-space:pre-line; }

@@ -5,7 +5,8 @@
             "villain",
             "environment",
             "scene",
-            "minion"
+            "minion",
+            "lieutenant"
         ],
         "templates": {
             "heroic": {
@@ -169,7 +170,19 @@
                 "heroic",
                 "dice"
             ],
-            "approach": ""
+            "approach": "",
+            "notes": "",
+            "statusBasis": "",
+            "statusRowId": "",
+            "powerRowId": "",
+            "qualityRowId": "",
+            "manualStatusDie": "d4",
+            "villainBuild": {
+                "approachHealth": 0,
+                "archetypeHealth": 0,
+                "heroCount": 4,
+                "upgradeHealth": 0
+            }
         },
         "environment": {
             "templates": [
@@ -218,6 +231,13 @@
                 "nine": "d4",
                 "ten": "d4"
             }
+        },
+        "lieutenant": {
+            "alias": "",
+            "dieType": "d8",
+            "knockedOut": false,
+            "notes": "",
+            "saveModifier": 0
         }
     },
     "Item": {
@@ -235,16 +255,20 @@
             "powerSources",
             "archetypes",
             "personality",
-            "initiativeActor"
+            "initiativeActor",
+            "villainApproach",
+            "villainArchetype"
         ],
         "power": {
             "dieType": "d4",
             "aux": "main",
-            "selected": null
+            "selected": null,
+            "description": ""
         },
         "quality": {
             "dieType": "d4",
-            "selected": null
+            "selected": null,
+            "description": ""
         },
         "ability": {
             "aux": "green",
@@ -261,7 +285,8 @@
         },
         "villainStatus": {
             "dieType": "d4",
-            "selected": false
+            "selected": false,
+            "description": ""
         },
         "environmentTwist": {
             "type": "greenminor",
@@ -310,6 +335,14 @@
         },
         "initiativeActor": {
             "acted": false
+        },
+        "villainApproach": {
+            "description": "",
+            "health": 0
+        },
+        "villainArchetype": {
+            "description": "",
+            "health": 0
         }
     }
 }

@@ -11,25 +11,26 @@ export default class SCRPGItemSheet extends foundry.appv1.sheets.ItemSheet {
     }
 
     get template() {
-        return 'systems/scrpg/templates/sheets/' + this.item.type + '-sheet.hbs';
+        const kind = ['villainApproach', 'villainArchetype'].includes(this.item.type) ? 'npc-build' : this.item.type;
+        return 'systems/scrpg/templates/sheets/' + kind + '-sheet.hbs';
     }
 
     async getData(options) {
         const data = await super.getData(options);
 
-        data.enrichedAbilityGameText = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.gameText, { async: true });
-        data.enrichedArchetypeDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description, { async: true });
-        data.enrichedBackgroundDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description, { async: true });
-        data.enrichedEnvironmentTwistDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description, { async: true });
-        data.enrichedMinionFormSheetDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description, { async: true });
-        data.enrichedPersonalityDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description, { async: true });
-        data.enrichedPowerDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description, { async: true });
-        data.enrichedPowerSourcesDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description, { async: true });
-        data.enrichedPrincipleRoleplaying = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.roleplaying, { async: true });
-        data.enrichedPrincipleMinorTwist = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.minorTwist, { async: true });
-        data.enrichedPrincipleMajorTwist = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.majorTwist, { async: true });
-        data.enrichedQualityDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description, { async: true });
-        data.enrichedVillainStatusDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description, { async: true });
+        data.enrichedAbilityGameText = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.gameText ?? "");
+        data.enrichedArchetypeDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description ?? "");
+        data.enrichedBackgroundDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description ?? "");
+        data.enrichedEnvironmentTwistDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description ?? "");
+        data.enrichedMinionFormSheetDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description ?? "");
+        data.enrichedPersonalityDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description ?? "");
+        data.enrichedPowerDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description ?? "");
+        data.enrichedPowerSourcesDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description ?? "");
+        data.enrichedPrincipleRoleplaying = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.roleplaying ?? "");
+        data.enrichedPrincipleMinorTwist = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.minorTwist ?? "");
+        data.enrichedPrincipleMajorTwist = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.majorTwist ?? "");
+        data.enrichedQualityDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description ?? "");
+        data.enrichedVillainStatusDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description ?? "");
 
         data.config = CONFIG.SCRPG;
 

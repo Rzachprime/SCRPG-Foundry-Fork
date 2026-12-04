@@ -1,5 +1,6 @@
 import { SCRPG } from "./module/config.js";
 import SCRPGItemSheet from "./module/sheets/SCRPGItemSheet.js";
+import { SCRPGVillainSheet, SCRPGLieutenantSheet } from "./module/sheets/SCRPGNPCSheets.js";
 import SCRPGCharacterSheet from "./module/sheets/SCRPGCharacterSheet.js";
 
 //register all handlebars templates
@@ -21,7 +22,8 @@ async function preloadHandlebarsTemplates() {
         "systems/scrpg/templates/partials/mod.hbs",
         "systems/scrpg/templates/chat/partials/modDisplay.hbs",
         "systems/scrpg/templates/partials/miniongroups.hbs",
-        "systems/scrpg/templates/partials/minionsheetbuttons.hbs"
+        "systems/scrpg/templates/partials/minionsheetbuttons.hbs",
+        "systems/scrpg/templates/partials/npc-abilities.hbs"
     ];
 
     return foundry.applications.handlebars.loadTemplates(templatePaths);
@@ -64,7 +66,17 @@ Hooks.once("init", function () {
     const { DocumentSheetConfig } = foundry.applications.apps;
     const { Actor, Item } = foundry.documents;
     DocumentSheetConfig.registerSheet(Item, "SCRPG", SCRPGItemSheet, { makeDefault: true });
-    DocumentSheetConfig.registerSheet(Actor, "SCRPG", SCRPGCharacterSheet, { makeDefault: true });
+    // Keep the earlier villain configuration available for migrated sheets, but use the
+    // dedicated sheet by default. Other actor types keep their existing sheet IDs.
+    DocumentSheetConfig.registerSheet(Actor, "SCRPG", SCRPGCharacterSheet, {
+        types: ["hero", "villain", "environment", "scene", "minion"], makeDefault: true
+    });
+    DocumentSheetConfig.registerSheet(Actor, "SCRPG", SCRPGVillainSheet, {
+        types: ["villain"], makeDefault: true, label: "SCRPG Villain"
+    });
+    DocumentSheetConfig.registerSheet(Actor, "SCRPG", SCRPGLieutenantSheet, {
+        types: ["lieutenant"], makeDefault: true, label: "SCRPG Lieutenant"
+    });
 
     registerSystemSettings();
 

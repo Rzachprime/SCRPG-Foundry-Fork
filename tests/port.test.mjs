@@ -57,10 +57,11 @@ test("registers actor and item sheets without legacy globals, and finds each pre
     hooks.get("init")();
     assert.deepEqual(registrations.map(([type, scope, cls, options]) =>
         [type.name, scope, cls.name, options.makeDefault]), [
-        ["Item", "SCRPG", "SCRPGItemSheet", true], ["Actor", "SCRPG", "SCRPGCharacterSheet", true]
+        ["Item", "SCRPG", "SCRPGItemSheet", true], ["Actor", "SCRPG", "SCRPGCharacterSheet", true],
+        ["Actor", "SCRPG", "SCRPGVillainSheet", true], ["Actor", "SCRPG", "SCRPGLieutenantSheet", true]
     ]);
     assert.equal(settings.length, 3);
-    assert.equal(templates.length, 17);
+    assert.equal(templates.length, 18);
     await Promise.all(templates.map(path => access(src(path.replace("systems/scrpg/", "")))));
 });
 
@@ -70,7 +71,7 @@ test("keeps the system id and actor types, with no inherited auto-update URLs", 
     assert.equal(manifest.compatibility.verified, undefined);
     assert.equal(manifest.manifest, undefined);
     assert.equal(manifest.download, undefined);
-    assert.deepEqual(schema.Actor.types, ["hero", "villain", "environment", "scene", "minion"]);
+    assert.deepEqual(schema.Actor.types, ["hero", "villain", "environment", "scene", "minion", "lieutenant"]);
     assert.equal(manifest.primaryTokenAttribute, "wounds");
     await Promise.all([...manifest.esmodules, ...manifest.styles, ...manifest.packs.map(p => p.path)]
         .map(path => access(src(path))));
