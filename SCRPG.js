@@ -156,6 +156,7 @@ Hooks.once("init", function () {
 
 // Preserve a selected value for hand-authored option lists (including old +1
 // modifier labels persisted as numeric 1). Foundry v14 removed the select block.
+Handlebars.registerHelper("scrpgStatusDiceLabel",(mode,zone)=>game.i18n.localize(mode)+" "+game.i18n.localize(zone));
 Handlebars.registerHelper("scrpgDieLabel", (label, styled) => {
     if (!styled || !/^(?:d4|d6|d8|d10|d12)$/i.test(label)) return label;
     const die = String(label).toLowerCase();

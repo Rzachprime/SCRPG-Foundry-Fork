@@ -15,6 +15,7 @@ import { heroSidekickData, bindHeroSidekicks } from "../npcs/hero-sidekick-contr
 import { bindHeroCreationSheet, heroCreationWritable } from "../hero-creation-drag.js";
 import { openHeroCreationWizard } from "./SCRPGHeroCreationWizard.js";
 import { attachSummonForm, canAttachForm } from "../npcs/summon-forms.js";
+import { canCreateHeroSummon, createHeroSummon } from "../npcs/hero-summon-create.js";
 import { LINKABLE_MINION_TYPES, SUMMON_LINK_FLAG, normalizeSummonLinks, worldMinionId,
     addSummonLink, assignSummonAbility, removeSummonLink } from "../npcs/summon-links.js";
 
@@ -72,6 +73,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             data.heroCollections = this._prepareHeroCollections();
             data.heroSheetStyled = data.heroSheetLayout !== "classic";
             data.canEditSummonLinks = this.isEditable && this.actor.isOwner;
+            data.canCreateHeroSummon=canCreateHeroSummon(this);
             Object.assign(data,heroSidekickData(this),{gm:Boolean(game.user?.isGM)});
             const linkAbilities = this.actor.items.filter(item => item.type === "ability");
             const types = { summon: "Summon", singleMinion: "Individual Minion",
@@ -366,6 +368,19 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         return this.actor.update({[`system.statusDie.${zone}`]: die, ...update});
     }
 
+    async _updateDividedStatusDie(key, die) {
+        const system=this.actor.system;
+        if (!system.dividedStatus || !["green","yellow","red","civilianGreen","civilianYellow","civilianRed"].includes(key)
+            || system.statusDie[key]===die) return;
+        const statusDie={...system.statusDie,[key]:die};
+        const update=scene.sceneStatusUpdate({
+            wounds:system.wounds,health:system.health,statusDie,
+            dividedStatus:true,civilianMode:system.civilianMode
+        },system.scene);
+        delete update["system.scene"];
+        return this.actor.update({["system.statusDie."+key]:die,...update});
+    }
+
     async _updateBookTraitDie(id, die) {
         const item = this.actor.items.get(id);
         if (!item || !["power", "quality"].includes(item.type) || item.system.dieType === die) return;
@@ -378,11 +393,12 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
 
     async _onBookDieChoice(event) {
         if (this.actor.type !== "hero" || !this.isEditable || !this.actor.isOwner) return;
-        const {bookDie, bookZone, bookItemId} = event.currentTarget.dataset;
+        const {bookDie, bookZone, bookItemId, bookStatusKey} = event.currentTarget.dataset;
         if (!Object.hasOwn(CONFIG.SCRPG.dieTypes, bookDie)) return;
         this._closeBookDiePicker(event.currentTarget.closest("details"), {restoreFocus:true});
         try {
-            if (bookZone) await this._updateBookStatusDie(bookZone, bookDie);
+            if (bookStatusKey) await this._updateDividedStatusDie(bookStatusKey,bookDie);
+            else if (bookZone) await this._updateBookStatusDie(bookZone, bookDie);
             else if (bookItemId) await this._updateBookTraitDie(bookItemId, bookDie);
         } catch (error) {
             console.error("SCRPG | Die rating update failed", error);
@@ -392,6 +408,10 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
 
     activateListeners(html) {
         bindHeroSidekicks(this,html);
+        if (this.actor.type==="hero") html.find("[data-create-hero-summon]").on("click",event=>{
+            event.preventDefault();
+            void createHeroSummon(this).catch(error=>ui.notifications.warn(error.message));
+        });
         bindHeroCreationSheet(this,html,openHeroCreationWizard);
         html.find("[data-collection-field]").on("change", this._onCollectionChange.bind(this));
         html.find("[data-collection-nav]").on("click", this._onCollectionPage.bind(this));

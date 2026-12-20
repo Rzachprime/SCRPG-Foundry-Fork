@@ -22,11 +22,12 @@ export function worldMinionId(drag, actor) {
     return actor.id;
 }
 
-export async function addSummonLink(hero, id) {
+export async function addSummonLink(hero, id, abilityId = "") {
     if (hero.type !== "hero" || !hero.isOwner || !worldId(id) || id === hero.id) return false;
     const links = normalizeSummonLinks(hero.getFlag("scrpg", SUMMON_LINK_FLAG));
     if (links.some(link => link.actorId === id)) return false;
-    await hero.setFlag("scrpg", SUMMON_LINK_FLAG, [...links, { actorId: id, abilityId: "" }]);
+    const source=worldId(abilityId) && hero.items.get(abilityId)?.type==="ability" ? abilityId : "";
+    await hero.setFlag("scrpg", SUMMON_LINK_FLAG, [...links, { actorId: id, abilityId: source }]);
     return true;
 }
 

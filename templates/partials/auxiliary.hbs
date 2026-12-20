@@ -45,14 +45,10 @@
 {{#*inline "bookAuxStatus"}}
 <div class="scrpg-aux-status-line scrpg-aux-status-{{powered}}">
     <strong>{{localize zone}}</strong>
-    <select class="status-die-update" name="system.statusDie.{{powered}}"
-        aria-label="{{localize "SCRPG.auxiliary.powered"}} {{localize zone}}">
-        {{selectOptions config.dieTypes selected=(lookup actor.system.statusDie powered) localize=true}}
-    </select>
-    <select class="status-die-update" name="system.statusDie.{{civilian}}"
-        aria-label="{{localize "SCRPG.auxiliary.civilian"}} {{localize zone}}">
-        {{selectOptions config.dieTypes selected=(lookup actor.system.statusDie civilian) localize=true}}
-    </select>
+    {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=(lookup actor.system.statusDie powered)
+        label=(scrpgStatusDiceLabel "SCRPG.auxiliary.powered" zone) zone=powered statusKey=powered allowEdit=@root.editable}}
+    {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=(lookup actor.system.statusDie civilian)
+        label=(scrpgStatusDiceLabel "SCRPG.auxiliary.civilian" zone) zone=powered statusKey=civilian allowEdit=@root.editable}}
 </div>
 {{/inline}}
 
@@ -291,25 +287,12 @@
         {{selectOptions config.dieTypes selected=actor.system.statusDie.green localize=true}}
     </select>
 
-    <select class="status-die-update green-border green-status-background" name="system.statusDie.civilianGreen">
-        {{selectOptions config.dieTypes selected=actor.system.statusDie.civilianGreen localize=true}}
-    </select>
-
-    <select class="status-die-update yellow-border yellow-status-background" name="system.statusDie.yellow">
-        {{selectOptions config.dieTypes selected=actor.system.statusDie.yellow localize=true}}
-    </select>
-
-    <select class="status-die-update yellow-border yellow-status-background" name="system.statusDie.civilianYellow">
-        {{selectOptions config.dieTypes selected=actor.system.statusDie.civilianYellow localize=true}}
-    </select>
-
-    <select class="status-die-update red-border red-status-background" name="system.statusDie.red">
-        {{selectOptions config.dieTypes selected=actor.system.statusDie.red localize=true}}
-    </select>
-
-    <select class="status-die-update red-border red-status-background" name="system.statusDie.civilianRed">
-        {{selectOptions config.dieTypes selected=actor.system.statusDie.civilianRed localize=true}}
-    </select>
+    {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=actor.system.statusDie.green label="Powered Green" zone="green" statusKey="green" allowEdit=editable}}
+    {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=actor.system.statusDie.civilianGreen label="Civilian Green" zone="green" statusKey="civilianGreen" allowEdit=editable}}
+    {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=actor.system.statusDie.yellow label="Powered Yellow" zone="yellow" statusKey="yellow" allowEdit=editable}}
+    {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=actor.system.statusDie.civilianYellow label="Civilian Yellow" zone="yellow" statusKey="civilianYellow" allowEdit=editable}}
+    {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=actor.system.statusDie.red label="Powered Red" zone="red" statusKey="red" allowEdit=editable}}
+    {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=actor.system.statusDie.civilianRed label="Civilian Red" zone="red" statusKey="civilianRed" allowEdit=editable}}
 </div>
 
 {{/if}}

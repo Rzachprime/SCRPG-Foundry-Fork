@@ -69,3 +69,18 @@
     .scrpg-npc .scrpg-summon-product .npc-page-toggle { grid-column: 1/-1; }
     .scrpg-npc .scrpg-summon-product .npc-grid { grid-template-columns: 1fr; }
 }
+
+
+.scrpg-npc .scrpg-summon-product .scrpg-summon-setup .npc-grid {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));
+}
+.scrpg-npc .scrpg-summon-product .scrpg-summon-setup .npc-grid :is(label,select,input) {
+    min-width:0;
+    max-width:100%;
+    width:100%;
+    box-sizing:border-box;
+}
+.scrpg-npc .scrpg-summon-product .scrpg-summon-setup select {
+    overflow:hidden;
+    text-overflow:ellipsis;
+}

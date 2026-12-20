@@ -200,7 +200,7 @@
         </label>
         {{#if editable}}<button type="button" class="villain-damage-toggle" data-npc-action="damage-mode" role="switch"
             aria-checked="{{#if system.ascendingDamage}}true{{else}}false{{/if}}"><span class="villain-switch-track" aria-hidden="true"></span><span>Ascending Damage</span></button>{{/if}}
-        {{#if system.ascendingDamage}}<small>{{system.wounds.value}} Health left</small>{{/if}}
+        {{#if system.ascendingDamage}}<small class="scrpg-health-left">{{system.wounds.value}} Health left</small>{{/if}}
       </section>
     </div>
     <section class="npc-section villain-combat-panel villain-mod-panel" data-villain-mods aria-label="Bonuses and penalties">

@@ -894,3 +894,40 @@
 .scrpg-hero-creation-toolbar {display:flex;justify-content:flex-end;padding:.35rem .5rem;}
 .scrpg-hero-creation-toolbar button,[data-hero-creation-open="personalities"] {width:auto;}
 [data-hero-trait-surface] :is(.scrpg-book-trait-list,.power-list,.quality-list) {min-height:.85rem;}
+
+
+.scrpg-health-left {display:block; width:100%; text-align:center;}
+.SCRPG.sheet.actor .tab.powerabilities :is(.scrpg-book-trait-list,.power-list,.quality-list),
+.scrpg-npc .villain-ledger[data-hero-creation-trait-type] .npc-rows {
+    max-block-size:clamp(7rem,29vh,13rem);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    scrollbar-gutter:stable;
+}
+:is(.SCRPG.sheet.actor .scrpg-book-trait-list,.scrpg-npc .villain-ledger .npc-rows) .scrpg-book-die-picker[open] .scrpg-book-die-options {
+    position:static;
+    min-width:0;
+    width:max-content;
+    max-width:100%;
+    padding:.12rem;
+    margin-block-start:.14rem;
+}
+:is(.SCRPG.sheet.actor .scrpg-book-trait-list,.scrpg-npc .villain-ledger .npc-rows) .scrpg-book-die-picker[open] {max-width:100%;}
+:is(.SCRPG.sheet.actor .scrpg-book-trait-list,.scrpg-npc .villain-ledger .npc-rows) .scrpg-book-die-option {
+    grid-template-columns:minmax(0,1.15rem) minmax(0,1rem);
+    gap:.1rem;
+    padding-inline:.15rem;
+}
+.SCRPG.sheet.actor .tab.auxiliary .divided-status .scrpg-book-die-picker {justify-self:center;position:relative;}
+.SCRPG.sheet.actor .tab.auxiliary .divided-status .scrpg-book-die-trigger {
+    display:grid;place-items:center;min-height:2.4rem;min-width:2.4rem;cursor:pointer;
+    color:#262029;background:#fffbf3;border:1px solid #7e7080;list-style:none;
+}
+.SCRPG.sheet.actor .tab.auxiliary .divided-status .scrpg-book-die-trigger::-webkit-details-marker {display:none;}
+.SCRPG.sheet.actor .tab.auxiliary .divided-status .scrpg-book-die-options {
+    position:absolute;z-index:8;min-width:5rem;display:grid;gap:.1rem;padding:.15rem;
+    background:#fffbf3;border:1px solid #7e7080;
+}
+.SCRPG.sheet.actor .tab.auxiliary .divided-status details:not([open]) .scrpg-book-die-options {display:none;}
+.SCRPG.sheet.actor .tab.auxiliary .divided-status .scrpg-book-die-option {color:#262029;background:#fffdf8;}
+.SCRPG.sheet.actor .tab.auxiliary .divided-status .scrpg-book-die-option[aria-pressed="true"] {background:#efdcb1;}

@@ -318,7 +318,8 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     dividedSystem.statusDie.civilianGreen = "d4";
     const dividedContext = await new CharacterSheet({...actor,system:dividedSystem}).getData({});
     assert.deepEqual(dividedContext.bookTraitColumns.map(column=>[column.slot,column.type]), [["power","quality"],["quality","quality"]]);
-    assert.doesNotMatch(render(dividedContext), /data-book-status=|data-book-zone=/);
+    assert.doesNotMatch(split(render(dividedContext),"powerabilities"), /data-book-status=|data-book-zone=/);
+    assert.match(split(render(dividedContext),"auxiliary"), /data-book-status-key="civilianGreen"/);
     assert.match(render(dividedContext), /scrpg-book-die-readonly scrpg-book-die-green" title="Green: d4"/);
     const many = items.concat(Array.from({length:4}, (_,i) => fixtureItem("ability", `Green Extra ${i}`, {aux:"green"})));
     const manyContext = await new CharacterSheet({...actor, items:many}).getData({});

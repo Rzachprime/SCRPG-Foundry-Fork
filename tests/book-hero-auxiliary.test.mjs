@@ -51,8 +51,10 @@ test("Book Auxiliary renders native archetype, mode, trait and divided-status ho
         assert.match(book,new RegExp(`class="set-mode mode-item" data-aux="${mode}"`));
     }
     for (const zone of ["green","yellow","red","civilianGreen","civilianYellow","civilianRed"]) {
-        assert.equal(matchCount(book,`name="system.statusDie.${zone}"`),1,zone);
+        assert.equal(matchCount(book,"data-book-status-key="+JSON.stringify(zone)),5,zone);
     }
+    assert.doesNotMatch(book,/<select[^>]*name="system.statusDie.civilianGreen"/);
+    assert.match(book,/scrpg-book-die-trigger[^>]+Civilian Green, d6/);
     assert.match(book,/modeName.green1"\s+value="Night Form"/);
     assert.match(book,/aria-pressed="true"/);
     assert.match(book,/data-type="power" data-aux="green1"/);
@@ -65,6 +67,8 @@ test("Book Auxiliary renders native archetype, mode, trait and divided-status ho
     for (const layout of ["beta","classic"]) {
         const other = render({...ctx,heroSheetLayout:layout});
         assert.match(other,/auxiliary-table/);
+        assert.match(other,/data-book-status-key="civilianGreen"/);
+        assert.doesNotMatch(other,/<select[^>]*name="system.statusDie.civilianGreen"/);
         assert.doesNotMatch(other,/scrpg-book-aux|scrpg-aux-mode-heading|data-action-kind=/);
     }
     const viewOnly = render({...ctx,editable:false,bookCanEdit:false,heroSheetLayout:"book"});
@@ -79,6 +83,13 @@ test("Book Auxiliary renders native archetype, mode, trait and divided-status ho
     sheet._onShowGreen1(event);
     sheet._onSetMode(event);
     assert.deepEqual(changes.slice(0,2),[{"system.modeDisplayed.green1":false},{"system.mode":"green1"}]);
+    system.civilianMode=true;
+    system.scene="green";
+    system.wounds.value=system.wounds.max=40;
+    await sheet._updateDividedStatusDie("civilianGreen","d8");
+    assert.equal(changes.at(-1)["system.statusDie.civilianGreen"],"d8");
+    assert.equal(changes.at(-1)["system.thirdDie"],"d8");
+    assert.equal(Object.hasOwn(changes.at(-1),"system.statusDie.green"),false);
     if (process.env.SCRPG_AUX_PREVIEW_HTML) {
         const styles = ["dist/SCRPG.css","dist/hero-layouts.css","dist/hero-book-lettering.css",
             "dist/fonts/polymath/polymath.css","dist/book-hero-auxiliary.css"].map(file=>

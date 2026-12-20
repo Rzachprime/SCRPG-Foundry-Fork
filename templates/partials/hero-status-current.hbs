@@ -20,7 +20,7 @@
         <span class="hero-damage-track" aria-hidden="true"></span><span>Ascending Damage</span>
     </button>
     {{/if}}
-    {{#if actor.system.ascendingDamage}}<small>{{actor.system.wounds.value}} Health left</small>{{/if}}
+    {{#if actor.system.ascendingDamage}}<small class="scrpg-health-left">{{actor.system.wounds.value}} Health left</small>{{/if}}
 
     {{!-- Dropdown for selecting scene status --}}
     <h4>{{localize "SCRPG.powerquality.sceneStatus"}}</h4>

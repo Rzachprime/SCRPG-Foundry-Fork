@@ -1,6 +1,9 @@
 <section class="scrpg-book-summon-sheet" aria-label="Summons">
     <section class="scrpg-book-companion-panel scrpg-book-summon-list" data-summon-link-drop>
         <h3 class="scrpg-book-companion-title">Summons &amp; Linked Minions</h3>
+        {{#if canCreateHeroSummon}}<div class="scrpg-book-companion-toolbar">
+            <button type="button" data-create-hero-summon>+ Create Summon</button>
+        </div>{{else}}{{#if canEditSummonLinks}}<p class="scrpg-book-inset-note">The GM can create a Summon here if your role cannot create Actors.</p>{{/if}}{{/if}}
         {{#if canEditSummonLinks}}<p class="scrpg-book-inset-note">Drop a Summon or Minion actor from the Actors directory here. This links to the original actor without changing who owns it. A Minion Form describes how a minion acts or what it can do; drop a Form onto an editable linked Summon to copy it there.</p>{{/if}}
         <div class="scrpg-book-summon-rows">
             {{#each summonLinks}}

@@ -10,6 +10,7 @@
             {{#if ../npcAction}}data-npc-action="{{../npcAction}}"{{/if}}
             {{#if ../itemId}}data-book-item-id="{{../itemId}}"{{/if}}
             {{#if ../zone}}data-book-zone="{{../zone}}"{{/if}}
+            {{#if ../statusKey}}data-book-status-key="{{../statusKey}}"{{/if}}
             aria-label="{{../label}}: {{this}}" aria-pressed="{{#if (eq ../rating this)}}true{{else}}false{{/if}}">
             <span aria-hidden="true">{{scrpgDieLabel this true}}</span><span>{{this}}</span>
         </button>
