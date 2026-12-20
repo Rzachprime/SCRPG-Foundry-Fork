@@ -149,3 +149,42 @@
     background: #e9f2df;
     opacity: 1;
 }
+
+.scrpg-plan-sheet .scrpg-adventure-gm-notes {
+    display: grid;
+    gap: .45rem;
+    padding-bottom: .65rem;
+    border-bottom: 1px solid var(--plan-rule);
+}
+.scrpg-plan-sheet .scrpg-adventure-note-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .35rem;
+}
+.scrpg-plan-sheet .scrpg-adventure-note-actions button,
+.scrpg-plan-sheet .scrpg-adventure-note-list button { width: auto; }
+.scrpg-plan-sheet .scrpg-adventure-art-drop {
+    border: 1px dashed var(--plan-rule);
+    padding: .6rem;
+    background: #fff9e9;
+}
+.scrpg-plan-sheet .scrpg-adventure-note-list {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+}
+.scrpg-plan-sheet .scrpg-adventure-note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.scrpg-plan-sheet .scrpg-adventure-note-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    padding: .2rem;
+    margin-bottom: .35rem;
+    cursor: zoom-in;
+}
+.scrpg-plan-sheet .scrpg-adventure-note-image img {
+    display: block;
+    max-width: 100%;
+    max-height: 14rem;
+    object-fit: contain;
+}

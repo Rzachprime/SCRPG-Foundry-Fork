@@ -1,3 +1,5 @@
+import {attachAdventureNotes} from "./adventure-gm-notes.js";
+
 /** Historical Twist entries are snapshots, independent of their reusable Actor. */
 export const TWIST_CATEGORIES = ["environment", "scene", "challenge", "story"];
 export const TWIST_SEVERITIES = ["minor", "major"];
@@ -233,8 +235,8 @@ export function bindTwistLog(sheet, html) {
     const selector = challenge ? "[data-scrpg-twist-log]" : ".scrpg-scene-plan,.scrpg-adventure-plan";
     const form = root?.matches?.(selector) ? root : root?.querySelector?.(selector);
     if (!form || form.querySelector("[data-twist-log-drop]")) return;
-    const title = challenge ? "Twists" : actor.type === "scene" ? "Twists That Have Occurred" : "Current Events";
-    const tabLabel = actor.type === "scene" ? "Notes" : title;
+    const title = challenge ? "Twists" : actor.type === "scene" ? "Twists That Have Occurred" : "Twists";
+    const tabLabel = actor.type === "scene" ? "Notes" : "GM Notes";
     const prefix = `scrpg-twist-${id()}`;
     const tabBar = element("nav", "", {"data-scrpg-twist-tabs":"",role:"tablist","aria-label":`${actor.type} sections`,class:"scrpg-plan-buttons"});
     const content = element("div","",{id:`${prefix}-main`,role:"tabpanel",class:"scrpg-twist-overview","aria-labelledby":`${prefix}-main-tab`});
@@ -265,6 +267,7 @@ export function bindTwistLog(sheet, html) {
         select(selected.get(sheet) ?? 0);
     }
     if (actor.type === "scene") attachSceneNotes(sheet,panel,prefix);
+    if (actor.type === "adventure") attachAdventureNotes(sheet,panel);
     const heading = element("h2",title);
     const logHeader=element("div","",{class:"scrpg-twist-log-heading"});
     logHeader.append(heading);
