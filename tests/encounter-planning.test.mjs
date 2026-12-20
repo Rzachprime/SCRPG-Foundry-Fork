@@ -73,6 +73,7 @@ test("Scene and Adventure templates render linked sections and the selected diff
     });
     const template=async name=>readFile(new URL("../templates/"+name,import.meta.url),"utf8");
     hb.registerPartial("systems/scrpg/templates/partials/encounter-roster.hbs",await template("partials/encounter-roster.hbs"));
+    hb.registerPartial("systems/scrpg/templates/partials/planning-difficulty.hbs",await template("partials/planning-difficulty.hbs"));
     const renderScene=hb.compile(await template("sheets/scene-sheet.hbs"));
     const renderAdventure=hb.compile(await template("sheets/adventure-planner.hbs"));
     const arena=mock("scene","Storm at the Viaduct");
@@ -87,6 +88,8 @@ test("Scene and Adventure templates render linked sections and the selected diff
     const scene=renderScene({actor:arena,sceneDifficulty:"moderate",sceneGuide:sceneQuickReference("moderate",5),
         roster:await encounterGroups(arena,resolve,{}),activeTurn:"Beacon",editable:true,gm:true});
     assert.match(scene,/data-difficulty="moderate"/);
+    assert.match(scene,/data-value="moderate"[\s\S]*scrpg-difficulty-badge" aria-hidden="true">Moderate/);
+    assert.match(scene,/<option value="moderate" selected>/);
     assert.equal([...scene.matchAll(/class="set-scene"/g)].length,8);
     assert.match(scene,/data-color="green" data-num="1"/);
     assert.match(scene,/data-handoff-turn="villain"/);

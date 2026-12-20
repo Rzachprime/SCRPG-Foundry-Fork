@@ -1,0 +1,12 @@
+<label class="scrpg-difficulty-control">
+  <span class="scrpg-difficulty-label">Difficulty</span>
+  <span class="scrpg-difficulty-picker" data-value="{{value}}">
+    <span class="scrpg-difficulty-badge" aria-hidden="true">{{#if (eq value "moderate")}}Moderate{{else if (eq value "difficult")}}Difficult{{else}}Easy{{/if}}</span>
+    <span class="scrpg-difficulty-caret" aria-hidden="true">▼</span>
+    <select name="system.difficulty" aria-label="Difficulty" {{#unless @root.editable}}disabled{{/unless}}>
+      <option value="easy" {{scrpgSelected value "easy"}}>Easy</option>
+      <option value="moderate" {{scrpgSelected value "moderate"}}>Moderate</option>
+      <option value="difficult" {{scrpgSelected value "difficult"}}>Difficult</option>
+    </select>
+  </span>
+</label>

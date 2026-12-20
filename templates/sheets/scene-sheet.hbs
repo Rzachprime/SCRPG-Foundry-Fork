@@ -1,13 +1,7 @@
 <form class="{{cssClass}} scrpg-plan-sheet scrpg-scene-plan" data-difficulty="{{sceneDifficulty}}" autocomplete="off">
   <header class="scrpg-plan-masthead">
     <div><span>SCENE ACTOR</span><input name="name" value="{{actor.name}}" aria-label="Scene name" /></div>
-    <label>Difficulty
-      <select name="system.difficulty">
-        <option value="easy" {{scrpgSelected sceneDifficulty "easy"}}>Easy</option>
-        <option value="moderate" {{scrpgSelected sceneDifficulty "moderate"}}>Moderate</option>
-        <option value="difficult" {{scrpgSelected sceneDifficulty "difficult"}}>Difficult</option>
-      </select>
-    </label>
+    {{> "systems/scrpg/templates/partials/planning-difficulty.hbs" value=sceneDifficulty}}
   </header>
 
   <div class="scrpg-plan-opening">

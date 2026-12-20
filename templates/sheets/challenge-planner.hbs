@@ -1,11 +1,7 @@
 <form class="scrpg-plan-sheet scrpg-challenge-plan" data-difficulty="{{plan.difficulty}}" autocomplete="off">
   <header class="scrpg-plan-masthead">
     <div><span>CHALLENGE ACTOR</span><input name="name" value="{{actor.name}}" aria-label="Challenge name" /></div>
-    <label>Difficulty<select name="system.difficulty">
-      <option value="easy" {{scrpgSelected plan.difficulty "easy"}}>Easy</option>
-      <option value="moderate" {{scrpgSelected plan.difficulty "moderate"}}>Moderate</option>
-      <option value="difficult" {{scrpgSelected plan.difficulty "difficult"}}>Difficult</option>
-    </select></label>
+    {{> "systems/scrpg/templates/partials/planning-difficulty.hbs" value=plan.difficulty}}
   </header>
   <label class="scrpg-plan-panel"><span class="scrpg-plan-caption">Objective</span><input name="system.objective" value="{{plan.objective}}" /></label>
   <section class="scrpg-plan-panel">

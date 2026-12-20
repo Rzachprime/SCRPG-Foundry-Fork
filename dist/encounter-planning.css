@@ -89,3 +89,28 @@
 @container campaign-plan (max-width: 385px) {
     .scrpg-plan-sheet .scrpg-encounter-roster {grid-template-columns:minmax(0,1fr);}
 }
+
+.scrpg-plan-sheet .scrpg-difficulty-control { display:grid; gap:.13rem; align-self:center; min-width:0; }
+.scrpg-difficulty-label { text-transform:uppercase; letter-spacing:.12em; font:1rem/1 var(--plan-font); }
+.scrpg-difficulty-picker {
+    position:relative; display:flex; align-items:center; justify-content:space-between; gap:.42rem;
+    width:max-content; min-width:8rem; max-width:100%; padding:.27rem .47rem; cursor:pointer;
+    border:1px solid var(--plan-accent); box-shadow:2px 2px #44312557; background:var(--plan-paper);
+}
+.scrpg-difficulty-badge {
+    color:var(--badge-fill,#66c04f); font:2rem/1 var(--plan-font); letter-spacing:.03em; text-transform:uppercase;
+    -webkit-text-stroke:2px #26211d; paint-order:stroke fill;
+    text-shadow:1px 2px #26211d;
+}
+.scrpg-difficulty-picker[data-value="moderate"] { --badge-fill:#ffec38; }
+.scrpg-difficulty-picker[data-value="difficult"] { --badge-fill:#ff9131; }
+.scrpg-difficulty-caret { font-size:.63rem; color:#302019; }
+.scrpg-plan-sheet .scrpg-difficulty-picker select {
+    position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:inherit;
+}
+.scrpg-difficulty-picker:focus-within { outline:2px solid #6a3485; outline-offset:2px; }
+.scrpg-difficulty-picker:has(select:disabled) { cursor:default; }
+@media (forced-colors:active) {
+    .scrpg-difficulty-picker :is(.scrpg-difficulty-badge,.scrpg-difficulty-caret) {display:none;}
+    .scrpg-plan-sheet .scrpg-difficulty-picker select {position:static; height:auto; opacity:1;}
+}
