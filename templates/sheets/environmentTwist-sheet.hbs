@@ -8,6 +8,13 @@
 
     {{!-- Drop down menu for selecting the type --}}
     <div class="sheet-content environment-twist-content">
+        <label><input type="checkbox" name="flags.scrpg.rollEnvironmentDice" {{checked item.flags.scrpg.rollEnvironmentDice}} {{#unless editable}}disabled{{/unless}}> Roll the Environment’s three dice when posting this Twist</label>
+        <label>Roll action
+            <select name="flags.scrpg.environmentAction" {{#unless editable}}disabled{{/unless}}>
+                <option value="">None (dice only)</option>
+                {{#each environmentActions}}<option value="{{name}}" {{#if (eq name ../item.flags.scrpg.environmentAction)}}selected{{/if}}>{{name}}</option>{{/each}}
+            </select>
+        </label>
         {{#if (eq this.item.actor null)}}
         <table class="{{#color}}{{actor.system.type}}{{/color}}-abilities box-border type-table">
             <tr>

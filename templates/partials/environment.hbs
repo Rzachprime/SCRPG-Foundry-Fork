@@ -1,40 +1,48 @@
-<section class="environment">
-    <div>
-        <div class="environment-title box-border">
-            <div class="environment-dice">
-                <input class="environment-name" type="text" name="name" value="{{actor.name}}">
-                {{!-- Button for rolling environment dice --}}
-                <a title='{{localize "SCRPG.button.rollEnvironment"}}' class="make-roll">
-                    <i class="fas fa-dice"></i>
-                </a>
-                {{!-- Environment dice names and values --}}
-                <input name="system.firstDieName" type="text" value="{{actor.system.firstDieName}}">
-                <select name="system.firstDie">
-                    {{selectOptions config.dieTypes selected=actor.system.firstDie localize=true}}
-                </select>
-                <input name="system.secondDieName" type="text" value="{{actor.system.secondDieName}}">
-                <select name="system.secondDie">
-                    {{selectOptions config.dieTypes selected=actor.system.secondDie localize=true}}
-                </select>
-                <input name="system.thirdDieName" type="text" value="{{actor.system.thirdDieName}}">
-                <select name="system.thirdDie">
-                    {{selectOptions config.dieTypes selected=actor.system.thirdDie localize=true}}
-                </select>
+<section class="scrpg-env-workspace">
+    <div class="scrpg-env-pool scrpg-env-panel">
+        <h3>Environment Dice</h3>
+        <div class="scrpg-env-dice">
+            {{#each environmentDice}}
+            <div class="scrpg-env-die">
+                <input name="system.{{key}}Name" value="{{name}}" aria-label="{{label}} name" placeholder="{{label}}">
+                {{#if ../editable}}
+                <details class="scrpg-env-picker">
+                    <summary aria-label="{{label}}: {{rating}}. Choose die" title="{{label}}: {{rating}}">
+                        {{scrpgDieLabel rating true}}
+                    </summary>
+                    <div>
+                        {{#each @root.config.dieTypes}}
+                        <button type="button" data-environment-die="{{../key}}" data-rating="{{this}}" aria-pressed="{{#if (eq this ../rating)}}true{{else}}false{{/if}}">
+                            <span aria-hidden="true">{{scrpgDieLabel this true}}</span>{{this}}
+                        </button>
+                        {{/each}}
+                    </div>
+                </details>
+                {{else}}<span class="scrpg-env-static-die" title="{{rating}}">{{scrpgDieLabel rating true}}</span>{{/if}}
             </div>
+            {{/each}}
         </div>
-        {{!-- Displays green environment twists --}}
-        {{> "systems/scrpg/templates/partials/environmenttwist.hbs" title="green" minor="greenminor"
-        major="greenmajor"}}
-        {{!-- Displays yellow environment twists --}}
-        {{> "systems/scrpg/templates/partials/environmenttwist.hbs" title="yellow" minor="yellowminor"
-        major="yellowmajor"}}
+        {{#if editable}}
+        <div class="scrpg-env-actions" role="group" aria-label="Basic action for next roll">
+            {{#each environmentActions}}
+            <button type="button" data-environment-action="{{name}}" aria-label="{{name}}" title="{{name}}" aria-pressed="false">
+                <img src="systems/scrpg/dist/art/actions/{{key}}.svg" alt="">
+            </button>
+            {{#if (eq name "Overcome")}}<button type="button" class="scrpg-env-roll" data-environment-roll>Roll</button>{{/if}}
+            {{/each}}
+        </div>
+        {{/if}}
     </div>
-    <div>
-        {{!-- Environment image --}}
-        <div class="character-photo">
-            <img src="{{actor.img}}" data-edit="img" title="{{actor.name}}" class="img-border environment-img">
-        </div>
-        {{!-- Displays red environment twists --}}
-        {{> "systems/scrpg/templates/partials/environmenttwist.hbs" title="red" minor="redminor" major="redmajor"}}
+    <div class="scrpg-env-description">
+        <figure class="scrpg-env-panel"><img src="{{actor.img}}" class="scrpg-env-portrait" alt="{{actor.name}}"></figure>
+        <section class="scrpg-env-panel"><h3>Description</h3>
+            {{editor enrichedEnvironmentDescription target="system.description" button=true editable=editable}}
+        </section>
+        <section class="scrpg-env-panel"><h3>Environment Notes</h3>
+            {{editor enrichedEnvironmentNotes target="flags.scrpg.environmentNotes" button=true editable=editable}}
+        </section>
+    </div>
+    <div class="scrpg-env-twists" aria-label="Twists">
+        {{#each environmentZones}}{{> "systems/scrpg/templates/partials/environmenttwist.hbs"}}{{/each}}
     </div>
 </section>

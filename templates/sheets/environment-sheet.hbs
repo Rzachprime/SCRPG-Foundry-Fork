@@ -1,21 +1,31 @@
-{{!-- Sheet for displaying Environments --}}
-
 <form class="{{cssClass}} scrpg-plan-sheet scrpg-environment-plan" autocomplete="off">
-    <header class="scrpg-plan-masthead"><div><span>ENVIRONMENT ACTOR</span><h2>{{actor.name}}</h2></div></header>
+    <header class="scrpg-env-banner">
+        <span>Environment</span>
+        <input type="text" name="name" value="{{actor.name}}" aria-label="Environment name">
+    </header>
     <nav class="sheet-tabs tabs box-border" data-group="primary">
-        <a class="item" data-tab="info">{{ localize "SCRPG.tabs.environmentInfo" }}</a>
-        <a class="item" data-tab="minions">{{ localize "SCRPG.tabs.minions" }}</a>
+        <a class="item" data-tab="info">{{localize "SCRPG.tabs.environmentInfo"}}</a>
+        {{#if environmentGM}}<a class="item" data-tab="minions">GM Notes</a>{{/if}}
     </nav>
     <section class="sheet-body">
-        {{!-- Hero Tab Content --}}
         <div class="tab info" data-group="primary" data-tab="info">
-            <label class="scrpg-plan-panel"><span class="scrpg-plan-caption">Environment Notes</span>
-                {{editor actor.system.description target="system.description" button=true editable=editable}}
-            </label>
             {{> "systems/scrpg/templates/partials/environment.hbs"}}
         </div>
+        {{#if environmentGM}}
         <div class="tab minions" data-group="primary" data-tab="minions">
-            {{> "systems/scrpg/templates/partials/minions.hbs"}}
+            <section class="scrpg-env-panel">
+                <h3>Artwork</h3>
+                <img class="scrpg-env-art-select" src="{{actor.img}}" data-edit="img" title="Edit environment artwork" alt="{{actor.name}}">
+                <div data-environment-art-tools></div>
+            </section>
+            <div data-environment-private-notes></div>
+            <div data-environment-scene-setup></div>
+            {{#if actor.heroMinion.length}}<details class="scrpg-env-panel"><summary>Legacy minion records</summary>
+                {{> "systems/scrpg/templates/partials/minions.hbs"}}
+            </details>{{else}}{{#if actor.minionForm.length}}<details class="scrpg-env-panel"><summary>Legacy minion records</summary>
+                {{> "systems/scrpg/templates/partials/minions.hbs"}}
+            </details>{{/if}}{{/if}}
         </div>
+        {{/if}}
     </section>
 </form>

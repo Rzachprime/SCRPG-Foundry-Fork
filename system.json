@@ -37,6 +37,7 @@
         "dist/compendium-browser.css",
         "dist/compendium-content-installer.css",
         "dist/encounter-planning.css",
+        "dist/environment-sheet.css",
         "dist/challenge-sheet.css",
         "dist/twist-sheet.css",
         "dist/token-art.css",

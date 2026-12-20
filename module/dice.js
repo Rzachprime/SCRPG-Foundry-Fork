@@ -79,6 +79,8 @@ export async function TaskCheck(actor = null, pool = null) {
     //renders roll template using mainroll.hbs
     let render = await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData)
 
+    if (pool?.environmentTwist) render += await renderEnvironmentTwist(pool.environmentTwist);
+
     const basicEffect = pool?.basicAction ? basicCombatEffect(pool.basicAction,diceresults,selectedmods) : null;
     const basicKind = ({Attack:"damage",Boost:"boost",Hinder:"hinder"})[pool?.basicAction];
     const effectKinds = pool?.effectKinds ?? (basicKind ? [basicKind] : []);
@@ -156,6 +158,11 @@ export async function SingleCheck(roll = null, rollType = null, rollName = null,
 }
 
 //Function for displaying an item in the chat window
+async function renderEnvironmentTwist(item) {
+    const description = await foundry.applications.ux.TextEditor.implementation.enrichHTML(item.system.description || "",{relativeTo:item,secrets:false});
+    return foundry.applications.handlebars.renderTemplate("systems/scrpg/templates/chat/environmentTwistroll.hbs",{item,description});
+}
+
 export async function ItemRoll(item = null) {
 
     let chatData = {
@@ -167,7 +174,8 @@ export async function ItemRoll(item = null) {
     }
     const messageTemplate = "systems/scrpg/templates/chat/" + item.type + "roll.hbs";
 
-    let render = await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData)
+    let render = item.type === "environmentTwist" ? await renderEnvironmentTwist(item)
+        : await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData);
 
     let messageData = {
         speaker: foundry.documents.ChatMessage.getSpeaker(),

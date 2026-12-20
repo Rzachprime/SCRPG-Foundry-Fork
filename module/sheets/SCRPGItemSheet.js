@@ -1,3 +1,4 @@
+import {ENVIRONMENT_ACTIONS} from "./environment-sheet.js";
 import { describeAbilityBindings, rebindOwnedAbility } from "../ability-bindings.js";
 import { decorateInlineDice } from "./inline-dice.js";
 import { decorateAbilityText } from "./ability-text.js";
@@ -25,6 +26,7 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
     async _prepareContext(options) {
         const data = await super._prepareContext(options);
         const item = this.item;
+        if (item.type==="environmentTwist") data.environmentActions=ENVIRONMENT_ACTIONS;
         const system = item.system;
         const enrich = text => foundry.applications.ux.TextEditor.implementation.enrichHTML(text ?? "", {
             relativeTo: item, secrets: item.isOwner

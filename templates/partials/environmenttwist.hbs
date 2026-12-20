@@ -1,58 +1,27 @@
-<div class="{{#color}}{{minor}}{{/color}}-twists box-border">
-    <h3 class="twist-title-color">
-        {{#if (eq title "green")}} {{localize "SCRPG.scene.green"}} {{/if}}
-        {{#if (eq title "yellow")}} {{localize "SCRPG.scene.yellow"}} {{/if}}
-        {{#if (eq title "red")}} {{localize "SCRPG.scene.red"}} {{/if}}
-    </h3>
-    <div class="twist-title">
-        <h3>{{localize "SCRPG.twist.minorTwist"}}</h3>
-        <a title='{{localize "SCRPG.button.addNew"}}' class="create-twist" data-type="environmentTwist"
-            data-aux="{{minor}}">
-            <i class="fas fa-plus"></i>
-        </a>
+<section class="scrpg-env-panel scrpg-env-zone scrpg-env-{{title}}">
+    <h3>{{#if (eq title "green")}}{{localize "SCRPG.scene.green"}}{{/if}}{{#if (eq title "yellow")}}{{localize "SCRPG.scene.yellow"}}{{/if}}{{#if (eq title "red")}}{{localize "SCRPG.scene.red"}}{{/if}} Twists</h3>
+    {{#each severities}}
+    <div class="scrpg-env-severity">
+        <h4>{{localize label}}</h4>
+        {{#if @root.editable}}<button type="button" class="create-twist" data-type="environmentTwist"
+            data-aux="{{type}}" aria-label="Add {{localize label}}" title="Add {{localize label}}"><i class="fas fa-plus" aria-hidden="true"></i></button>{{/if}}
     </div>
     <section class="environmentTwist-list item-list">
-        {{#each actor.environmentTwist as |twist id|}}
-        {{#if (eq twist.system.type ../minor)}}
-        <div class="environmentTwist-item item" data-item-id="{{twist._id}}">
-            <div class="nested-name">
-                <p>{{name}}: </p>
-                {{{system.description}}}
+        {{#each twists as |twist|}}
+        <article class="environmentTwist-item item scrpg-env-twist" data-item-id="{{twist._id}}">
+            <div>
+                <strong>{{twist.name}}</strong>
+                {{{twist.enrichedDescription}}}
             </div>
-            <div class="environment-buttons">
-                {{!-- button for pushing twist to chat --}}
-                <a title='{{localize "SCRPG.button.displayTwist"}}' class="roll-item">
-                    <i class="fas fa-comment-alt"></i>
-                </a>
-            </div>
-        </div>
-        {{/if}}
+            {{#if @root.editable}}<div class="scrpg-env-twist-buttons">
+                <button type="button" class="item-manage" title="Manage {{twist.name}}" aria-label="Manage {{twist.name}}"><i class="fas fa-ellipsis" aria-hidden="true"></i></button>
+                <button type="button" data-environment-twist="{{twist._id}}" title="{{#if twist.rollEnvironmentDice}}Roll and post{{else}}Post to chat{{/if}}" aria-label="{{#if twist.rollEnvironmentDice}}Roll and post{{else}}Post to chat{{/if}}: {{twist.name}}">
+                    <i class="fas {{#if twist.rollEnvironmentDice}}fa-dice{{else}}fa-comment-alt{{/if}}" aria-hidden="true"></i>
+                </button>
+                <span data-environment-twist-spawn="{{twist._id}}"></span>
+            </div>{{/if}}
+        </article>
         {{/each}}
     </section>
-
-    <div class="twist-title">
-        <h3>{{localize "SCRPG.twist.majorTwist"}}</h3>
-        <a title='{{localize "SCRPG.button.addNew"}}' class="create-twist" data-type="environmentTwist"
-            data-aux="{{major}}">
-            <i class="fas fa-plus"></i>
-        </a>
-    </div>
-    <section class="environmentTwist-list item-list">
-        {{#each actor.environmentTwist as |twist id|}}
-        {{#if (eq twist.system.type ../major)}}
-        <div class="environmentTwist-item item" data-item-id="{{twist._id}}">
-            <div class="nested-name">
-                <p>{{name}}: </p>
-                {{{system.description}}}
-            </div>
-            <div class="environment-buttons">
-                {{!-- button for pushing twist to chat --}}
-                <a title='{{localize "SCRPG.button.displayTwist"}}' class="roll-item">
-                    <i class="fas fa-comment-alt"></i>
-                </a>
-            </div>
-        </div>
-        {{/if}}
-        {{/each}}
-    </section>
-</div>
+    {{/each}}
+</section>

@@ -1,3 +1,4 @@
+import {bindEnvironmentSheet,prepareEnvironmentView} from "./environment-sheet.js";
 import { BASIC_ACTIONS } from "../npcs/rules.js";
 import { planningRoster, bindEncounterRoster } from "./SCRPGEncounterSheets.js";
 import { planningDifficulty, sceneQuickReference, sceneTurnTransition } from "../encounter-planning.js";
@@ -114,6 +115,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             if (data.heroSheetLayout === "book") this._prepareBookCombat(data);
         } else if (this.actor.type == 'environment') {
             this._prepareEnvironmentItems(data);
+            await prepareEnvironmentView(data,this.actor,game.user,foundry.applications.ux.TextEditor.implementation.enrichHTML.bind(foundry.applications.ux.TextEditor.implementation));
 
         } else if (this.actor.type == 'minion') {
             this._prepareMinionItems(data);
@@ -591,6 +593,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         }
 
         super.activateListeners(html);
+        if (this.actor.type === "environment") bindEnvironmentSheet(this,html,dice);
     }
 
     //checks item type and creates new item of that type
