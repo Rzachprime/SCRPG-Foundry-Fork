@@ -11,7 +11,7 @@ import { registerCompendiumBrowser } from "./module/compendium-browser.js";
 import { registerCompendiumContentInstaller, openCompendiumContentInstaller } from "./module/compendium-content-installer.js";
 import { SCRPG } from "./module/config.js";
 import SCRPGItemSheet from "./module/sheets/SCRPGItemSheet.js";
-import { SCRPGVillainSheet, SCRPGLieutenantSheet, SCRPGMinionSheet, SCRPGSummonSheet, SCRPGMinionGroupSheet } from "./module/sheets/SCRPGNPCSheets.js";
+import { SCRPGVillainSheet, SCRPGLieutenantSheet, SCRPGMinionSheet, SCRPGSidekickSheet, SCRPGSummonSheet, SCRPGMinionGroupSheet } from "./module/sheets/SCRPGNPCSheets.js";
 import SCRPGCharacterSheet from "./module/sheets/SCRPGCharacterSheet.js";
 
 //register all handlebars templates
@@ -122,6 +122,9 @@ Hooks.once("init", function () {
         types: ["lieutenant"], makeDefault: true, label: "SCRPG Lieutenant"
     });
 
+    DocumentSheetConfig.registerSheet(Actor, "SCRPG", SCRPGSidekickSheet, {
+        types: ["sidekick"], makeDefault: true, label: "SCRPG Sidekick"
+    });
     DocumentSheetConfig.registerSheet(Actor, "SCRPG", SCRPGMinionSheet, {
         types: ["singleMinion"], makeDefault: true, label: "SCRPG Individual Minion"
     });

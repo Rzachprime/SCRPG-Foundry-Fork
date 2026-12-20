@@ -270,6 +270,7 @@
         }
     },
     "ACTOR.TypeSingleminion": "Minion (Individual)",
+    "ACTOR.TypeSidekick": "Sidekick",
     "ACTOR.TypeSummon": "Summon",
     "ACTOR.TypeLieutenant": "Lieutenant",
     "ACTOR.TypeMiniongroup": "Minion Control",

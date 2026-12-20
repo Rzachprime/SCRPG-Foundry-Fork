@@ -302,6 +302,19 @@ export const MODEL_DEFAULTS = {
             "commandedAction": "",
             "notes": ""
         },
+        "sidekick": {
+            "combatModifiers": NPC_COMBAT_MODIFIER_DEFAULTS,
+            "heroUuid": "",
+            "alias": "",
+            "appearance": "",
+            "description": "",
+            "startingDie": "d6",
+            "dieType": "d6",
+            "active": false,
+            "knockedOut": false,
+            "saveModifier": 0,
+            "notes": ""
+        },
         "summon": {
             "alias": "",
             "dieType": "d6",
@@ -458,6 +471,7 @@ export const HTML_PATHS = {
         "singleMinion": [
             "notes"
         ],
+        "sidekick": ["notes"],
         "summon": [
             "notes"
         ],

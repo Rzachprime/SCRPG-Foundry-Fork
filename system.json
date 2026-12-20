@@ -129,6 +129,7 @@
                     "notes"
                 ]
             },
+            "sidekick": {"htmlFields": ["notes"]},
             "summon": {
                 "htmlFields": [
                     "notes"

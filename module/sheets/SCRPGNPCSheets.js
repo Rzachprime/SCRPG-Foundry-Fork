@@ -74,7 +74,7 @@ const dice = DIE_SIDES.map(n => ({ value: "d" + n, label: "d" + n }));
 const label = (value) => String(value ?? "");
 const notify = (error) => ui.notifications.warn(error.message ?? String(error));
 const openItem = item => item?.sheet?.render(item.sheet.isV2 ? {force:true} : true);
-const productLabels = Object.freeze({ lieutenant: "Lieutenant", singleMinion: "Minion", minionGroup: "Minions" });
+const productLabels = Object.freeze({ lieutenant: "Lieutenant", singleMinion: "Minion", sidekick: "Sidekick", minionGroup: "Minions" });
 
 class NPCSheet extends foundry.appv1.sheets.ActorSheet {
     static get defaultOptions() {
@@ -588,7 +588,7 @@ class SingleDieNPCSheet extends NPCSheet {
     get label() { return "lieutenant"; }
     get allowedActions() { return [...BASIC_ACTIONS]; }
 
-    get usesProductCombat() { return ["singleMinion", "lieutenant"].includes(this.actor.type); }
+    get usesProductCombat() { return ["singleMinion", "lieutenant", "sidekick"].includes(this.actor.type); }
 
     async getData(options) {
         const data = await super.getData(options);
@@ -688,6 +688,81 @@ export class SCRPGMinionSheet extends SingleDieNPCSheet {
                 content: "<p>Knock this minion out to keep its Overcome success.</p>"
             });
             if (confirmed) return this.applySave({ knockedOut: true });
+            return;
+        }
+        return super.handleNPCAction(action, button);
+    }
+}
+
+// Preserve ordinary minion restrictions: a Sidekick is a distinct, linked Actor.
+export class SCRPGSidekickSheet extends SingleDieNPCSheet {
+    get label() { return "sidekick"; }
+    get savePolicy() { return minionSave; }
+    get inactive() { return !this.actor.system.active || super.inactive; }
+    get allowedActions() { return [...BASIC_ACTIONS, "Recover"]; }
+    get template() { return "systems/scrpg/templates/sheets/minion-npc.hbs"; }
+
+    async getData(options) {
+        const data = await super.getData(options);
+        const hero = await this.owningHero();
+        return { ...data, productSidekick: true, sidekickHeroName: hero?.name, sidekickGM: game.user.isGM,
+            sidekickStatus: data.system.knockedOut ? "Knocked out" : data.system.active ? "Active" : "Inactive" };
+    }
+
+    async owningHero() {
+        const uuid = this.actor.system.heroUuid;
+        const hero = uuid ? await foundry.utils.fromUuid(uuid).catch(()=>null) : null;
+        return hero?.type === "hero" && hero.visible ? hero : null;
+    }
+
+    async rollSidekickAction(action) {
+        return this.handleNPCAction("roll-action", {dataset:{actionName:action}});
+    }
+
+    async rollSidekickAbility(itemId) {
+        return this.handleNPCAction("roll-ability", {dataset:{itemId}});
+    }
+
+    async restoreSidekickAtIssueStart() {
+        if (!game.user.isGM || !this.actor.isOwner) return;
+        const startingDie = "d" + dieSides(this.actor.system.startingDie);
+        return this.actor.update({"system.dieType":startingDie,"system.knockedOut":false,"system.active":false});
+    }
+
+    async _updateObject(event, formData) {
+        // Knockouts last through this issue. Do not save a stale Active control after a knockout.
+        if (this.actor.system.knockedOut) delete formData["system.active"];
+        delete formData["system.knockedOut"];
+        return super._updateObject(event, formData);
+    }
+
+    async applySave(changes) {
+        if (changes.knockedOut) return this.actor.update({"system.knockedOut":true,"system.active":false});
+        return super.applySave(changes);
+    }
+
+    async handleNPCAction(action, button) {
+        if (action === "open-owning-hero") return (await this.owningHero())?.sheet?.render(true);
+        if (["minor-twist", "degrade"].includes(action)) return;
+        if (["roll-action", "roll-ability", "save"].includes(action)) {
+            if (!this.actor.isOwner || !this.isEditable || this._sidekickRolling) return;
+            this._sidekickRolling = true;
+            try { return await super.handleNPCAction(action,button); }
+            finally { this._sidekickRolling = false; }
+        }
+        if (["sidekick-ko", "sidekick-scene-recovery", "sidekick-restore"].includes(action)) {
+            if (!game.user.isGM || !this.actor.isOwner || !this.isEditable) return;
+            if (action === "sidekick-ko") return this.applySave({knockedOut:true});
+            if (action === "sidekick-scene-recovery") {
+                const system = this.actor.system;
+                if (system.knockedOut) return ui.notifications.warn("This sidekick is knocked out until the next issue.");
+                const die = dieSides(system.dieType);
+                if (die >= dieSides(system.startingDie)) return;
+                return this.actor.update({"system.dieType":"d" + DIE_SIDES[DIE_SIDES.indexOf(die)+1]});
+            }
+            const confirmed = await foundry.applications.api.DialogV2.confirm({window:{title:"Start the next issue?"},
+                rejectClose:false,content:"<p>Restore this sidekick to its starting die, clear Knocked out, and leave it inactive.</p>"});
+            if (confirmed) return this.restoreSidekickAtIssueStart();
             return;
         }
         return super.handleNPCAction(action, button);

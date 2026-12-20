@@ -51,7 +51,7 @@ test("bootstrap registers the create-only sorter and every manifest Actor type h
     const manifest = JSON.parse(readFileSync(new URL("../system.json", import.meta.url), "utf8"));
     const expected = {
         hero: "Heroes", villain: "Villains", lieutenant: "Lieutenants",
-        singleMinion: "Individual Minions", minionGroup: "Minion Control",
+        singleMinion: "Individual Minions", sidekick: "Sidekicks", minionGroup: "Minion Control",
         minion: "Minion Rosters (Legacy)", summon: "Summons",
         scene: "Scenes", challenge: "Challenges", twist: "Twists", adventure: "Adventures", environment: "Environments"
     };

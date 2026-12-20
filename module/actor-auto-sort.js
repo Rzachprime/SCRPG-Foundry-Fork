@@ -3,6 +3,7 @@ const ACTOR_FOLDER_NAMES = Object.freeze({
     villain: "Villains",
     lieutenant: "Lieutenants",
     singleMinion: "Individual Minions",
+    sidekick: "Sidekicks",
     minionGroup: "Minion Control",
     minion: "Minion Rosters (Legacy)",
     summon: "Summons",

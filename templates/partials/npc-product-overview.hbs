@@ -19,6 +19,7 @@
     <span class="npc-product-rating">{{scrpgDieLabel system.dieType true}}</span>
     <span class="npc-product-type">{{productLabel}}</span>
     {{#if inlineMember}}{{#if knockedOut}}<span class="npc-product-type">Knocked out</span>{{/if}}{{/if}}
+    {{#if productSidekick}}<span class="npc-product-type">{{sidekickStatus}}</span>{{/if}}
   </div>
 </header>
 {{#if productGroup}}
@@ -114,11 +115,26 @@
           </select>
         </label>
         {{/if}}
+        {{#if productSidekick}}
+        <label class="npc-check"><input name="system.active" type="checkbox" {{checked system.active}} {{#if system.knockedOut}}disabled{{/if}} /> Active</label>
+        <p>Starting die: <strong>{{scrpgDieLabel system.startingDie true}}</strong></p>
+        {{else}}
         <label class="npc-check"><input name="system.knockedOut" type="checkbox" {{checked system.knockedOut}} /> Knocked out</label>
+        {{/if}}
         {{else}}
         <p>Use the roster checkbox to mark this minion defeated or restore it.</p>
         {{/unless}}
       </div>
+      {{#if productSidekick}}
+      <p>Acts at the start of the linked Hero’s turn. A knockout lasts until the next issue.</p>
+      {{#if sidekickGM}}<div class="npc-buttons">
+        {{#unless system.knockedOut}}
+        <button type="button" data-npc-action="sidekick-ko">Mark knocked out</button>
+        <button type="button" data-npc-action="sidekick-scene-recovery">Recover one die step after scene</button>
+        {{/unless}}
+        <button type="button" data-npc-action="sidekick-restore">Restore for new issue</button>
+      </div>{{/if}}
+      {{/if}}
       {{#if combatModifiers}}
       <p>Boosts and Hinders apply to action rolls, not damage saves.</p>
       <div class="npc-grid npc-combat-modifiers" role="group" aria-label="Boost and Hinder modifiers">
@@ -156,12 +172,13 @@
         {{#if productMinion}}
         <button type="button" data-npc-action="minor-twist">Pay minor twist</button>
         {{else}}
-        <button type="button" data-npc-action="degrade">Step die down</button>
+        {{#unless productSidekick}}<button type="button" data-npc-action="degrade">Step die down</button>{{/unless}}
         {{/if}}
         {{/if}}
       </div>
       {{else}}
-      <p>This {{productLabel}} is knocked out.</p>
+      {{#if productSidekick}}<p>Combat rolls require Active and not Knocked out.</p>
+      {{else}}<p>This {{productLabel}} is knocked out.</p>{{/if}}
       {{/if}}
       {{else}}
       {{#if combatLegacy}}<p>This legacy entry uses the group's batch actions and saves.</p>
@@ -169,6 +186,17 @@
       {{/if}}
     </section>
     {{else}}
+    {{#if productSidekick}}
+    <section class="npc-section">
+      <h3>Appearance</h3>
+      {{#if editable}}<textarea name="system.appearance" aria-label="Appearance" rows="3">{{system.appearance}}</textarea>
+      {{else}}<div class="npc-rules">{{system.appearance}}</div>{{/if}}
+      {{#if sidekickHeroName}}<p><strong>Linked Hero:</strong> {{sidekickHeroName}}</p>
+      {{#if editable}}<button type="button" data-npc-action="open-owning-hero">Open Hero</button>{{/if}}
+      {{/if}}
+      {{#if editable}}<label class="npc-check"><input name="system.active" type="checkbox" {{checked system.active}} {{#if system.knockedOut}}disabled{{/if}} /> Active</label>{{/if}}
+    </section>
+    {{/if}}
     <section class="npc-section">
       <h3>Description</h3>
       {{#if editable}}<textarea name="system.description" aria-label="Description" rows="3">{{system.description}}</textarea>
