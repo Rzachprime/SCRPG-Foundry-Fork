@@ -154,7 +154,8 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     assert.match(layoutMarkup.classic, /name="system.statusDie.green"/);
     assert.match(layoutMarkup.book, /type="checkbox" name="system.heroPoints.game.one"[^>]*checked/);
     assert.match(layoutMarkup.book, /type="checkbox" name="system.heroPoints.one.two"[^>]*checked/);
-    assert.match(layoutMarkup.book, /name="system.heroPoints.unspent"[^>]*type="number"[^>]*value="4"/);
+    assert.match(layoutMarkup.book, /name="system.heroPoints.unspent"[^>]*type="number"[^>]*value="4"[^>]*aria-label="Unspent Hero Points"/);
+    assert.match(layoutMarkup.book, /scrpg-unspent-title" aria-hidden="true">\s*<span>Unspent<\/span>\s*<span>Hero Points<\/span>/);
     assert.match(layoutMarkup.book, /name="system.backIssues.one"[^>]*value="High Tide"/);
     assert.match(layoutMarkup.book, /scrpg-book-health-ranges[\s\S]+name="system.wounds.max"/);
     assert.match(layoutMarkup.beta, /scrpg-health-summary[\s\S]+name="system.statusDie.green"[\s\S]+name="system.wounds.value"/);

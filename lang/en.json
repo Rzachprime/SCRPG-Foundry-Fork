@@ -40,6 +40,8 @@
             "principles": "Principles",
             "principlesHint": "See the Hero tab for Principles and twists.",
             "unspentHeroPoints": "Unspent Hero Points",
+            "unspentHeroPointsLineOne": "Unspent",
+            "unspentHeroPointsLineTwo": "Hero Points",
             "heroPointsThisIssue": "Hero Points This Issue",
             "unspentHint": "Manual tracker. Does not change This Issue bubbles or rewards."
         },

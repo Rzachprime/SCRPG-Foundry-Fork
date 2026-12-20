@@ -5,9 +5,13 @@
         {{!-- Hero points collected in a session --}}
         {{#if (eq heroSheetLayout "book")}}
         <label class="scrpg-unspent-points">
-            <span>{{localize "SCRPG.heroSheet.unspentHeroPoints"}}</span>
+            <span class="scrpg-book-front-heading scrpg-book-point-heading scrpg-unspent-title" aria-hidden="true">
+                <span>{{localize "SCRPG.heroSheet.unspentHeroPointsLineOne"}}</span>
+                <span>{{localize "SCRPG.heroSheet.unspentHeroPointsLineTwo"}}</span>
+            </span>
             <input name="system.heroPoints.unspent" type="number" min="0" step="1" data-dtype="Number"
-                value="{{actor.system.heroPoints.unspent}}" title="{{localize "SCRPG.heroSheet.unspentHint"}}">
+                value="{{actor.system.heroPoints.unspent}}" aria-label="{{localize "SCRPG.heroSheet.unspentHeroPoints"}}"
+                title="{{localize "SCRPG.heroSheet.unspentHint"}}">
         </label>
         {{else}}
         {{> "systems/scrpg/templates/partials/hero-issue-points.hbs"}}
