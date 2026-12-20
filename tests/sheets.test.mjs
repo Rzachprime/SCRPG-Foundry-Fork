@@ -143,6 +143,10 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     assert.match(layoutMarkup.book, /scrpg-hero-book/);
     assert.match(layoutMarkup.book, /scrpg-tier-title[\s\S]+scrpg-combat-mods/);
     assert.equal((layoutMarkup.book.match(/scrpg-book-die-column-title/g) ?? []).length, 2);
+    assert.equal((layoutMarkup.book.match(/class="scrpg-book-traits"/g) ?? []).length, 1);
+    assert.equal((layoutMarkup.book.match(/class="scrpg-book-identity-paper"/g) ?? []).length, 2);
+    assert.doesNotMatch(layoutMarkup.beta, /scrpg-book-traits|scrpg-book-identity-paper/);
+    assert.doesNotMatch(layoutMarkup.classic, /scrpg-book-traits|scrpg-book-identity-paper/);
     assert.equal((layoutMarkup.book.match(/scrpg-book-ability-blank/g) ?? []).length, 5);
     for (const die of ["d4","d6","d8","d10","d12"]) {
         assert.match(layoutMarkup.book, new RegExp(`data-book-die="${die}"[^>]*data-book-zone="green"`));
@@ -255,7 +259,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         const examples = [];
         for (layout of ["book", "beta", "classic"]) examples.push([layout, render(await new CharacterSheet(actor).getData({}))]);
         const awesome = pathToFileURL(join(root,"public","fonts","fontawesome","css","all.min.css")).href;
-        const css = `<link rel="stylesheet" href="${awesome}">` + ["dist/SCRPG.css", "dist/npc.css", "dist/hero-layouts.css", "dist/hero-bursts.css", "dist/hero-book-lettering.css", "dist/hero-book-combat-lettering.css", "dist/fonts/polymath/polymath.css"]
+        const css = `<link rel="stylesheet" href="${awesome}">` + ["dist/SCRPG.css", "dist/npc.css", "dist/hero-layouts.css", "dist/hero-bursts.css", "dist/hero-book-lettering.css", "dist/hero-book-combat-lettering.css", "dist/hero-book-panels.css", "dist/fonts/polymath/polymath.css"]
             .map(path => `<link rel="stylesheet" href="${pathToFileURL(resolve(path)).href}">`).join("");
         const inlineDice = (await read("module/sheets/inline-dice.js")).replace("export function", "function");
         const preview = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">

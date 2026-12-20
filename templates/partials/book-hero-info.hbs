@@ -11,7 +11,8 @@
         <img src="{{actor.img}}" data-edit="img" title="{{actor.name}}" alt="{{actor.name}}" class="hero-img img-border">
     </div>
     <div class="hero-info char-info scrpg-book-front-details">
-        <div class="names box-border">
+        <div class="names box-border scrpg-book-identity-panel">
+            <span class="scrpg-book-identity-paper" aria-hidden="true"></span>
             <label>
                 <span class="scrpg-book-front-heading">{{localize "SCRPG.charInfo.heroName"}}</span>
                 <input name="name" type="text" value="{{actor.name}}" placeholder="{{localize "Name"}}">

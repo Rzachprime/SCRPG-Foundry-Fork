@@ -34,7 +34,8 @@
         {{#if (eq actor.limited false)}}
         <div class="tab powerabilities" data-group="primary" data-tab="powerabilities">
             {{#if (eq heroSheetLayout "book")}}
-            <header class="scrpg-hero-masthead">
+            <header class="scrpg-hero-masthead scrpg-book-identity-panel">
+                <span class="scrpg-book-identity-paper" aria-hidden="true"></span>
                 <div><span class="scrpg-hero-kicker">{{localize "SCRPG.charInfo.heroName"}}</span><h2>{{actor.name}}</h2></div>
                 {{#if actor.system.alias}}<div><span class="scrpg-hero-kicker">{{localize "SCRPG.charInfo.alias"}}</span><strong>{{actor.system.alias}}</strong></div>{{/if}}
             </header>

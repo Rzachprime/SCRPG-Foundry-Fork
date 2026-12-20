@@ -33,6 +33,7 @@
         "dist/hero-bursts.css",
         "dist/hero-book-lettering.css",
         "dist/hero-book-combat-lettering.css",
+        "dist/hero-book-panels.css",
         "dist/fonts/polymath/polymath.css"
     ],
     "packs": [
