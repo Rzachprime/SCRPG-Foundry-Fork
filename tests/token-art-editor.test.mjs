@@ -24,3 +24,14 @@ test('product NPC entry is a sibling of its interactive portrait button',()=>{
  registerTokenArtEditor();callback({actor:{isOwner:true}},root);
  assert.equal(inserted.position,'afterend');assert.equal(inserted.button.textContent,'Token Art');
 });
+
+test('Environment Token Art button is in GM Notes and not on the overview portrait',()=>{
+ let callback, tool, placed=false;
+ globalThis.Hooks={on:(_,fn)=>{callback=fn;}};
+ globalThis.document={createElement:()=>({dataset:{},setAttribute(){},addEventListener(){}})};
+ const mounts={"[data-environment-art-tools]":{append:button=>{tool=button;}},
+     'img[data-edit="img"], .npc-portrait img, img.npc-portrait':{insertAdjacentElement:()=>{placed=true;}}};
+ const root={querySelector:selector=>mounts[selector]};
+ registerTokenArtEditor();callback({actor:{type:"environment",isOwner:true}},root);
+ assert.equal(tool.textContent,"Token Art");assert.equal(placed,false);
+});
