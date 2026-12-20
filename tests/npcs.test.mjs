@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -163,20 +163,54 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     const handlebars = require("handlebars").create();
     handlebars.registerHelper("eq", (a, b) => a === b);
     handlebars.registerHelper("checked", (x) => x ? "checked" : "");
-    handlebars.registerHelper("scrpgDieLabel", x => x);
+    handlebars.registerHelper("scrpgDieLabel", die => /^d(?:4|6|8|10|12)$/.test(die)
+        ? new handlebars.SafeString(`<span class="scrpg-polymath-die" data-die="${die}">${die}</span>`)
+        : die);
     const source = path => readFile(new URL("../templates/" + path, import.meta.url), "utf8");
     for (const name of ["npc-abilities", "npc-portrait", "npc-product-overview"]) {
         handlebars.registerPartial("systems/scrpg/templates/partials/" + name + ".hbs", await source("partials/" + name + ".hbs"));
     }
-    const villain = handlebars.compile(await source("sheets/villain-npc.hbs"))({
-        npcName: "Proof Villain", editable: true, system: { wounds: { value: 20, max: 50 } },
-        powers: [{ id: "one", name: "Flight", dieType: "d10", selected: true }],
-        standardAbilities: [{ id: "two", name: "Test attack", kind: "A", enrichedEffect: "<p>Test.</p>" }]
-    });
-    assert.match(villain, /Flight/);
+    const renderVillain = handlebars.compile(await source("sheets/villain-npc.hbs"));
+    const portrait = "data:image/svg+xml," + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300"><rect width="240" height="300" fill="#ebceab"/><circle cx="123" cy="100" r="78" fill="#b54f58"/><path fill="#402337" d="M13 300v-51l52-53 22-4-15-83 23-52 35-10 38 38-1 47-18 62 34 8 45 53 12 45z"/><path fill="#7e526c" d="M72 109l23-52 35-10 38 38-25 5-19 33-29 4z"/><path fill="#f5cf7c" d="m92 111 20 3-12 8zm41 4 24-16-5 18z"/><path fill="#842e48" d="m88 181 35 30 32-27 22 20-54 56-55-55z"/></svg>');
+    const villainData = {
+        npcName: "The Glass Regent", editable: true, actor: { img: portrait }, prototypeImage: portrait,
+        hpZone: "Yellow", healthCalculation: 50,
+        system: { alias: "Morgan Vale", approach: "Overlord", archetype: "Inventor", statusBasis: "Working mirror constructs",
+            wounds: { value: 20, max: 50 }, villainBuild: { approachHealth: 20, archetypeHealth: 10, heroCount: 4, upgradeHealth: 0 },
+            notes: "The Regent retreats if the last active mirror is removed." },
+        powers: [{ id: "one", name: "Flight", dieType: "d10", selected: true }, { id: "glass", name: "Glass Manipulation", dieType: "d12" }],
+        qualities: [{ id: "orders", name: "Command", dieType: "d8", selected: true }],
+        statuses: [{ id: "mirrors", name: "Two mirrors active", dieType: "d8", selected: true }],
+        manualDice: [{ value: "d8", label: "d8", selected: true }],
+        mods: [{ id: "barrier", name: "Reflective Barrier", value: 2 }],
+        standardAbilities: [{ id: "two", name: "Shatter the Floor", kind: "A", enrichedEffect: "<p>Test.</p><p>The Regent sends a wave of glass across the floor.</p>" },
+            {id: "watch", name: "A Thousand Reflections", kind: "I", enrichedEffect: "<p>Keep this ability in view while mirror constructs are active.</p>"}],
+        upgrades: [{ id: "repair", name: "Mirror Renewal", kind: "A", enrichedEffect: "<p>Rebuild a shattered mirror.</p>" }],
+        masteries: [{ id: "throne", name: "Hall of Mirrors", kind: "R", enrichedEffect: "<p>Reveal another reflection.</p>" }]
+    };
+    const villain = renderVillain(villainData);
+    assert.match(villain, /<option value="one" selected>Flight/);
     assert.match(villain, /name="system\.wounds\.value"/);
-    assert.match(villain, /data-npc-action="ability-pool"/);
+    assert.match(villain, /data-band="Yellow"/);
+    assert.match(villain, /data-npc-action="pool"[\s\S]*data-npc-action="ability-pool"[\s\S]*Health calculator/);
+    assert.equal([...villain.matchAll(/data-npc-action="ability-pool"/g)].length, 2);
     assert.match(villain, /<p>Test\.<\/p>/);
+    assert.match(villain, /data-die="d10"/);
+    assert.match(villain, /Reflective Barrier[\s\S]*villain-rating">2/);
+    assert.deepEqual([...villain.matchAll(/data-npc-action="create" data-item-type="([^"]+)"/g)].map(m=>m[1]).sort(),
+        ["ability", "mod", "power", "quality", "villainStatus"]);
+    assert.doesNotMatch(renderVillain({...villainData, editable: false}), /data-npc-action=/);
+    if (process.env.SCRPG_VILLAIN_PREVIEW_HTML) {
+        const css = await Promise.all(["hero-book-lettering.css","fonts/polymath/polymath.css","npc.css","villain-book.css"].map(path =>
+            '<link rel="stylesheet" href="' + new URL("../dist/" + path, import.meta.url).href + '">'));
+        await writeFile(process.env.SCRPG_VILLAIN_PREVIEW_HTML, `<!doctype html><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1"><title>SCRPG Villain sheet preview</title>
+            ${css.join("")}<style>*{box-sizing:border-box}body{margin:0;font:14px system-ui;background:#33313c}
+            main{width:min(95%,780px);margin:18px auto}input,select,textarea,label{font:inherit}input,textarea,select{width:100%;padding:.25rem .35rem}
+            p{margin:.35rem 0}button{padding:.25rem .4rem}</style><main class="scrpg-npc">${villain}</main>
+            <script>addEventListener("load",async()=>{await document.fonts.ready;const form=document.querySelector("form");const ledgers=document.querySelector(".villain-dossier");document.body.dataset.overflow=String(form.scrollWidth>form.clientWidth);document.body.dataset.columns=getComputedStyle(ledgers).gridTemplateColumns;})</script>`, "utf8");
+    }
     const lieutenantTemplate = handlebars.compile(await source("sheets/lieutenant-npc.hbs"));
     const lieutenantData = {
         npcName: "Proof Lieutenant", editable: true, system: { dieType: "d8", description: "Separate description", notes: "Existing notes" },

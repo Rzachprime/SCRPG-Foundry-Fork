@@ -15,7 +15,7 @@
     font-display: swap;
 }
 
-.SCRPG .scrpg-polymath-die {
+:is(.SCRPG, .villain-sheet) .scrpg-polymath-die {
     color: var(--scrpg-die-ink, #244d72);
     display: inline-block;
     font-family: "SCRPG Polymath", sans-serif;
@@ -29,7 +29,7 @@
     white-space: nowrap;
 }
 
-.SCRPG .scrpg-polymath-die[data-die="d12" i] {
+:is(.SCRPG, .villain-sheet) .scrpg-polymath-die[data-die="d12" i] {
     text-transform: uppercase;
 }
 
