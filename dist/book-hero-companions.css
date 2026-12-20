@@ -252,3 +252,15 @@
 @container scrpg-hero (max-width: 645px) {
     .SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-sheet {grid-template-columns: minmax(0,1fr);}
 }
+
+.SCRPG.sheet.actor .scrpg-minion-maker-steps {
+    margin: .55rem 0 .7rem;
+    padding-inline-start: 1.1rem;
+    list-style: disc outside;
+}
+.SCRPG.sheet.actor .scrpg-minion-maker-steps li + li { margin-block-start: .24rem; }
+.SCRPG.sheet.actor .scrpg-minion-maker-note {
+    margin: .48rem 0 .15rem;
+    font-size: .86em;
+    line-height: 1.35;
+}

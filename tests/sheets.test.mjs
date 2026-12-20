@@ -164,6 +164,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         assert.match(summons, /value="GuidingFlare0001"\s+selected/);
         assert.match(summons, /data-open-summon-link="LanternWisp00001"/);
         assert.match(summons, /data-remove-summon-link="HarborSentry0001"/);
+        assert.match(summons, /class="scrpg-minion-maker-steps"[^>]*>[\s\S]+one of your abilities\.[\s\S]+basic actions they can take[\s\S]+start of your turn\. See page 17[\s\S]+result of your roll\.[\s\S]+<table class="npc-creation-chart">[\s\S]+<\/table>[\s\S]+class="scrpg-minion-maker-note"[^>]*>The minions you summon are only temporary\. See page 87/);
         assert.match(minions, /class="roll-minion"/);
         assert.match(minions, /class="downgrade-minion"/);
         assert.match(minions, /class="upgrade-minion"/);

@@ -1,5 +1,13 @@
+{{#if heroReference}}
+<ul class="scrpg-minion-maker-steps">
+  <li>You create a minion during a scene using one of your abilities.</li>
+  <li>You choose which one of the basic actions they can take when creating them.</li>
+  <li>They act like minions under your control and act at the start of your turn. See page 17 of the Core Rulebook for more info.</li>
+  <li>The size of the minion is based on the result of your roll.</li>
+</ul>
+{{/if}}
 <table class="npc-creation-chart">
-  <caption>{{#if bookChart}}Core Rulebook, p. 87{{else}}Minion-Maker creation chart · Core rulebook p. 87{{/if}}</caption>
+  <caption>{{#if bookChart}}Creation chart{{else if heroReference}}Minion-Maker creation chart{{else}}Minion-Maker creation chart · Core rulebook p. 87{{/if}}</caption>
   <thead><tr><th scope="col">Creation result</th><th scope="col">Minion die</th><th scope="col">Typical form</th></tr></thead>
   <tbody>
     <tr><td>0 or less</td><td>{{#if bookChart}}{{scrpgDieLabel "d4" true}}{{else}}d4{{/if}}</td><td>Tiny or featureless</td></tr>
@@ -9,3 +17,6 @@
     <tr><td>12+</td><td>{{#if bookChart}}{{scrpgDieLabel "d12" true}}{{else}}d12{{/if}}</td><td>Large or exceptional</td></tr>
   </tbody>
 </table>
+{{#if heroReference}}
+<p class="scrpg-minion-maker-note">The minions you summon are only temporary. See page 87 in the Core Rulebook for more information.</p>
+{{/if}}
