@@ -2,6 +2,7 @@ import * as dice from "../dice.js";
 import * as status from "../status.js";
 import * as scene from "../scene.js";
 import { decorateInlineDice } from "./inline-dice.js";
+import { heroMinionItemFromDrop } from "../npcs/hero-minion-drop.js";
 import { LINKABLE_MINION_TYPES, SUMMON_LINK_FLAG, normalizeSummonLinks, worldMinionId,
     addSummonLink, assignSummonAbility, removeSummonLink } from "../npcs/summon-links.js";
 
@@ -1308,17 +1309,30 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     }
 
     async _onDropActor(event, data) {
-        if (this.actor.type !== "hero" || !event.target?.closest?.("[data-summon-link-drop]")) {
-            return super._onDropActor(event, data);
-        }
+        const summonTarget = event.target?.closest?.("[data-summon-link-drop]");
+        const minionTarget = event.target?.closest?.("[data-hero-minion-drop]");
+        if (this.actor.type !== "hero" || (!summonTarget && !minionTarget)) return super._onDropActor(event, data);
         if (!this.isEditable || !this.actor.isOwner) return false;
         const match = typeof data?.uuid === "string" && /^Actor\.([a-zA-Z0-9]{16})$/.exec(data.uuid);
-        const id = worldMinionId(data, match ? game.actors.get(match[1]) : null);
+        const source = match ? game.actors.get(match[1]) : null;
+        if (minionTarget) return this._copyDroppedMinion(data, source);
+        const id = worldMinionId(data, source);
         if (!id) {
             ui.notifications.warn("Drop a world Summon or Minion actor here. Import compendium actors first.");
             return false;
         }
         return this._queueSummonLinkWrite(() => addSummonLink(this.actor, id));
+    }
+
+    async _copyDroppedMinion(data, source) {
+        try {
+            const entry = heroMinionItemFromDrop(data, source);
+            if (!entry) throw new Error("Drop an Individual Minion from the Actors directory. Import compendium actors first.");
+            return await this.actor.createEmbeddedDocuments("Item", [entry]);
+        } catch (error) {
+            ui.notifications.warn(error.message ?? String(error));
+            return false;
+        }
     }
 
     async _onDropItem(event, data) {

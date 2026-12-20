@@ -114,11 +114,12 @@
         {{/if}}
         {{/if}}
 
-        <div class="tab minions" data-group="primary" data-tab="minions">
+        <div class="tab minions" data-group="primary" data-tab="minions"{{#if (eq actor.type "hero")}} data-hero-minion-drop{{/if}}>
             {{#if (eq heroSheetLayout "book")}}
             {{> "systems/scrpg/templates/partials/book-companion-masthead.hbs" pageLabel=(localize "SCRPG.tabs.minions")}}
             {{> "systems/scrpg/templates/partials/book-hero-minions.hbs"}}
             {{else}}
+            {{#if (and (eq actor.type "hero") editable)}}<p class="scrpg-hero-minion-drop-note">Drop an Individual Minion actor here to add a separate roster entry.</p>{{/if}}
             {{> "systems/scrpg/templates/partials/minions.hbs"}}
             {{/if}}
         </div>

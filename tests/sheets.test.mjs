@@ -166,6 +166,8 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         assert.match(summons, /data-remove-summon-link="HarborSentry0001"/);
         assert.match(summons, /class="scrpg-minion-maker-steps"[^>]*>[\s\S]+one of your abilities\.[\s\S]+basic actions they can take[\s\S]+start of your turn\. See page 17[\s\S]+result of your roll\.[\s\S]+<table class="npc-creation-chart">[\s\S]+<\/table>[\s\S]+class="scrpg-minion-maker-note"[^>]*>The minions you summon are only temporary\. See page 87/);
         assert.match(minions, /class="roll-minion"/);
+        assert.match(minions, /Drop an Individual Minion actor here to add a separate roster entry\./);
+        assert.match(layoutMarkup[style], /class="tab minions" data-group="primary" data-tab="minions" data-hero-minion-drop/);
         assert.match(minions, /class="downgrade-minion"/);
         assert.match(minions, /class="upgrade-minion"/);
         assert.match(minions, /data-item-id="Beacon"/);
@@ -173,6 +175,40 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         assert.equal(minions.includes("scrpg-book-minion-sheet"), style === "book");
         assert.match(minions, /(?:minionForm-item|minionForm-parent)[^>]+data-item-id="SignalConstruct"/);
     }
+    const actorSheetSource = await readFile(join(root, "client", "appv1", "sheets", "actor-sheet.mjs"), "utf8");
+    const dropBody = actorSheetSource.match(/async _onDrop\(event\) \{([\s\S]+?)\r?\n  \}/)?.[1];
+    assert.ok(dropBody, "read native ActorSheet drop dispatcher");
+    const drop = new Function("TextEditor", "Hooks", "return async function(event) {" + dropBody + "\n}")(
+        {implementation:{getDragEventData:event=>JSON.parse(event.dataTransfer.getData("text/plain"))}},
+        {call:()=>true});
+    const minion = Object.freeze({id:"HarborSentry0001",type:"singleMinion",name:"Harbor Sentry",visible:true,
+        system:Object.freeze({dieType:"d8",commandedAction:"Defend"})});
+    game.actors.set(minion.id,minion);
+    const rosterWrites = [], notices = [];
+    globalThis.ui = {notifications:{warn: message => notices.push(message)}};
+    const testHero = {...actor, createEmbeddedDocuments:(type,docs)=>{
+        rosterWrites.push({type,docs});
+        return docs;
+    }};
+    const eventFor = (uuid, selector="[data-hero-minion-drop]") => ({
+        target:{closest: value => value === selector ? {} : null},
+        dataTransfer:{getData:mime=>{ assert.equal(mime,"text/plain"); return JSON.stringify({type:"Actor",uuid}); }}
+    });
+    const sheetForDrop = new CharacterSheet(testHero);
+    const validDrop = eventFor("Actor."+minion.id);
+    await drop.call(sheetForDrop,validDrop);
+    await drop.call(sheetForDrop,validDrop);
+    assert.deepEqual(rosterWrites, Array.from({length:2},()=>({type:"Item",docs:[
+        {type:"heroMinion",name:"Harbor Sentry",system:{dieType:"d8",action:"defend"}}
+    ]})));
+    const guestDrop = new CharacterSheet({...testHero,isOwner:false});
+    assert.equal(await drop.call(guestDrop,validDrop),false);
+    assert.equal(await drop.call(sheetForDrop,eventFor("Actor.LanternWisp00001")),false);
+    assert.equal(await drop.call(sheetForDrop,eventFor("Compendium.scrpg.pack.Actor."+minion.id)),false);
+    assert.equal(await drop.call(sheetForDrop,eventFor("Actor."+minion.id,"[data-summon-link-drop]")),false,
+        "existing Summons link does not create a roster item");
+    assert.equal(notices.length,2);
+    assert.equal(rosterWrites.length,2);
     assert.equal((layoutMarkup.book.match(/scrpg-book-ability-blank/g) ?? []).length, 5);
     for (const die of ["d4","d6","d8","d10","d12"]) {
         assert.match(layoutMarkup.book, new RegExp(`data-book-die="${die}"[^>]*data-book-zone="green"`));

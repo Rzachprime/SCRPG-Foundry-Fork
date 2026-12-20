@@ -264,3 +264,10 @@
     font-size: .86em;
     line-height: 1.35;
 }
+
+.SCRPG.sheet.actor .scrpg-hero-minion-drop-note {
+    margin: .4rem 0 .55rem;
+    padding: .35rem .5rem;
+    border: 1px dashed currentColor;
+    line-height: 1.35;
+}
