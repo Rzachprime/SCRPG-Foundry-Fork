@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 // The startup/sheet and game-flow tests stub browser-only Foundry APIs. The
 // optional manifest test below uses the classes in the installed Foundry app.
-const hooks = new Map(), registrations = [], settings = [], templates = [], messages = [];
+const hooks = new Map(), registrations = [], settings = [], menus = [], templates = [], messages = [];
 const core = { mergeObject: (a, b) => ({ ...a, ...b }) };
 class Actor {}
 class Item {}
@@ -35,6 +35,7 @@ const fakeFoundry = {
     },
     utils: core,
     applications: {
+        api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (base) => class extends base {} },
         apps: { DocumentSheetConfig: { registerSheet: (...args) => registrations.push(args) } },
         handlebars: {
             loadTemplates: async (paths) => templates.push(...paths),
@@ -45,7 +46,7 @@ const fakeFoundry = {
 Object.assign(globalThis, {
     foundry: fakeFoundry, CONFIG: {Actor: {dataModels: {}}, Item: {dataModels: {}}}, Hooks: { once: (key, fn) => hooks.set(key, fn), on: (key, fn) => hooks.set(key, fn) },
     Handlebars: { registerHelper() {} },
-    game: { actors: [], settings: { register: (...args) => settings.push(args), get: () => true } }
+    game: { actors: [], settings: { register: (...args) => settings.push(args), registerMenu: (...args) => menus.push(args), get: () => true } }
 });
 const src = (name) => new URL("../" + name, import.meta.url);
 const { TaskCheck, SingleCheck, RollAllMinions } = await import(src("module/dice.js"));
@@ -67,6 +68,13 @@ test("registers actor and item sheets without legacy globals, and finds each pre
     assert.deepEqual(Object.keys(CONFIG.Actor.dataModels), schema.Actor.types);
     assert.deepEqual(Object.keys(CONFIG.Item.dataModels), schema.Item.types);
     assert.equal(settings.length, 4);
+    assert.equal(menus.length, 1);
+    const [namespace, key, credits] = menus[0];
+    assert.equal(namespace, "scrpg");
+    assert.equal(key, "credits");
+    assert.equal(credits.restricted, false);
+    assert.ok(new credits.type() instanceof fakeFoundry.applications.api.ApplicationV2);
+    assert.equal(credits.type.PARTS.credits.template, "systems/scrpg/templates/apps/credits.hbs");
     const layout = settings.find(([, key]) => key === "heroSheetLayout")[2];
     assert.equal(layout.scope, "user");
     assert.equal(layout.default, "book");

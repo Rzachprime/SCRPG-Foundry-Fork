@@ -5,7 +5,13 @@
 - **Richard Troester (Rzachprime)**: primary fork maintainer and system design.
 - **Astra (OpenAI)**: primary development assistant for the fork.
 - Defend, Overcome, Hinder, Boost, and Recover are original SVG artwork made for the fork.
-- Attack is adapted from [Wolverine claws by Delapouite](https://game-icons.net/1x1/delapouite/wolverine-claws.html) on Game-icons.net under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The fork removes the middle claw, adjusts the fist silhouette, and recolors the icon.
+- Attack is adapted from [Wolverine claws by Delapouite](https://game-icons.net/1x1/delapouite/wolverine-claws.html) on Game-icons.net under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The fork recolors the original silhouette for the Book sheet, retaining all three claws.
+- Health burst SVGs are original artwork made for the fork. Other interface icons use the [Font Awesome](https://fontawesome.com/) icons bundled with Foundry VTT.
+
+## Bundled fonts
+
+- **Polymath dice**: Jesse Ross, [SIL OFL 1.1](dist/fonts/polymath/LICENSE.txt).
+- **Bangers**: [The Bangers Project Authors](https://github.com/googlefonts/bangers), [SIL OFL 1.1](dist/fonts/bangers/OFL.txt).
 
 ## Original Foundry system
 
