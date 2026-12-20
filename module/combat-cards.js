@@ -42,9 +42,9 @@ function originFor(message) {
     return validOrigin(source) ? source : message.id;
 }
 
-function secondaryDamagePart(message,effect) {
-    if (effect.kind!=="damage") return "";
-    const part=message.getFlag("scrpg","combatDamagePart")?.part;
+export function secondaryEffectPart(message,effect) {
+    const auto=message.getFlag("scrpg","calculatedAbilityPart");
+    const part=auto ?? (effect.kind==="damage" ? message.getFlag("scrpg","combatDamagePart")?.part : null);
     return validDamagePart(part) && part!=="primary" ? part : "";
 }
 
@@ -53,7 +53,7 @@ export function combatDamageCard(message) {
     const effect=validateCombatEffect(message.getFlag("scrpg","combatEffect"));
     if (effect?.kind!=="damage") return null;
     const origin=originFor(message);
-    const part=secondaryDamagePart(message,effect);
+    const part=secondaryEffectPart(message,effect);
     return {key:part ? origin.slice(0,79-part.length)+"-"+part : origin,amount:effect.amount,label:effect.label};
 }
 
@@ -76,7 +76,7 @@ export async function applyChatEffect(actor, message) {
     const effect = validateCombatEffect(message.getFlag("scrpg","combatEffect"));
     if (!effect) return {reason:"unavailable"};
     const receipts = actor.getFlag("scrpg","appliedCombatEffects") ?? [];
-    const part=secondaryDamagePart(message,effect);
+    const part=secondaryEffectPart(message,effect);
     const key=originFor(message)+":"+effect.kind+(part ? ":"+part : "");
     if (receipts.includes(key) || actor.items.some(item=>item.getFlag("scrpg","combatEffectSource")===key)) {
         return {reason:"already"};
@@ -152,6 +152,28 @@ export async function produceEffect(message,draft) {
         card(effect);
     }
     return docs.length===1 ? foundry.documents.ChatMessage.create(docs[0]) : foundry.documents.ChatMessage.createDocuments(docs);
+}
+
+export async function postCalculatedAbilityEffects(message,effects,abilityName) {
+    if (!message?.id || !Array.isArray(effects) || !effects.length) return;
+    const origin=originFor(message);
+    const docs=[];
+    for (const {kind,amount,part,ranks} of effects) {
+        const action=({damage:"Attack",boost:"Boost",hinder:"Hinder"})[kind];
+        const label=abilityName+" — "+action;
+        const effect=validateCombatEffect({kind,amount,label});
+        if (!effect || !validDamagePart(part)) continue;
+        const title=document.createElement("p");
+        title.textContent=label;
+        const detail=document.createElement("small");
+        const names=ranks.map(rank=>rank[0].toUpperCase()+rank.slice(1)).join(" + ");
+        detail.textContent=names || "One die result";
+        title.append(document.createElement("br"),detail);
+        docs.push({content:title.outerHTML,speaker:message.speaker,whisper:[...(message.whisper ?? [])],blind:message.blind,
+            flags:{scrpg:{combatEffect:effect,combatEffectRoll:origin,calculatedAbilityPart:part}}});
+    }
+    if (docs.length===1) return foundry.documents.ChatMessage.create(docs[0]);
+    if (docs.length) return foundry.documents.ChatMessage.createDocuments(docs);
 }
 
 export function targetEffectActors(tokens, gm = false, kind = "") {

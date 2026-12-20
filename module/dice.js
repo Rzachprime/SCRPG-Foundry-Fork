@@ -1,4 +1,5 @@
-import { basicCombatEffect } from "./combat-cards.js";
+import {calculatedAbilityEffects} from "./ability-automation.js";
+import { basicCombatEffect, postCalculatedAbilityEffects } from "./combat-cards.js";
 import { formatPostedAbility } from "./sheets/ability-text.js";
 /* Dice rolling functions */
 
@@ -54,7 +55,7 @@ export async function TaskCheck(actor = null, pool = null) {
                 diceresults[i].imgClass = `d${diceresults[i].faces}`
             }
         }
-        diceresults[i].dicePosition = dicePosition[i];
+        diceresults[i].dicePosition = diceresults.length===1 ? "Result" : dicePosition[i];
     }
 
     //assign the names of power, quality and status
@@ -68,6 +69,7 @@ export async function TaskCheck(actor = null, pool = null) {
         type: type,
         coloring: coloring,
         selectedmods: selectedmods,
+        singleAbilityDie:diceresults.length===1,
         bonus: bonus,
         penalty: penalty
     }
@@ -80,11 +82,12 @@ export async function TaskCheck(actor = null, pool = null) {
     let render = await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData)
 
     if (pool?.environmentTwist) render += await renderEnvironmentTwist(pool.environmentTwist);
+    if (pool?.abilityItem) render += await renderAbilityCard(pool.abilityItem);
 
     const basicEffect = pool?.basicAction ? basicCombatEffect(pool.basicAction,diceresults,selectedmods) : null;
     const basicKind = ({Attack:"damage",Boost:"boost",Hinder:"hinder"})[pool?.basicAction];
     const effectKinds = pool?.effectKinds ?? (basicKind ? [basicKind] : []);
-    const effectDraft = effectKinds.length ? {kinds:effectKinds,
+    const effectDraft = effectKinds.length && diceresults.length===3 ? {kinds:effectKinds,
         ranked:diceresults.map(die=>die.total), label:pool.effectLabel ?? basicEffect?.label ?? "Combat effect"} : null;
     let messageData = {
         speaker: foundry.documents.ChatMessage.getSpeaker(pool ? { actor } : undefined),
@@ -93,8 +96,17 @@ export async function TaskCheck(actor = null, pool = null) {
         ...(effectDraft ? {flags:{scrpg:{combatEffectDraft:effectDraft,...(basicEffect ? {combatEffect:basicEffect} : {})}}} : {})
     };
 
-    //push roll result to chat
-    return rollResult.toMessage(messageData);
+    const effects=pool?.abilityPlan ? calculatedAbilityEffects(pool.abilityPlan,diceresults.map(die=>die.total),selectedmods.length) : null;
+    if (pool?.abilityPlan?.effects.length && selectedmods.length) {
+        messageData.content += "<p>Modifiers were selected. Resolve this ability’s effects manually.</p>";
+    }
+    if (pool?.abilityItem && !pool.abilityPlan) messageData.content += "<p>Resolve this ability’s effects manually from its text.</p>";
+    const message=await rollResult.toMessage(messageData);
+    if (effects?.length && message?.id) {
+        try {await postCalculatedAbilityEffects(message,effects,pool.effectLabel ?? "Ability");}
+        catch (error) {ui.notifications.warn("The dice were rolled, but the calculated effect cards could not be posted. Use the existing roll to resolve them.");}
+    }
+    return message;
 }
 
 /* Rolls either power, quality or status and displays to chat */
@@ -158,6 +170,13 @@ export async function SingleCheck(roll = null, rollType = null, rollName = null,
 }
 
 //Function for displaying an item in the chat window
+async function renderAbilityCard(item) {
+    const text=await foundry.applications.ux.TextEditor.implementation.enrichHTML(item.system.gameText ?? "",{relativeTo:item,secrets:false});
+    return foundry.applications.handlebars.renderTemplate("systems/scrpg/templates/chat/abilityroll.hbs",{
+        item,abilityGameText:formatPostedAbility(item,text)
+    });
+}
+
 async function renderEnvironmentTwist(item) {
     const description = await foundry.applications.ux.TextEditor.implementation.enrichHTML(item.system.description || "",{relativeTo:item,secrets:false});
     return foundry.applications.handlebars.renderTemplate("systems/scrpg/templates/chat/environmentTwistroll.hbs",{item,description});

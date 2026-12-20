@@ -6,7 +6,9 @@ import { planningDifficulty, sceneQuickReference, sceneTurnTransition } from "..
 import { doomsdayTurnPatch, isDoomsdayDevice, sceneClockZone } from "../doomsday-initiative.js";
 import { initiativeActorUuid, initiativeEntry, initiativeParticipant, readInitiativeParticipant, readSceneInitiative } from "../scene-initiative.js";
 import { isChallengeResolved } from "../challenge-resolution.js";
-import { boundAbilityPool, boundHeroFormPool, describeAbilityBindings, prepareDroppedAbility, rebindOwnedAbility, traitBindingTags } from "../ability-bindings.js";
+import {parseAbilityEffects} from "../ability-effects.js";
+import {abilityAutomationFingerprint,abilityAutomationPlan} from "../ability-automation.js";
+import { boundAbilityPool, boundHeroFormPool, singleAbilityPool, describeAbilityBindings, prepareDroppedAbility, rebindOwnedAbility, traitBindingTags } from "../ability-bindings.js";
 import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
 import * as dice from "../dice.js";
 import * as status from "../status.js";
@@ -705,15 +707,21 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             return dice.TaskCheck(this.actor,{...pool,basicAction,flavor:"Basic Action: " + basicAction});
         }
         const item = this.actor.items.get(button.closest(".item")?.dataset.itemId);
-        const effectKinds = effectKindsForAbility(item);
-        if (item?.system.type !== "A" || (!effectKinds.length && !describeAbilityBindings(this.actor,item).length)) return;
+        if (item?.type!=="ability" || item.system.type !== "A") return;
+        const fingerprint=abilityAutomationFingerprint(item);
+        const plan = abilityAutomationPlan(item,parseAbilityEffects);
+        const effectKinds=[...new Set([...effectKindsForAbility(item),...(plan?.effects ?? []).map(effect=>effect.kind)])];
         if (this._rollingAbility) return;
         this._rollingAbility=true;
         try {
             const form = heroCurrentFormPool(this.actor);
-            const pool = form ? await boundHeroFormPool(this.actor,item,form) : await boundAbilityPool(this.actor,item);
-            if (!pool) return;
-            return await dice.TaskCheck(this.actor,{...pool,effectKinds,effectLabel:item.name,
+            const pool = plan && plan.die!=="pool" ? await singleAbilityPool(this.actor,item,plan,()=>heroCurrentFormPool(this.actor))
+                : form ? await boundHeroFormPool(this.actor,item,form,plan) : await boundAbilityPool(this.actor,item,null,plan);
+            if (!pool || plan && !pool.abilityPlan) return;
+            if (this.actor.items.get(item.id)!==item || abilityAutomationFingerprint(item)!==fingerprint) {
+                return ui.notifications.warn("The Ability changed while you chose the dice. Try the roll again.");
+            }
+            return await dice.TaskCheck(this.actor,{...pool,effectKinds,effectLabel:item.name,abilityItem:item,
                 flavor:foundry.utils.escapeHTML(item.name)});
         } finally { this._rollingAbility=false; }
     }

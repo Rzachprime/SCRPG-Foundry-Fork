@@ -1,4 +1,4 @@
-import {EFFECT_MIME,combatDamageCard,validateCombatEffect} from "../combat-cards.js";
+import {EFFECT_MIME,combatDamageCard,secondaryEffectPart,validateCombatEffect} from "../combat-cards.js";
 import {activeCompactDamageActor,clearNpcDamage,compactDamageActorTypes,npcDamageState,queueNpcDamage,setNpcDamageOption} from "./damage-inbox.js";
 
 const CHIP_MIME="application/x-scrpg-npc-chip";
@@ -115,7 +115,8 @@ async function dropChip(sheet,zone,event,tray,scope) {
     if (!["boost","hinder"].includes(effect?.kind)) return;
     const origin=message.getFlag("scrpg","combatEffectRoll") || id;
     const effectId=chipId(origin) ? origin : id;
-    return modifyChips(sheet,scope,chips=>addChip(chips,{id:"chat-"+effectId.slice(0,65)+"-"+effect.kind,tray,
+    const part=secondaryEffectPart(message,effect);
+    return modifyChips(sheet,scope,chips=>addChip(chips,{id:"chat-"+effectId.slice(0,55)+"-"+effect.kind+(part ? "-"+part : ""),tray,
         value:effect.kind==="boost" ? effect.amount : -effect.amount,persistent:effect.persistent,label:effect.label}));
 }
 

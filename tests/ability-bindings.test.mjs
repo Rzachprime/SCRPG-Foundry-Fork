@@ -9,13 +9,16 @@ import { createDataModels } from "../module/data/models.js";
 let messages=[];
 let requests=[];
 let responses=[];
+let outputNames=[];
+const dom={createTreeWalker:()=>({nextNode:()=>null}),createElement:()=>({content:{childNodes:[],ownerDocument:dom}})};
+globalThis.document=dom;
 const rollEngine = class {
     constructor(formula) { this.formula=formula; }
     async evaluate() {
         this.dice=this.formula.match(/d\d+/g).map((d,i)=>({faces:Number(d.slice(1)),total:i+2}));
         return this;
     }
-    async toMessage(message) { messages.push({formula:this.formula,message}); return message; }
+    async toMessage(message) { messages.push({formula:this.formula,message,names:outputNames}); return message; }
 };
 globalThis.foundry = {appv1:{sheets:{ActorSheet:class {
     constructor(actor) {this.actor=actor;this.isEditable=true;}
@@ -25,7 +28,7 @@ globalThis.foundry = {appv1:{sheets:{ActorSheet:class {
     HandlebarsApplicationMixin:base=>base},sheets:{ItemSheetV2:class{
         _attachPartListeners(){}
         _prepareContext(){return {editable:this.isEditable};}
-    }}, ux:{TextEditor:{implementation:{enrichHTML:async text=>text}}},handlebars:{renderTemplate:(_path,data)=>data}},
+    }}, ux:{TextEditor:{implementation:{enrichHTML:async text=>text}}},handlebars:{renderTemplate:(path,data)=>{if(path.endsWith("/mainroll.hbs")) outputNames=data.names;return "<article></article>";}}},
     dice:{Roll:rollEngine},documents:{ChatMessage:{getSpeaker:()=>({})}},utils:{escapeHTML:s=>s}};
 globalThis.game={settings:{get:()=>false}};
 globalThis.CONFIG={SCRPG:{}};
@@ -125,7 +128,7 @@ test("clicking hero roll uses live IDs and prompts only for a deleted binding",a
     assert.equal(requests.length,1);
     assert.match(requests[0].content,/name="quality"/);
     assert.doesNotMatch(requests[0].content,/name="power"/);
-    assert.deepEqual(messages[0].message.content.names,[power2.name,quality1.name,"Green"]);
+    assert.deepEqual(messages[0].names,[power2.name,quality1.name,"Green"]);
     assert.equal(messages[0].formula,"{d12,d10,d6}");
     assert.equal(actor.system.firstDie,"d4");
     assert.equal(item.system.traitBindings[1].itemId,quality1.id);
@@ -134,7 +137,7 @@ test("clicking hero roll uses live IDs and prompts only for a deleted binding",a
     await sheet._onCombatEffectRoll(itemEvent());
     assert.equal(requests.length,0);
     assert.equal(messages[1].formula,"{d8,d10,d6}");
-    assert.equal(messages[1].message.content.names[0],"New Power");
+    assert.equal(messages[1].names[0],"New Power");
 });
 
 test("a Villain ability keeps its same-name trait identity through reorder and rating changes, then prompts after deletion",async()=>{
@@ -149,7 +152,7 @@ test("a Villain ability keeps its same-name trait identity through reorder and r
     actor.items.splice(0,2,retconned,power1);
     await villainSheet.handleNPCAction("ability-pool",control);
     assert.equal(messages[1].formula,"{d10,d10,d6}");
-    assert.equal(messages[1].message.content.names[0],"Starfire");
+    assert.equal(messages[1].names[0],"Starfire");
     actor.items.shift();
     responses.push(null);
     await villainSheet.handleNPCAction("ability-pool",control);

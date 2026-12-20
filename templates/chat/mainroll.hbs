@@ -4,6 +4,9 @@
 <div class="SCRPG chat roll">
     <div class="dice-rolled box-border main-roll" style="border: 2px solid {{coloring}}">
         <table>
+            {{#if singleAbilityDie}}
+            <tr><th>Ability die</th><td>{{names.[0]}}</td></tr>
+            {{else}}
             <tr>
                 {{!-- Displays title appropriate to environment or power/quality --}}
                 {{#if (eq type "environment")}}
@@ -44,6 +47,7 @@
                     {{#if (ne type "hero")}}{{names.[2]}}{{/if}}
                 </td>
             </tr>
+            {{/if}}
         </table>
     </div>
 

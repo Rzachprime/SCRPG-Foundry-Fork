@@ -7,7 +7,9 @@ import { createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCar
 
 import { attachSummonForm } from "../npcs/summon-forms.js";
 import { TaskCheck } from "../dice.js";
-import { boundAbilityPool, describeAbilityBindings, prepareDroppedAbility, rebindOwnedAbility } from "../ability-bindings.js";
+import {parseAbilityEffects} from "../ability-effects.js";
+import {abilityAutomationFingerprint,abilityAutomationPlan} from "../ability-automation.js";
+import { singleAbilityPool, boundAbilityPool, describeAbilityBindings, prepareDroppedAbility, rebindOwnedAbility } from "../ability-bindings.js";
 import { bindVillainCreationDrops } from "../hero-creation-drag.js";
 import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
 
@@ -612,14 +614,21 @@ export class SCRPGVillainSheet extends NPCSheet {
             const status = villainStatusSelection(this.actor, villainHealthZone(value, max));
             const ability = action === "ability-pool" ? this.actor.items.get(itemId) : null;
             if (action === "ability-pool" && (ability?.type !== "ability" || ability.system.type !== "A")) return;
-            if (!status.die) return ui.notifications.warn("No Status die for the current Health band.");
+            const fingerprint=ability && abilityAutomationFingerprint(ability);
+            const plan=ability ? abilityAutomationPlan(ability,parseAbilityEffects) : null;
+            if (!status.die && (!plan || ["pool","status"].includes(plan.die))) return ui.notifications.warn("No Status die for the current Health band.");
             const pool = villainPool(this.actor, status);
-            const bound = ability ? await boundAbilityPool(this.actor,ability,pool) : {};
-            if (!bound) return;
+            const bound = ability ? plan && plan.die!=="pool" ? await singleAbilityPool(this.actor,ability,plan,null,pool[2])
+                : await boundAbilityPool(this.actor,ability,pool,plan) : {};
+            if (!bound || plan && !bound.abilityPlan) return;
+            if (ability && (this.actor.items.get(itemId)!==ability || abilityAutomationFingerprint(ability)!==fingerprint)) {
+                return ui.notifications.warn("The Ability changed while you chose the dice. Try the roll again.");
+            }
             return TaskCheck(this.actor, {
                 formula: bound.formula ?? villainRollFormula(...pool.map(entry => entry.die)),
                 names: bound.names ?? pool.map(entry => entry.name),
-                ...(ability ? {effectKinds:effectKindsForAbility(ability),effectLabel:ability.name}
+                ...(ability ? {effectKinds:[...new Set([...effectKindsForAbility(ability),...(plan?.effects ?? []).map(effect=>effect.kind)])],
+                    effectLabel:ability.name,abilityItem:ability}
                     : {basicAction:this._villainBasicAction}),
                 flavor: foundry.utils.escapeHTML(label(ability?.name
                     ?? (this._villainBasicAction ? "Basic Action: " + this._villainBasicAction : "Villain pool")))

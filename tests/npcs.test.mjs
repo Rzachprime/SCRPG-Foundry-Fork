@@ -297,6 +297,7 @@ const villainTrait = (id, type, dieType, selected = false) => ({
 });
 
 test("highlighted Villain traits set one die per category and both roll entry points agree", async () => {
+    const dom={createTreeWalker:()=>({nextNode:()=>null}),createElement:()=>({content:{childNodes:[],ownerDocument:dom}})};
     const items = [villainTrait("Flight","power","d10"),villainTrait("Force","power","d12"),
         villainTrait("Command","quality","d8"),villainTrait("Open","villainStatus","d10"),
         villainTrait("Closed","villainStatus","d12",true),
@@ -316,7 +317,9 @@ test("highlighted Villain traits set one die per category and both roll entry po
     await run("pool");
     await run("select-trait",{itemId:"Force"});
     await run("select-trait",{itemId:"Open"});
-    await run("ability-pool",{itemId:"strike"});
+    globalThis.document=dom;
+    try { await run("ability-pool",{itemId:"strike"}); }
+    finally { delete globalThis.document; }
     assert.deepEqual((await sheet.getData()).powers.filter(i=>i.selected).map(i=>i.id),["Force"]);
     await run("status-source",{statusSource:"manual"});
     await sheet.setVillainStatusDie("manual","d6");

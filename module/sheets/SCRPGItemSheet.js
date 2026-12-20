@@ -3,6 +3,7 @@ import { describeAbilityBindings, rebindOwnedAbility } from "../ability-bindings
 import { decorateInlineDice } from "./inline-dice.js";
 import { decorateAbilityText } from "./ability-text.js";
 import { wireAbilityEditor } from "./ability-editor.js";
+import {abilityAutomationEditorView,wireAbilityAutomationEditor} from "./ability-automation-editor.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -41,7 +42,10 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
             bookItemStyles: ["power", "quality"].includes(item.type) && game.settings.get("scrpg", "heroSheetLayout") === "book",
             bookItemCanEdit: this.isEditable && item.isOwner
         });
-        if (item.type === "ability") data.traitBindings = describeAbilityBindings(item.actor,item);
+        if (item.type === "ability") {
+            data.traitBindings = describeAbilityBindings(item.actor,item);
+            data.abilityAutomation = abilityAutomationEditorView(this);
+        }
         if (item.type === "heroMinion") data.availableMinionForms = item.actor?.items.filter(entry => entry.type === "minionForm") ?? [];
         if (item.type === "minionForm") data.showMinionFormBonus = !item.actor || ["hero","summon"].includes(item.actor.type);
         return data;
@@ -74,6 +78,7 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
 
     _attachPartListeners(partId, element, options) {
         super._attachPartListeners(partId, element, options);
+        if (this.item.type === "ability") wireAbilityAutomationEditor(this,element.querySelector("[data-ability-automation-editor]"));
         for (const choice of element.querySelectorAll("[data-book-die]")) {
             choice.addEventListener("click", this._onBookItemDieChoice.bind(this));
         }

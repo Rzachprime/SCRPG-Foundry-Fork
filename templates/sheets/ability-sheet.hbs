@@ -92,5 +92,46 @@
                 </td>
             </tr>
         </table>
+        <details class="scrpg-ability-automation" data-ability-automation-editor>
+            <summary>Roll Setup</summary>
+            <p>By default the system reads the Ability’s game text. When it cannot tell how to roll, resolve the Ability manually. Custom setup overrides that reading.</p>
+            <label class="scrpg-ability-auto-field">Automation
+                <select data-ability-auto-mode {{#unless abilityAutomation.editable}}disabled{{/unless}}>
+                    {{#each abilityAutomation.modes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                </select>
+            </label>
+            <div class="scrpg-ability-auto-custom" data-ability-auto-custom {{#unless (eq abilityAutomation.mode "custom")}}hidden{{/unless}}>
+                <label class="scrpg-ability-auto-field">Dice to roll
+                    <select data-ability-auto-die {{#unless abilityAutomation.editable}}disabled{{/unless}}>
+                        {{#each abilityAutomation.dice}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                    </select>
+                </label>
+                <p data-ability-auto-raw {{#if (eq abilityAutomation.die "pool")}}hidden{{/if}}>Each included effect uses the single die’s result. Multiple effects can reuse that result.</p>
+                {{#each abilityAutomation.slots}}
+                <fieldset data-ability-auto-slot>
+                    <legend>Effect {{number}}</legend>
+                    <label class="scrpg-ability-auto-check"><input type="checkbox" data-ability-auto-enable {{#if enabled}}checked{{/if}}
+                        {{#unless @root.abilityAutomation.editable}}disabled{{/unless}}> Include Effect {{number}}</label>
+                    <div class="scrpg-ability-auto-options" data-ability-auto-options {{#unless enabled}}hidden{{/unless}}>
+                        <label class="scrpg-ability-auto-field">Effect type
+                            <select data-ability-auto-kind {{#unless @root.abilityAutomation.editable}}disabled{{/unless}}>
+                                {{#each effects}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                            </select>
+                        </label>
+                        <div class="scrpg-ability-auto-results" data-ability-auto-ranks {{#unless (eq @root.abilityAutomation.die "pool")}}hidden{{/unless}}>
+                            <p>Choose one result or combine several.</p>
+                            <div role="group" aria-label="Effect {{number}} roll results">
+                                {{#each ranks}}<label class="scrpg-ability-auto-check"><input type="checkbox" data-ability-auto-rank value="{{value}}"
+                                    {{#if selected}}checked{{/if}} {{#unless @root.abilityAutomation.editable}}disabled{{/unless}}> {{label}}</label>{{/each}}
+                            </div>
+                        </div>
+                    </div>
+                </fieldset>
+                {{/each}}
+            </div>
+            {{#if abilityAutomation.editable}}
+            <footer><button type="button" data-ability-auto-save>Save Roll Setup</button><span role="status" data-ability-auto-status></span></footer>
+            {{/if}}
+        </details>
     </div>
 </div>

@@ -1,0 +1,45 @@
+.SCRPG.sheet.item .scrpg-ability-automation {
+    --automation-ink:#2d2633;
+    --automation-border:#906454;
+    color:var(--automation-ink);
+    border:1px solid var(--automation-border);
+    margin-block:.55rem;
+    padding:.48rem;
+    background:#fff9ed;
+}
+.SCRPG.sheet.item .scrpg-ability-automation [hidden] { display:none !important; }
+.SCRPG.sheet.item .scrpg-ability-automation summary {
+    cursor:pointer;
+    font:1.3rem "SCRPG Bangers",Impact,sans-serif;
+    letter-spacing:.035em;
+}
+.SCRPG.sheet.item .scrpg-ability-automation p { margin:.22rem 0; }
+.SCRPG.sheet.item .scrpg-ability-automation fieldset {
+    min-width:0;
+    border:1px solid var(--automation-border);
+    padding:.35rem;
+}
+.SCRPG.sheet.item .scrpg-ability-automation legend {
+    padding-inline:.25rem;
+    color:#79243c;
+    font-weight:700;
+}
+.SCRPG.sheet.item .scrpg-ability-auto-custom {
+    display:grid;
+    gap:.3rem;
+    margin-block:.3rem;
+}
+.SCRPG.sheet.item :is(.scrpg-ability-auto-field,.scrpg-ability-auto-options) { display:grid;gap:.16rem; }
+.SCRPG.sheet.item .scrpg-ability-auto-field select { min-width:0;max-width:100%; }
+.SCRPG.sheet.item .scrpg-ability-auto-check {
+    display:inline-flex;align-items:center;gap:.18rem;
+    min-height:1.55rem;
+}
+.SCRPG.sheet.item .scrpg-ability-auto-check input { flex:none;margin:0; }
+.SCRPG.sheet.item .scrpg-ability-auto-results [role=group], .SCRPG.sheet.item .scrpg-ability-automation footer {
+    display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .65rem;
+}
+.SCRPG.sheet.item .scrpg-ability-automation footer button { width:auto; }
+.SCRPG.sheet.item .scrpg-ability-automation :is(summary,button,select,input):focus-visible {
+    outline:2px solid #43377c;outline-offset:2px;
+}
