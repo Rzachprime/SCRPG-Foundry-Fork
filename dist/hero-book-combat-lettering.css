@@ -62,21 +62,48 @@
     }
 }
 
-@supports (clip-path: polygon(0 0, 100% 0, 50% 100%)) {
+/* Measured on Legacy (booklet page 4): 140×68 overall and ~5–6px ink.
+   The original vector here is rendered at that aspect, with the input above it. */
+@supports (mask-image: url("")) {
     .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities :is(.scrpg-health-range, .scrpg-current-burst) {
-        /* Longer side streaks and a tighter central white burst, like printed sound effects. */
-        --scrpg-burst-shape: polygon(
-            0% 50%, 18% 40%, 4% 24%, 31% 28%, 26% 7%, 42% 19%, 50% 0%,
-            59% 17%, 74% 6%, 69% 28%, 96% 21%, 82% 39%, 100% 46%, 83% 57%,
-            97% 73%, 70% 68%, 76% 93%, 60% 82%, 50% 100%, 41% 82%, 26% 94%,
-            31% 72%, 4% 78%, 18% 61%
-        );
-        --scrpg-burst-paper: #fffefb;
+        box-sizing: border-box;
+        justify-self: center;
+        inline-size: min(100%, calc(var(--scrpg-book-status-square, 2.75rem) * 2.06));
+        min-block-size: 0;
+        block-size: auto;
+        aspect-ratio: 140 / 68;
+    }
+
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .status .current-health .scrpg-current-burst {
+        inline-size: min(100%, calc(var(--scrpg-book-status-square, 2.75rem) * 2.06));
+    }
+
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-health-ranges .scrpg-health-range .max-update {
+        inline-size: 3ch;
+        text-align: end;
+    }
+
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities :is(.scrpg-health-range, .scrpg-current-burst)::before,
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities :is(.scrpg-health-range, .scrpg-current-burst)::after {
+        inset: 0;
+        clip-path: none;
+        mask: var(--book-burst-layer) center / contain no-repeat;
+    }
+
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities :is(.scrpg-health-range, .scrpg-current-burst)::before {
+        --book-burst-layer: url("./art/book-health-burst-fill.svg");
+        background: #fffefb;
     }
 
     .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities :is(.scrpg-health-range, .scrpg-current-burst)::after {
-        inset: 3px 11%;
+        --book-burst-layer: url("./art/book-health-burst-outline.svg");
+        background: var(--scrpg-burst-ink, #292c35);
     }
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-status-panel
+    :is(.scrpg-book-die-trigger, .scrpg-book-die-readonly) .scrpg-polymath-die {
+    font-size: 1.55rem;
 }
 
 /* The power/quality item editor uses the same die picker as the Book sheet. */
