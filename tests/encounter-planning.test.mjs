@@ -43,6 +43,48 @@ test("scenes link reusable Actors and Adventures can link independent challenges
     assert.deepEqual([campaignCategory(adventure),campaignCategory(challenge)],["Adventures","Challenges"]);
 });
 
+test("Adventure Scene row can preview and activate separately without unlinking",async()=>{
+    globalThis.foundry={appv1:{sheets:{ActorSheet:class{}}}};
+    const {bindEncounterRoster}=await import("../module/sheets/SCRPGEncounterSheets.js");
+    const uuid="Scene.Docks";
+    const actor={type:"adventure",isOwner:true,system:{encounterLinks:[{uuid,count:1}]}};
+    const sheet={actor,isEditable:true};
+    const callbacks={};
+    const root={addEventListener(name,fn){callbacks[name]=fn;}};
+    const control={dataset:{encounterCommand:"activate",uuid,foundrySceneActivate:uuid}};
+    let views=0,activations=0,resolve;
+    const scene={uuid,name:"Docks",documentName:"Scene",active:false,testUserPermission:()=>true,
+        view:()=>{views++;resolve();},activate:()=>{activations++;scene.active=true;resolve();}};
+    globalThis.game={user:{isGM:true}};
+    globalThis.ui={notifications:{warn:error=>{throw Error(error);}}};
+    globalThis.fromUuid=async()=>scene;
+    globalThis.document={querySelectorAll:()=>[control]};
+    const groups=await encounterGroups(actor,fromUuid,game.user);
+    const row=groups.find(group=>group.title==="Foundry Scenes").entries[0];
+    assert.equal(row.activatable,true);
+    if (root) {
+        const hb=createRequire(join(process.env.FOUNDRY_APP_ROOT,"package.json"))("handlebars").create();
+        hb.registerHelper("eq",(a,b)=>a===b);
+        const source=await readFile(new URL("../templates/partials/encounter-roster.hbs",import.meta.url),"utf8");
+        const html=hb.compile(source)({groups,editable:true,gm:true});
+        assert.match(html,/data-encounter-command="open" data-uuid="Scene.Docks"/);
+        assert.match(html,/data-foundry-scene-activate="Scene.Docks"/);
+        assert.match(html,/data-encounter-command="remove" data-uuid="Scene.Docks"/);
+    }
+    bindEncounterRoster(sheet,root);
+    const click=target=>new Promise(done=>{
+        resolve=done;
+        callbacks.click({target:{closest:()=>target},preventDefault(){},stopImmediatePropagation(){}});
+    });
+    await click({dataset:{encounterCommand:"open",uuid}});
+    assert.deepEqual([views,activations],[1,0]);
+    await click(control);
+    assert.deepEqual([views,activations],[1,1]);
+    assert.equal(actor.system.encounterLinks.length,1);
+    const player=await encounterGroups(actor,fromUuid,{isGM:false});
+    assert.equal(player.find(group=>group.title==="Foundry Scenes").entries[0].activatable,false);
+});
+
 test("initiative hand-off makes one available participant active and marks the previous one done",()=>{
     const entries=["one","two","three"].map(id=>({id,type:"initiativeActor",system:{acted:id==="three"}}));
     assert.deepEqual(sceneTurnTransition(entries,"","one"),{activeId:"one",done:null});

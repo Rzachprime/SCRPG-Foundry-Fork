@@ -1,3 +1,4 @@
+import {activateLinkedFoundryScene,refreshLinkedFoundryScenes} from "../linked-foundry-scenes.js";
 import {bindCampaignChatPictures,openCampaignHandout,shareCampaignExcerpt} from "../campaign-handouts.js";
 import {
     CAMPAIGN_PAGE_TYPE, CAMPAIGN_DICE, CAMPAIGN_BLOCK_LIMIT, campaignPageModel,
@@ -206,11 +207,14 @@ export function registerCampaignJournal() {
         }
 
         async onCampaignClick(event) {
-            const target = event.target.closest("[data-campaign-open],[data-campaign-share],[data-campaign-preview],[data-campaign-action]");
+            if (!this.canManage) return;
+            const target = event.target.closest("[data-campaign-open],[data-foundry-scene-activate],[data-campaign-share],[data-campaign-preview],[data-campaign-action]");
             if (!target) return;
             event.preventDefault();
             event.stopPropagation();
-            const {campaignOpen,campaignShare,campaignPreview,campaignAction} = target.dataset;
+            const {campaignOpen,foundrySceneActivate,campaignShare,campaignPreview,campaignAction} = target.dataset;
+            if (foundrySceneActivate) return activateLinkedFoundryScene(foundrySceneActivate,target,()=>
+                this.isView && this.canManage && this.page.system.blocks.some(block=>block.links.includes(foundrySceneActivate)));
             if (campaignOpen) return openCampaignLink(campaignOpen);
             if (campaignShare) return shareCampaignLink(campaignShare);
             if (campaignPreview) return openCampaignHandout(campaignPreview,target.dataset.caption);
@@ -305,6 +309,9 @@ export function registerCampaignJournal() {
     foundry.applications.apps.DocumentSheetConfig.registerSheet(foundry.documents.JournalEntryPage,
         "SCRPG",SCRPGCampaignJournalSheet,{types:[CAMPAIGN_PAGE_TYPE],makeDefault:true,label:"SCRPG.campaignJournal.pageType"});
     Hooks.on("renderChatMessageHTML",bindCampaignChatPictures);
+    Hooks.on("updateScene", (scene,changes) => {
+        if (game.user.isGM && changes.active === true) refreshLinkedFoundryScenes(scene.uuid);
+    });
     Hooks.on("preCreateJournalEntryPage",(page,_data,_options,userId)=>{
         if (page.type !== CAMPAIGN_PAGE_TYPE) return;
         if (!game.users.get(userId)?.isGM) return false;

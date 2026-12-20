@@ -1,3 +1,4 @@
+import {canActivateFoundryScene} from "./linked-foundry-scenes.js";
 /** Campaign notes are plain text with a small, escaped inline notation. */
 export const CAMPAIGN_PAGE_TYPE = "campaignManager";
 export const CAMPAIGN_DICE = ["d4", "d6", "d8", "d10", "d12"];
@@ -35,7 +36,9 @@ export async function campaignLinkGroups(links, resolve, users = []) {
         catch { /* The target may have been removed or its pack is unavailable. */ }
         const category = campaignLinkable(document) ? campaignCategory(document) : null;
         return { category: category ?? "Unavailable", uuid, label: category ? document.name : "Missing or unavailable link",
-            available: Boolean(category), shareable: campaignCanShareLink(document, users) };
+            available: Boolean(category), shareable: campaignCanShareLink(document, users),
+            foundryScene: category==="Foundry Scenes",activatable:canActivateFoundryScene(document),
+            active:Boolean(document?.documentName==="Scene" && document.active) };
     }));
     return CAMPAIGN_LINK_GROUPS.map(label=>({label, entries:entries.filter(entry=>entry.category===label)}))
         .filter(group=>group.entries.length);

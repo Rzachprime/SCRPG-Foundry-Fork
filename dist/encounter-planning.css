@@ -133,3 +133,19 @@
 .scrpg-plan-sheet .scrpg-scene-gm-notes textarea {min-height:8rem; resize:vertical;}
 .scrpg-plan-sheet .scrpg-twist-log-heading {display:flex; align-items:center; justify-content:space-between; gap:.5rem;}
 .scrpg-plan-sheet .scrpg-twist-log-heading button {min-width:1.8rem; min-height:1.8rem; font-size:1.2rem;}
+
+.scrpg-encounter-section .scrpg-encounter-foundry-scene > .scrpg-plan-link {
+    flex: 0 1 auto;
+    width: auto;
+    white-space: normal;
+}
+.scrpg-encounter-section .scrpg-encounter-activate {
+    flex: none;
+    width: auto;
+    margin-inline-start: auto;
+    background: #ffe4a1;
+}
+.scrpg-encounter-section .scrpg-encounter-activate:disabled {
+    background: #e9f2df;
+    opacity: 1;
+}

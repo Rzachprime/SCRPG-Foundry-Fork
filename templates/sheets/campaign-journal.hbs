@@ -42,10 +42,14 @@
         <h4>{{label}}</h4>
         <ul>
         {{#each entries}}
-          <li>
+          <li {{#if foundryScene}}class="campaign-foundry-scene"{{/if}}>
             {{#if available}}
-              <button class="campaign-link-open" type="button" data-campaign-open="{{uuid}}" title="Open {{label}}">{{label}}</button>
+              <button class="campaign-link-open" type="button" data-campaign-open="{{uuid}}" title="{{#if foundryScene}}Preview{{else}}Open{{/if}} {{label}}">{{label}}</button>
             {{else}}<span>{{label}}</span>{{/if}}
+            {{#if activatable}}{{#unless @root.editBlocks}}
+              <button class="campaign-scene-activate" type="button" data-foundry-scene-activate="{{uuid}}"
+                title="Activate {{label}} for all players" {{#if active}}disabled{{/if}}>{{#if active}}Active{{else}}Activate{{/if}}</button>
+            {{/unless}}{{/if}}
             {{#if shareable}}<button type="button" data-campaign-share="{{uuid}}" title="Share {{label}} in chat" aria-label="Share {{label}}">Share</button>{{/if}}
             {{#if @root.editBlocks}}<button type="button" data-campaign-action="remove-link" data-uuid="{{uuid}}" aria-label="Unlink {{label}}">×</button>{{/if}}
           </li>

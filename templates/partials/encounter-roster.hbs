@@ -6,12 +6,14 @@
       </header>
       <ol>
       {{#each entries}}
-        <li>
-          {{#if canOpen}}<button class="scrpg-plan-link" type="button" data-encounter-command="open" data-uuid="{{uuid}}">{{name}}</button>
+        <li {{#if foundryScene}}class="scrpg-encounter-foundry-scene"{{/if}}>
+          {{#if canOpen}}<button class="scrpg-plan-link" type="button" data-encounter-command="open" data-uuid="{{uuid}}"{{#if foundryScene}} title="Preview {{name}}"{{/if}}>{{name}}</button>
           {{else}}<span>{{name}}</span>{{/if}}
           {{#if ../counted}}{{#if @root.editable}}
             <input type="number" min="1" max="99" step="1" data-encounter-count="{{uuid}}" value="{{count}}" aria-label="Count for {{name}}" />
           {{else}}<span>×{{count}}</span>{{/if}}{{/if}}
+          {{#if activatable}}<button class="scrpg-encounter-activate" type="button" data-encounter-command="activate" data-uuid="{{uuid}}"
+            data-foundry-scene-activate="{{uuid}}" title="Activate {{name}} for all players" {{#if active}}disabled{{/if}}>{{#if active}}Active{{else}}Activate{{/if}}</button>{{/if}}
           {{#if @root.editable}}<button type="button" data-encounter-command="remove" data-uuid="{{uuid}}" aria-label="Unlink {{name}}">×</button>{{/if}}
         </li>
       {{else}}<li class="scrpg-plan-empty">{{#if @root.editable}}Drop {{title}} here{{else}}None linked{{/if}}</li>{{/each}}

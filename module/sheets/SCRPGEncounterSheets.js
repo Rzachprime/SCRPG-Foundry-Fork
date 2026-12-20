@@ -1,3 +1,4 @@
+import {activateLinkedFoundryScene} from "../linked-foundry-scenes.js";
 import {addEncounterLink,encounterGroups,planningLinks} from "../encounter-planning.js";
 import {createPrivateCampaignJournal} from "./SCRPGCampaignJournalSheet.js";
 import {withChallengeSheet} from "./challenge-sheet.js";
@@ -73,6 +74,8 @@ async function useRosterControl(sheet,control) {
         if (target.documentName==="JournalEntryPage") return target.parent.sheet.render({force:true,pageId:target.id});
         return render(target);
     }
+    if (encounterCommand==="activate") return activateLinkedFoundryScene(uuid,control,()=>
+        sheet.actor.type==="adventure" && planningLinks(sheet.actor.system.encounterLinks).some(link=>link.uuid===uuid));
     if (encounterCommand==="remove") return modifyLinks(sheet,links=>links.filter(row=>row.uuid!==uuid));
     if (encounterCommand==="create" && game.user.isGM) {
         const group=control.closest("[data-encounter-drop]")?.dataset.encounterDrop;

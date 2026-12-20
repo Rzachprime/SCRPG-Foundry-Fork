@@ -112,3 +112,24 @@
 .scrpg-campaign-window .scrpg-campaign-editor-footer button:not(:disabled):hover { background: #ffe5ac; }
 .scrpg-campaign-window :is(.scrpg-campaign-editor-header,.scrpg-campaign-editor-footer)
     :is(input,select,button):focus-visible { outline: 2px solid #79328d; outline-offset: 2px; }
+
+/* Keep the preview and the table-wide action visually distinct. */
+.campaign-links .campaign-foundry-scene { align-items: center; flex-wrap: wrap; }
+.campaign-links .campaign-foundry-scene > .campaign-link-open {
+    flex: 0 1 auto;
+    max-width: 100%;
+    padding: .15rem .35rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.campaign-links .campaign-foundry-scene > .campaign-scene-activate {
+    flex: none;
+    margin-inline-start: auto;
+    background: #ffe4a1;
+    border-color: #935324;
+}
+.campaign-links .campaign-foundry-scene > .campaign-scene-activate:disabled {
+    background: #e9f2df;
+    border-color: #698259;
+    opacity: 1;
+}

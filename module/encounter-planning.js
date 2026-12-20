@@ -1,3 +1,4 @@
+import {canActivateFoundryScene} from "./linked-foundry-scenes.js";
 export const DIFFICULTY = Object.freeze(["easy","moderate","difficult"]);
 
 // Core Rulebook p. 186. These are recommendations, not mandatory encounter budgets.
@@ -51,7 +52,10 @@ export async function encounterGroups(actor, resolve, user) {
         try { target=await resolve(row.uuid); } catch { /* A linked entity was deleted or is unavailable. */ }
         const label=encounterGroup(actor.type,target);
         const canOpen=label && target.testUserPermission(user,"LIMITED");
-        return {...row,group:canOpen ? label : "Unavailable",name:canOpen ? target.name : "Missing or unavailable link",canOpen};
+        return {...row,group:canOpen ? label : "Unavailable",name:canOpen ? target.name : "Missing or unavailable link",canOpen,
+            foundryScene:canOpen && label==="Foundry Scenes",
+            activatable:Boolean(canOpen && user.isGM && actor.type==="adventure" && canActivateFoundryScene(target)),
+            active:Boolean(target?.documentName==="Scene" && target.active)};
     }));
     return [...order,...(rows.some(row=>row.group==="Unavailable") ? ["Unavailable"] : [])]
         .map(title=>({title,createType:creatable.get(title),

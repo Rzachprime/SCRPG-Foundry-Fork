@@ -125,6 +125,38 @@ test("Campaign editor Save submits and Close protects an unsaved draft", async()
     assert.equal(prompts,2);
 });
 
+test("Campaign Manager view previews without activation, and only a GM can activate a linked world Scene",async()=>{
+    const {Sheet,hooks}=captureCampaignSheet();
+    const sheet=new Sheet();
+    const uuid="Scene.Docks";
+    sheet.page={isOwner:true,system:{blocks:[{links:[uuid]}]}};
+    sheet.isView=true;
+    game.user.isGM=true;
+    let views=0, activations=0;
+    const scene={uuid,documentName:"Scene",active:false,testUserPermission:()=>true,
+        view:async()=>{views++;},activate:async()=>{activations++;scene.active=true;}};
+    globalThis.fromUuid=async()=>scene;
+    const activate={dataset:{foundrySceneActivate:uuid}};
+    globalThis.document={querySelectorAll:()=>[activate]};
+    const click=control=>sheet.onCampaignClick({target:{closest:()=>control},preventDefault(){},stopPropagation(){}});
+    await click({dataset:{campaignOpen:uuid}});
+    assert.deepEqual([views,activations],[1,0]);
+    sheet.isView=false;
+    await click(activate);
+    assert.equal(activations,0);
+    sheet.isView=true;
+    await click(activate);
+    assert.equal(activations,1);
+    assert.equal(activate.textContent,"Active");
+    hooks.get("updateScene")({uuid:"Scene.Elsewhere"},{active:true});
+    assert.equal(activate.textContent,"Activate");
+    assert.equal(activate.disabled,false);
+    game.user.isGM=false;
+    scene.active=false;
+    await click(activate);
+    assert.equal(activations,1);
+});
+
 test("actual Handlebars Campaign Manager template renders one category per block and excludes GM data from player markup",{skip:!root},async()=>{
     const require=createRequire(join(root,"package.json"));
     const hb=require("handlebars").create();
@@ -136,7 +168,7 @@ test("actual Handlebars Campaign Manager template renders one category per block
             body:"A signal cuts across the tram platform. Roll [d8] to read the pattern.\n@UUID[Actor.example]{Masked Regent}",
             markup:'A signal cuts across the tram platform. Roll <span class="scrpg-polymath-die" data-die="d8">d8</span> to read the pattern.',
             groups:[
-              {label:"Foundry Scenes",entries:[{uuid:"Scene.bridge",label:"Viaduct Map",available:true,shareable:true}]},
+              {label:"Foundry Scenes",entries:[{uuid:"Scene.bridge",label:"Viaduct Map",available:true,shareable:true,foundryScene:true,activatable:true}]},
               {label:"Scene Actors",entries:[{uuid:"Actor.tracker",label:"Viaduct Showdown",available:true}]},
               {label:"Environments",entries:[{uuid:"Actor.storm",label:"The Rising Storm",available:true}]},
               {label:"Villains",entries:[{uuid:"Actor.example",label:"The Masked Regent",available:true}]}
@@ -150,6 +182,8 @@ test("actual Handlebars Campaign Manager template renders one category per block
     assert.doesNotMatch(gm,/data-campaign-share="Actor.example"/);
     assert.doesNotMatch(player,/Masked Regent|campaign-drop|Viaduct Map/);
     assert.match(view,/data-die="d8"/);
+    assert.match(view,/data-foundry-scene-activate="Scene.bridge"/);
+    assert.doesNotMatch(gm+player,/data-foundry-scene-activate=/);
     assert.doesNotMatch(view,/data-block-body|data-campaign-drop/);
     if (process.env.SCRPG_CAMPAIGN_PREVIEW) {
         const css=["hero-book-lettering.css","fonts/polymath/polymath.css","campaign-journal.css"]
