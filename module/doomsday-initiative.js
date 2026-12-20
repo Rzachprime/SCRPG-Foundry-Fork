@@ -17,10 +17,7 @@ export function isDoomsdayDevice(actor, user) {
         !actor.pack && actor.system.challengeType==="doomsday" && actor.testUserPermission(user,"LIMITED"));
 }
 
-export function doomsdayInitiativeEntry(actor) {
-    return {type:"initiativeActor",name:actor.name,img:actor.img,
-        system:{challengeUuid:actor.uuid,acted:false}};
-}
+
 
 // A selected device advances the scene's clock, never its own resolution timer.
 // Remember the advance through a manual Return/Done toggle until the round resets.

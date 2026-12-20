@@ -58,9 +58,15 @@
 .scrpg-scene-initiative {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
 .scrpg-scene-initiative > section {border:1px solid var(--plan-rule);padding:.26rem;min-width:0;}
 .scrpg-scene-initiative h4 {margin-bottom:.23rem;}
-.scrpg-active-turn {font-size:.9rem; margin-bottom:.25rem;}
-.scrpg-init-row {display:flex; flex-wrap:wrap; align-items:center; gap:.2rem; padding:.18rem 0; margin-top:.1rem;}
-.scrpg-init-row input {flex:1;min-width:4rem;}
+.scrpg-active-turn {display:flex;flex-wrap:wrap;gap:.35rem;font-size:.9rem;margin:.25rem 0;}
+.scrpg-init-hint {margin:.25rem 0;}
+.scrpg-init-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(5.7rem,auto) minmax(2.65rem,auto);align-items:center;gap:.25rem;padding:.2rem;margin-top:.1rem;}
+.scrpg-init-columns {font-size:.73rem;font-weight:700;border-bottom:1px solid var(--plan-rule);}
+.scrpg-init-controls {display:flex;flex-wrap:wrap;gap:.25rem;align-items:center;}
+.scrpg-init-participant {min-width:0;overflow-wrap:anywhere;}
+.scrpg-init-participant small {display:block;}
+.scrpg-plan-sheet .scrpg-init-name {text-align:left;max-width:100%;overflow-wrap:anywhere;}
+.scrpg-plan-sheet .scrpg-init-remove {justify-self:center;}
 .scrpg-init-row[data-active="true"] {background:#f8e1a1;outline:1px solid #a46e27;}
 .scrpg-encounter-roster {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.9rem .45rem; margin-top:.9rem;}
 .scrpg-encounter-section ol {padding:0; margin:.23rem 0 0; list-style:none;}

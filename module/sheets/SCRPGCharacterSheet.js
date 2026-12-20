@@ -1,7 +1,8 @@
 import { BASIC_ACTIONS } from "../npcs/rules.js";
 import { planningRoster, bindEncounterRoster } from "./SCRPGEncounterSheets.js";
 import { planningDifficulty, sceneQuickReference, sceneTurnTransition } from "../encounter-planning.js";
-import { doomsdayInitiativeEntry, doomsdayTurnPatch, isDoomsdayDevice, sceneClockZone } from "../doomsday-initiative.js";
+import { doomsdayTurnPatch, isDoomsdayDevice, sceneClockZone } from "../doomsday-initiative.js";
+import { initiativeActorUuid, initiativeEntry, initiativeParticipant, readInitiativeParticipant, readSceneInitiative } from "../scene-initiative.js";
 import { isChallengeResolved } from "../challenge-resolution.js";
 import { boundAbilityPool, describeAbilityBindings, prepareDroppedAbility, rebindOwnedAbility, traitBindingTags } from "../ability-bindings.js";
 import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
@@ -55,7 +56,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             data.sceneDifficulty=planningDifficulty(system.difficulty);
             data.sceneGuide=sceneQuickReference(system.difficulty,system.heroCount);
             data.roster=await planningRoster(this.actor);
-            data.activeTurn=this.actor.items.find(item=>item.id===system.activeInitiativeId && item.type==="initiativeActor" && !item.system.acted)?.name;
+            data.initiative=await readSceneInitiative(this.actor,fromUuid,game.user);
             data.gm=game.user.isGM;
         }
 
@@ -108,8 +109,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             if (data.heroSheetLayout === "book") this._prepareBookCombat(data);
         } else if (this.actor.type == 'environment') {
             this._prepareEnvironmentItems(data);
-        } else if (this.actor.type == 'scene') {
-            this._prepareSceneTrackerItems(data);
+
         } else if (this.actor.type == 'minion') {
             this._prepareMinionItems(data);
         };
@@ -208,20 +208,6 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         actorData.heroMinion = heroMinions;
         actorData.minionForm = minionForms;
         actorData.environmentTwist = twists;
-    }
-
-    _prepareSceneTrackerItems(sheetData) {
-        const actorData = sheetData.actor;
-        const inits = [];
-
-        for (let i of sheetData.items) {
-            i.img = i.img;
-            if (i.type === "initiativeActor") {
-                inits.push(i)
-            }
-        }
-
-        actorData.initiativeActor = inits;
     }
 
     _prepareMinionItems(sheetData) {
@@ -412,9 +398,15 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         if (this.actor.type==="scene") {
             bindEncounterRoster(this,html);
             if (this.isEditable) {
-                html.find("[data-handoff-turn]").on("click",event=>{
-                    void this.handoffSceneTurn(event.currentTarget.dataset.handoffTurn)
+                html.find("[data-scene-initiative-command]").on("click",event=>{
+                    event.preventDefault();
+                    void this.useSceneInitiative(event.currentTarget)
                         .catch(error=>ui.notifications.warn(error.message));
+                });
+                html.find("[data-scene-initiative-id]").on("contextmenu",event=>{
+                    event.preventDefault();
+                    const id=event.currentTarget.dataset.sceneInitiativeId;
+                    void this.removeSceneParticipant(id,true).catch(error=>ui.notifications.warn(error.message));
                 });
             }
         }
@@ -457,7 +449,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
 
         if (this.actor.isOwner) {
 
-            const managedItems = ".ability-item, .power-item, .quality-item, .villain-status-item, .mod-item, .environmentTwist-item, .heroMinion-item, .minionForm-item, .initiativeActor-item";
+            const managedItems = ".ability-item, .power-item, .quality-item, .villain-status-item, .mod-item, .environmentTwist-item, .heroMinion-item, .minionForm-item";
             html.on("contextmenu", managedItems, this._onManageItem.bind(this));
             html.find(".item-manage").click(this._onManageItem.bind(this));
 
@@ -546,8 +538,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             html.find(".update-scene").change(this._onUpdateScene.bind(this));
             //Set Scene Tracker to standard settings
             html.find(".scene-tracker-setting").click(this._onSceneTrackerSetting.bind(this));
-            //Changes status from available to done  and back
-            html.find(".change-acted-status").click(this._onChangeActedStatus.bind(this));
+
             //Open and closes Scene tracker options
             html.find(".scene-options").click(this._onSceneOptions.bind(this));
             //Displays Scene in Chat
@@ -558,8 +549,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             html.find(".delete-all").click(this._onDeleteAll.bind(this));
             //Deletes all minions
             html.find(".delete-all-minions").click(this._onDeleteAllMinions.bind(this));
-            //Changes status of all to available
-            html.find(".reset-initiative").click(this._onResetInitiative.bind(this));
+
             //Increases player health by 1 and then updates status
             html.find(".increase-health").click(this._onIncreaseHealth.bind(this));
             //Decreases player health by 1 and then updates status
@@ -1451,8 +1441,8 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     }
 
     async _onDropActor(event, data) {
-        if (this.actor.type==="scene" && event.target?.closest?.("[data-doomsday-drop]")) {
-            try { return await this.addDoomsdayParticipant(data?.uuid); }
+        if (this.actor.type==="scene" && event.target?.closest?.("[data-scene-initiative-drop]")) {
+            try { return await this.addSceneParticipant(data?.uuid); }
             catch (error) { ui.notifications.warn(error.message); return false; }
         }
         const summonTarget = event.target?.closest?.("[data-summon-link-drop]");
@@ -1770,24 +1760,71 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         scene.SetGreen();
     }
 
-    async addDoomsdayParticipant(uuid) {
-        if (!this.isEditable || !this.actor.isOwner || this.actor.type!=="scene" || this._addingDoomsday) return false;
-        this._addingDoomsday=true;
+    get canEditSceneInitiative() {
+        return this.isEditable && this.actor.isOwner && this.actor.type==="scene";
+    }
+
+    async useSceneInitiative(control) {
+        if (!this.canEditSceneInitiative) return;
+        const {sceneInitiativeCommand: command}=control.dataset;
+        const id=control.closest("[data-scene-initiative-id]")?.dataset.sceneInitiativeId;
+        if (command==="add-scene") return this.addSceneParticipant(this.actor.uuid);
+        if (command==="active") return this.handoffSceneTurn(id);
+        if (command==="remove") return this.removeSceneParticipant(id);
+        if (command==="done" || command==="return") return this.setSceneParticipantActed(id,command==="done");
+        if (command==="reset") return this.resetSceneInitiative();
+        if (command==="open") {
+            const item=this.actor.items.get(id);
+            if (item?.type!=="initiativeActor") return;
+            const actor=await readInitiativeParticipant(item,fromUuid,game.user);
+            if (actor?.sheet) return actor.sheet.render(actor.sheet.isV2 ? {force:true} : true);
+        }
+    }
+
+    async addSceneParticipant(uuid) {
+        if (!this.canEditSceneInitiative || this._addingSceneParticipant || typeof uuid!=="string" || !uuid) return false;
+        this._addingSceneParticipant=true;
         try {
-            const device=uuid && await fromUuid(uuid);
-            if (!isDoomsdayDevice(device,game.user)) throw Error("Drop a Doomsday Device Challenge from the Actors directory. Import compendium devices first.");
-            if (this.actor.items.some(item=>item.type==="initiativeActor" && item.system.challengeUuid===uuid)) {
-                throw Error("This Doomsday Device is already on the Initiative tracker.");
+            const actor=uuid===this.actor.uuid ? this.actor : uuid && await fromUuid(uuid);
+            if (!initiativeParticipant(actor,game.user)) throw Error("Drop an Actor you can see onto Initiative.");
+            if (this.actor.items.some(item=>item.type==="initiativeActor" && initiativeActorUuid(item)===actor.uuid)) {
+                throw Error("This Actor is already on the Initiative tracker.");
             }
-            return await this.actor.createEmbeddedDocuments("Item",[doomsdayInitiativeEntry(device)]);
-        } finally { this._addingDoomsday=false; }
+            return await this.actor.createEmbeddedDocuments("Item",[initiativeEntry(actor)]);
+        } finally { this._addingSceneParticipant=false; }
+    }
+
+    async setSceneParticipantActed(id,acted) {
+        const item=this.actor.items.get(id);
+        if (!this.canEditSceneInitiative || item?.type!=="initiativeActor" || item.system.acted===acted) return;
+        await item.update({"system.acted":acted});
+        if (this.actor.system.activeInitiativeId===id) await this.actor.update({
+            "system.activeInitiativeId":"","system.initiativeStarted":true
+        });
+    }
+
+    async removeSceneParticipant(id,confirm=false) {
+        const item=this.actor.items.get(id);
+        if (!this.canEditSceneInitiative || item?.type!=="initiativeActor") return;
+        if (confirm && !await foundry.applications.api.DialogV2.confirm({window:{title:"Remove participant?"},
+            content:"<p>Remove this entry from Initiative? The Actor will not be deleted.</p>",rejectClose:false})) return;
+        if (!this.canEditSceneInitiative || this.actor.items.get(id)!==item) return;
+        await this.actor.deleteEmbeddedDocuments("Item",[id]);
+        if (this.actor.system.activeInitiativeId===id) await this.actor.update({
+            "system.activeInitiativeId":"","system.initiativeStarted":true
+        });
+    }
+
+    async resetSceneInitiative() {
+        if (!this.canEditSceneInitiative) return;
+        const updates=this.actor.items.filter(item=>item.type==="initiativeActor")
+            .map(item=>({_id:item.id,"system.acted":false}));
+        if (updates.length) await this.actor.updateEmbeddedDocuments("Item",updates);
+        return this.actor.update({"system.activeInitiativeId":"","system.advancedDoomsdayIds":[],"system.initiativeStarted":false});
     }
 
     async doomsdayAdvanceForTurn(entry) {
-        const uuid=entry?.system.challengeUuid;
-        if (!uuid) return null;
-        let target;
-        try { target=await fromUuid(uuid); } catch { /* Deleted or unavailable link. */ }
+        const target=await readInitiativeParticipant(entry,fromUuid,game.user);
         if (!isDoomsdayDevice(target,game.user)) return null;
         return doomsdayTurnPatch(this.actor.system,entry,isChallengeResolved(target.system));
     }
@@ -1801,7 +1838,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             const previousZone=sceneClockZone(this.actor.system);
             const advance=await this.doomsdayAdvanceForTurn(this.actor.items.get(plan.activeId));
             if (plan.done) await this.actor.updateEmbeddedDocuments("Item",[{_id:plan.done,"system.acted":true}]);
-            await this.actor.update({"system.activeInitiativeId":plan.activeId,...advance});
+            await this.actor.update({"system.activeInitiativeId":plan.activeId,"system.initiativeStarted":true,...advance});
             if (advance) {
                 const currentZone=sceneClockZone(this.actor.system);
                 if (currentZone!==previousZone) {
@@ -1810,30 +1847,6 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
                 }
             }
         } finally { this._handoffBusy=false; }
-    }
-
-    //Changes status from acted to has not acted and back
-    async _onChangeActedStatus(event) {
-        event.preventDefault()
-        let element = event.currentTarget;
-        let itemId = element.closest(".item").dataset.itemId;
-        let item = this.actor.items.get(itemId);
-        if (item.system.acted) {
-            item.update({ "system.acted": false });
-        } else {
-            await item.update({ "system.acted": true });
-            if (itemId===this.actor.system.activeInitiativeId) await this.actor.update({"system.activeInitiativeId":""});
-        }
-
-    }
-
-    //Reset the initiative tracker, leaving the next actor for the table to choose.
-    async _onResetInitiative(event) {
-        event.preventDefault()
-        let element = event.currentTarget;
-        let itemsId = this.actor.items.filter(it => it.type == element.dataset.type).map(m => m.id);
-        if (itemsId.length) await this.actor.updateEmbeddedDocuments("Item",itemsId.map(_id=>({_id,"system.acted":false})));
-        await this.actor.update({"system.activeInitiativeId":"","system.advancedDoomsdayIds":[]});
     }
 
     //Disables and Enables the scene options

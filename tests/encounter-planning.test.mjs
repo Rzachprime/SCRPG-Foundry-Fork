@@ -7,7 +7,8 @@ import {pathToFileURL} from "node:url";
 import {sceneQuickReference,sceneTurnTransition,addEncounterLink,encounterGroups} from "../module/encounter-planning.js";
 import {createDataModels} from "../module/data/models.js";
 import {campaignCategory} from "../module/campaign-journal.js";
-import {doomsdayInitiativeEntry,doomsdayTurnPatch,isDoomsdayDevice,sceneClockZone} from "../module/doomsday-initiative.js";
+import {initiativeEntry, readSceneInitiative} from "../module/scene-initiative.js";
+import {doomsdayTurnPatch,isDoomsdayDevice,sceneClockZone} from "../module/doomsday-initiative.js";
 
 const root=process.env.FOUNDRY_APP_ROOT;
 const mock=(type,name,documentName="Actor",visible=true)=>({
@@ -83,7 +84,7 @@ test("Doomsday advances exactly one scene space per round and never changes a lo
     assert.equal(isDoomsdayDevice(actor,{}),true);
     assert.equal(isDoomsdayDevice({...actor,pack:"from.core"},{}),false);
     assert.equal(isDoomsdayDevice({...actor,type:"villain"},{}),false);
-    assert.equal(doomsdayInitiativeEntry(actor).system.challengeUuid,actor.uuid);
+    assert.equal(initiativeEntry(actor).system.actorUuid,actor.uuid);
     const system={greenSpace:{setting:2,current:1},yellowSpace:{setting:2,current:0},
         redSpace:{setting:1,current:0},advancedDoomsdayIds:[]};
     const turn={id:"device"};
@@ -106,13 +107,18 @@ test("the Scene sheet activates a dropped device once and does not advance a com
     globalThis.game={user:{isGM:true},actors:[]};
     globalThis.fromUuid=async uuid=>uuid===device.uuid ? device : null;
     const {default:Sheet}=await import("../module/sheets/SCRPGCharacterSheet.js");
+    globalThis.ui={notifications:{warn(){}}};
     const system={activeInitiativeId:"",greenSpace:{setting:2,current:0},yellowSpace:{setting:2,current:0},
         redSpace:{setting:1,current:0},advancedDoomsdayIds:[]};
     const items=[];
     items.get=id=>items.find(item=>item.id===id);
     items.push({id:"hero",type:"initiativeActor",system:{acted:false}});
-    const actor={type:"scene",isOwner:true,system,items,
-        createEmbeddedDocuments:async (_type,[entry])=>items.push({id:"device",...entry}),
+    const actor={...mock("scene","Current scene"),isOwner:true,system,items,
+        createEmbeddedDocuments:async (_type,[entry])=>{
+            const id=entry.name===device.name ? "device" : "scene-entry";
+            items.push({id,...entry,update:async patch=>{items.get(id).system.acted=patch["system.acted"];}});
+        },
+        deleteEmbeddedDocuments:async(_type,[id])=>items.splice(items.findIndex(item=>item.id===id),1),
         updateEmbeddedDocuments:async (_type,patches)=>{
             for (const patch of patches) items.get(patch._id).system.acted=patch["system.acted"];
         },
@@ -124,15 +130,27 @@ test("the Scene sheet activates a dropped device once and does not advance a com
             }
         }};
     const sheet=Object.assign(Object.create(Sheet.prototype),{actor,isEditable:true});
-    await sheet.addDoomsdayParticipant(device.uuid);
-    await assert.rejects(sheet.addDoomsdayParticipant(device.uuid),/already on/);
+    await sheet.addSceneParticipant(device.uuid);
+    await sheet.addSceneParticipant(actor.uuid);
+    assert.equal(items.get("scene-entry").system.actorUuid,actor.uuid);
+    await assert.rejects(sheet.addSceneParticipant(device.uuid),/already on/);
     await sheet.handoffSceneTurn("hero");
     assert.equal(system.greenSpace.current,0);
     await sheet.handoffSceneTurn("device");
     await sheet.handoffSceneTurn("device");
     assert.equal(system.greenSpace.current,1);
     assert.equal(system.activeInitiativeId,"device");
-    await sheet._onResetInitiative({preventDefault(){},currentTarget:{dataset:{type:"initiativeActor"}}});
+    assert.equal(items.get("hero").system.acted,true);
+    await sheet.setSceneParticipantActed("device",true);
+    assert.equal(system.activeInitiativeId,"");
+    assert.equal(system.initiativeStarted,true);
+    await sheet.setSceneParticipantActed("device",false);
+    assert.equal(items.get("device").system.acted,false);
+    await sheet.removeSceneParticipant("scene-entry");
+    assert.equal(items.get("scene-entry"),undefined);
+    assert.equal(items.get("device").system.actorUuid,device.uuid);
+    await sheet.resetSceneInitiative();
+    assert.equal(system.initiativeStarted,false);
     device.system.successes=2;
     await sheet.handoffSceneTurn("device");
     assert.equal(system.greenSpace.current,1);
@@ -159,17 +177,25 @@ test("Scene and Adventure templates render linked sections and the selected diff
     arena.system={difficulty:"moderate",heroCount:5,description:"The heroes reach the viaduct as the floodwater rises. One route remains open.",
         options:false,greenSpace:{setting:2,current:2},yellowSpace:{setting:4,current:1},redSpace:{setting:2,current:0},
         activeInitiativeId:"hero",encounterLinks:docs.map(actor=>({uuid:actor.uuid,count:actor.type==="singleMinion"?5:1}))};
-    arena.initiativeActor=[{_id:"hero",name:"Beacon",system:{acted:false}},{_id:"villain",name:"Glass Regent",system:{acted:false}},
-        {_id:"environment",name:"Rising Water",system:{acted:true}}];
-    const resolve=async uuid=>[...docs,arena].find(actor=>actor.uuid===uuid);
+    const hero=mock("hero","Beacon");
+    arena.items=[{id:"hero",type:"initiativeActor",name:"Old Name",system:{acted:false,actorUuid:hero.uuid}},
+        {id:"villain",type:"initiativeActor",name:"Glass Regent",system:{acted:false,actorUuid:docs[3].uuid}},
+        {id:"environment",type:"initiativeActor",name:"Rising Water",system:{acted:true,actorUuid:docs[4].uuid}}];
+    const resolve=async uuid=>[...docs,arena,hero].find(actor=>actor.uuid===uuid);
     const scene=renderScene({actor:arena,sceneDifficulty:"moderate",sceneGuide:sceneQuickReference("moderate",5),
-        roster:await encounterGroups(arena,resolve,{}),activeTurn:"Beacon",editable:true,gm:true});
+        roster:await encounterGroups(arena,resolve,{}),initiative:await readSceneInitiative(arena,resolve,{}),editable:true,gm:true});
     assert.match(scene,/data-difficulty="moderate"/);
     assert.match(scene,/data-value="moderate"[\s\S]*scrpg-difficulty-badge" aria-hidden="true">Moderate/);
     assert.match(scene,/<option value="moderate" selected>/);
     assert.equal([...scene.matchAll(/class="set-scene"/g)].length,8);
     assert.match(scene,/data-color="green" data-num="1"/);
-    assert.match(scene,/data-handoff-turn="villain"/);
+    assert.match(scene,/data-scene-initiative-drop/);
+    assert.match(scene,/Current character: Beacon/);
+    assert.match(scene,/Choose who goes next/);
+    assert.match(scene,/Add Scene to Tracker/);
+    assert.match(scene,/data-scene-initiative-command="active"[^>]+aria-label="Make Glass Regent active"/);
+    assert.match(scene,/data-scene-initiative-command="return"/);
+    assert.doesNotMatch(scene,/Old Name|inline-edit|Doomsday Device Challenge here/);
     assert.match(scene,/Challenges[\s\S]*Open the floodgate[\s\S]*Minions[\s\S]*Mirror Construct[\s\S]*Environments[\s\S]*Rising Water/);
     assert.match(scene,/data-die="d8"/);
     const adventure=mock("adventure","The Glass War");

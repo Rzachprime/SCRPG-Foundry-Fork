@@ -62,45 +62,63 @@
     {{> clockBand label="Red" zone="red" field="system.redSpace.setting" band=actor.system.redSpace}}
   </section>
 
-  <section class="scrpg-plan-panel">
+  <section class="scrpg-plan-panel" {{#if editable}}data-scene-initiative-drop{{/if}}>
     <header class="scrpg-plan-bar">
       <h3 class="scrpg-plan-caption">Initiative</h3>
-      <p class="scrpg-active-turn">Active: <strong>{{#if activeTurn}}{{activeTurn}}{{else}}Choose who goes first{{/if}}</strong></p>
+      {{#if editable}}<button type="button" data-scene-initiative-command="add-scene">Add Scene to Tracker</button>{{/if}}
     </header>
-    <div class="scrpg-scene-initiative" {{#if editable}}data-doomsday-drop{{/if}}>
-      <section>
+    {{#if editable}}<p class="scrpg-init-hint">Drop a participant here to add it to Initiative.</p>{{/if}}
+    <div class="scrpg-active-turn" aria-live="polite">
+      {{#if initiative.active}}<strong>Current character: {{initiative.active}}</strong>{{/if}}
+      <span>{{#if initiative.started}}Choose who goes next.{{else}}Choose who goes first.{{/if}}</span>
+    </div>
+    {{#*inline "participantName"}}
+      {{#if canOpen}}<button type="button" class="scrpg-init-name" data-scene-initiative-command="open">{{name}}</button>
+      {{else}}<span class="scrpg-init-name">{{name}}</span>{{/if}}
+      {{#if isScene}}<small>Current scene</small>{{/if}}
+      {{#if isDoomsday}}<small title="Advances the Scene Tracker by one on its turn until resolved.">Doomsday Device</small>{{/if}}
+    {{/inline}}
+    {{#*inline "participantRemove"}}
+      <button type="button" class="scrpg-init-remove" data-scene-initiative-command="remove" title="Remove from Initiative"
+              aria-label="Remove {{name}} from Initiative"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    {{/inline}}
+    <div class="scrpg-scene-initiative">
+      <section aria-label="Available participants">
         <h4>Available</h4>
-        {{#if editable}}<p>Drop a Doomsday Device Challenge here to add it to Initiative.</p>{{/if}}
-        {{#if editable}}<div class="scrpg-plan-buttons">
-          <button type="button" class="item-create" data-type="initiativeActor">+ Participant</button>
-          <button type="button" class="delete-all" data-type="initiativeActor">Clear Tracker…</button>
-        </div>{{/if}}
-        {{#each actor.initiativeActor as |init|}}
-          {{#unless init.system.acted}}
-          <div class="initiativeActor-item item scrpg-init-row" data-item-id="{{init._id}}" data-active="{{eq init._id @root.actor.system.activeInitiativeId}}">
-            <input class="inline-edit" data-field="name" type="text" aria-label="Participant name" value="{{init.name}}" />
-            {{#if init.system.challengeUuid}}<small title="Advances the Scene Tracker by one on its turn until resolved.">Doomsday Device</small>{{/if}}
-            {{#if @root.editable}}
-              {{#if (eq init._id @root.actor.system.activeInitiativeId)}}<strong>Active</strong>
-              {{else}}<button type="button" data-handoff-turn="{{init._id}}">{{#if @root.activeTurn}}Hand Off{{else}}Make Active{{/if}}</button>{{/if}}
-              <button type="button" class="change-acted-status">Done</button>
-            {{/if}}
-          </div>
-          {{/unless}}
-        {{/each}}
-      </section>
-      <section>
-        <h4>Done</h4>
-        {{#if editable}}<button type="button" class="reset-initiative" data-type="initiativeActor">Reset for Next Round</button>{{/if}}
-        {{#each actor.initiativeActor as |init|}}
-          {{#if init.system.acted}}
-          <div class="initiativeActor-item item scrpg-init-row" data-item-id="{{init._id}}">
-            <input class="inline-edit" data-field="name" type="text" aria-label="Participant name" value="{{init.name}}" />
-            {{#if init.system.challengeUuid}}<small title="Advances the Scene Tracker by one on its turn until resolved.">Doomsday Device</small>{{/if}}
-            {{#if @root.editable}}<button type="button" class="change-acted-status">Return</button>{{/if}}
-          </div>
+        <div class="scrpg-init-row scrpg-init-columns" aria-hidden="true">
+          <span>Participant</span><span>Make active</span><span>Remove</span>
+        </div>
+        {{#each initiative.available}}
+        <div class="scrpg-init-row" data-scene-initiative-id="{{id}}" data-active="{{active}}">
+          <div class="scrpg-init-participant">{{> participantName}}</div>
+          <div class="scrpg-init-controls">
+          {{#if @root.editable}}
+            {{#if active}}<i class="fa-solid fa-circle-check" aria-label="Active" title="Active"></i>
+            {{else}}<button type="button" data-scene-initiative-command="active" title="Make active" aria-label="Make {{name}} active"
+                            {{#unless entryExists}}disabled{{/unless}}><i class="fa-solid fa-play" aria-hidden="true"></i></button>{{/if}}
+            <button type="button" data-scene-initiative-command="done">Done</button>
           {{/if}}
-        {{/each}}
+          </div>
+          {{#if @root.editable}}{{> participantRemove}}{{/if}}
+        </div>
+        {{else}}<p>No available participants.</p>{{/each}}
+      </section>
+      <section aria-label="Participants who already acted">
+        <header class="scrpg-plan-bar"><h4>Done</h4>
+          {{#if editable}}<button type="button" data-scene-initiative-command="reset">Reset for Next Round</button>{{/if}}
+        </header>
+        <div class="scrpg-init-row scrpg-init-columns" aria-hidden="true">
+          <span>Participant</span><span>Return</span><span>Remove</span>
+        </div>
+        {{#each initiative.done}}
+        <div class="scrpg-init-row" data-scene-initiative-id="{{id}}">
+          <div class="scrpg-init-participant">{{> participantName}}</div>
+          <div class="scrpg-init-controls">
+            {{#if @root.editable}}<button type="button" data-scene-initiative-command="return">Return</button>{{/if}}
+          </div>
+          {{#if @root.editable}}{{> participantRemove}}{{/if}}
+        </div>
+        {{else}}<p>No participants have acted.</p>{{/each}}
       </section>
     </div>
   </section>

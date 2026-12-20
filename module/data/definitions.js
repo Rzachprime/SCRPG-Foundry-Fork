@@ -211,6 +211,7 @@ export const MODEL_DEFAULTS = {
             "description": "",
             "encounterLinks": [],
             "activeInitiativeId": "",
+            "initiativeStarted": false,
             "advancedDoomsdayIds": [],
             "twistLog": [],
             "greenSpace": {
@@ -428,7 +429,8 @@ export const MODEL_DEFAULTS = {
         },
         "initiativeActor": {
             "acted": false,
-            "challengeUuid": ""
+            "challengeUuid": "",
+            "actorUuid": ""
         },
         "villainApproach": {
             "description": "",
