@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-labelledby="title">
-  <title>Overcome</title>
+  <title id="title">Overcome</title>
   <path id="sweeping-arrow" fill="#292321" d="M2.1 23.7C4.9 12.5 12.1 6.2 20.7 8l.7-4.8 8.6 11.5-12.9 4.7 1.3-5C11.9 11.5 6.9 16.8 2.1 23.7Z"/>
   <path id="obstacle" fill="#292321" d="M11.6 28.2v-7.3l4.1-2.4 4.1 2.4v7.3Z"/>
   <path id="arc-highlight" fill="none" stroke="#fff7e9" stroke-width="1.5" stroke-linecap="round" d="M7.3 16.2c3.5-4.7 7.7-6 11.9-5.6"/>

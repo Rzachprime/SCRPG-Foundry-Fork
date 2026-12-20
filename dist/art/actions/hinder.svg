@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-labelledby="title">
-  <title>Hinder</title>
+  <title id="title">Hinder</title>
   <path id="falling-ranks" fill="#292321" d="m3.3 3.5 12.7 7.4 12.7-7.4v6.8L16 17.7 3.3 10.3Zm0 11.1L16 22l12.7-7.4v6.8L16 28.8 3.3 21.4Z"/>
   <path id="fall-edge" fill="none" stroke="#fff7e9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" d="m6.4 9 9.6 5.6L25.6 9M6.4 20.1l9.6 5.6 9.6-5.6"/>
 </svg>
