@@ -147,9 +147,11 @@ export function registerTokenArtEditor() {
     Hooks.on('renderActorSheet',(sheet,html)=>{
         const actor=sheet.actor,root=html?.[0]??html;
         if(!actor?.isOwner||actor.isToken||!root?.querySelector||root.querySelector('[data-token-art-editor]'))return;
+        const tools=actor.type==="environment" ? root.querySelector("[data-environment-art-tools]") : null;
         const portrait=root.querySelector('button.npc-product-art-preview') ?? root.querySelector('img[data-edit="img"], .npc-portrait img, img.npc-portrait');
-        if(!portrait)return;
+        if(!portrait && !tools)return;
         const button=document.createElement('button');button.type='button';button.dataset.tokenArtEditor='';button.textContent='Token Art';button.setAttribute('aria-label','Edit prototype token artwork');
-        button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openTokenArtEditor(actor);});portrait.insertAdjacentElement('afterend',button);
+        button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openTokenArtEditor(actor);});if(tools) tools.append(button);
+        else portrait.insertAdjacentElement('afterend',button);
     });
 }

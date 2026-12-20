@@ -188,3 +188,24 @@
     max-height: 14rem;
     object-fit: contain;
 }
+
+.scrpg-environment-plan [data-environment-scene-setup] {
+    display: grid;
+    gap: .45rem;
+    margin-block: .7rem;
+}
+.scrpg-environment-plan [data-environment-scene-setup] label { display: grid; gap: .2rem; }
+.scrpg-env-setup-actions,.scrpg-env-template-list li,[data-environment-twist-spawn] {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .35rem;
+}
+.scrpg-env-template-list { padding-inline-start: .6rem; }
+.scrpg-env-template-list li { padding-block: .2rem; }
+.scrpg-env-template-list li > span { flex: 1; }
+.scrpg-environment-plan :is(.scrpg-env-template-list,[data-environment-scene-setup],[data-environment-twist-spawn]) button {
+    width: auto;
+    padding-inline: .45rem;
+}
+.scrpg-env-spawn-drop { border: 1px dashed #8a674c; padding: .55rem; background: #fff3d5; color: #202020; }

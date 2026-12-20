@@ -11,6 +11,8 @@ const notesBusy = new WeakSet();
 const notesDrafts = new WeakMap();
 const NOTES_MAX = 24000;
 const NOTES_PAGE_FLAG = "sceneGmNotesPage";
+const notesType = actor => actor.type === "environment" ? "Environment" : "Scene";
+const notesActorFlag = (actor,slot) => slot==="guidelines" ? "environmentSpawnGuidelinesActorUuid" : actor.type === "environment" ? "environmentGmNotesActorUuid" : "sceneGmNotesActorUuid";
 const clean = (value, max) => String(value ?? "").trim().slice(0, max);
 
 export function twistSnapshot(source, id) {
@@ -104,13 +106,13 @@ function renderText(value) {
     return safe.content.textContent.trim();
 }
 
-function sceneNotesJournal(actor) {
-    const matches = Array.from(game.journal ?? []).filter(doc=>doc.flags?.scrpg?.sceneGmNotesActorUuid === actor.uuid);
+function sceneNotesJournal(actor,slot) {
+    const matches = Array.from(game.journal ?? []).filter(doc=>doc.flags?.scrpg?.[notesActorFlag(actor,slot)] === actor.uuid);
     if (matches.length > 1) throw Error("More than one journal is linked to this Scene's GM Notes. Resolve the duplicate in Journals before editing.");
     const journal = matches[0];
     if (!journal) return {};
     // Explicitly private for future players as well as every currently configured user.
-    if (!journal.isOwner || !isPrivate(journal)) throw Error("This Scene's GM Notes journal is shared. Make it private in Journals before editing notes here.");
+    if (!journal.isOwner || !isPrivate(journal)) throw Error("This " + notesType(actor) + "'s GM Notes journal is shared. Make it private in Journals before editing notes here.");
     const pages = Array.from(journal.pages ?? []).filter(doc=>doc.type === "text" && doc.flags?.scrpg?.[NOTES_PAGE_FLAG]);
     if (pages.length !== 1) throw Error("This Scene's GM Notes page is missing or duplicated in its linked journal.");
     const page = pages[0];
@@ -133,41 +135,43 @@ function readNotesMarkup(value) {
 
 function canEditSceneNotes(sheet) {
     const actor = sheet.actor;
-    return game.user.isGM && actor?.type === "scene" && actor.uuid && !actor.pack && !actor.isToken && !actor.parent &&
+    return game.user.isGM && ["scene","environment"].includes(actor?.type) && actor.uuid && !actor.pack && !actor.isToken && !actor.parent &&
         actor.isOwner && sheet.isEditable;
 }
 
-function attachSceneNotes(sheet,panel,prefix) {
+export function attachPrivatePlanningNotes(sheet,panel,prefix="scrpg-private-"+id(),{slot,title="GM Notes"}={}) {
     const actor = sheet.actor;
-    const heading = element("h2","GM Notes");
+    const heading = element("h2",title);
     const section = element("section","",{class:"scrpg-scene-gm-notes","aria-labelledby":`${prefix}-note-heading`});
     heading.id = `${prefix}-note-heading`;
-    section.append(heading,element("p","Stored in a separate GM-only journal, not in this Scene's description or its Actor data."));
+    section.append(heading,element("p","Stored in a separate GM-only journal, not in this "+notesType(actor)+"'s Actor data."));
     panel.append(section);
     if (!canEditSceneNotes(sheet)) {
-        section.append(element("p","Open an editable world Scene to save GM Notes."));
+        section.append(element("p","Open an editable world "+notesType(actor)+" to save GM Notes."));
         return;
     }
     let page;
-    try { ({page} = sceneNotesJournal(actor)); }
+    try { ({page} = sceneNotesJournal(actor,slot)); }
     catch (error) { section.append(element("p",error.message,{role:"status"})); return; }
     const saved = page?.text?.content ?? "";
-    const initial = notesDrafts.get(sheet) ?? {value:readNotesMarkup(saved),saved};
+    const drafts = notesDrafts.get(sheet) ?? new Map();
+    notesDrafts.set(sheet,drafts);
+    const initial = drafts.get(slot) ?? {value:readNotesMarkup(saved),saved};
     const label = element("label","Notes",{for:`${prefix}-note-input`});
     const input = element("textarea","",{id:`${prefix}-note-input`,rows:"7",maxlength:String(NOTES_MAX),"data-scrpg-local":"",spellcheck:"true"});
     input.value = initial.value;
-    input.addEventListener("input",()=>notesDrafts.set(sheet,{...initial,value:input.value}));
+    input.addEventListener("input",()=>drafts.set(slot,{...initial,value:input.value}));
     // This is a journal draft, not a field submitted by the containing Actor form.
     input.addEventListener("change",event=>event.stopPropagation());
-    const save = element("button","Save GM Notes",{type:"button"});
+    const save = element("button","Save "+title,{type:"button"});
     const status = element("p","",{role:"status","aria-live":"polite"});
     const reload = element("button","Discard draft and reload saved notes",{type:"button"});
     reload.hidden = true;
     reload.addEventListener("click",()=>{
         try {
-            initial.saved = sceneNotesJournal(actor).page?.text?.content ?? "";
+            initial.saved = sceneNotesJournal(actor,slot).page?.text?.content ?? "";
             initial.value = input.value = readNotesMarkup(initial.saved);
-            notesDrafts.delete(sheet);
+            drafts.delete(slot);
             reload.hidden = true;
             status.textContent = "Saved notes reloaded.";
         } catch (error) { status.textContent = error.message; }
@@ -177,7 +181,7 @@ function attachSceneNotes(sheet,panel,prefix) {
         notesBusy.add(actor);
         save.disabled = input.disabled = true;
         try {
-            const latest = sceneNotesJournal(actor);
+            const latest = sceneNotesJournal(actor,slot);
             if ((latest.page?.text?.content ?? "") !== initial.saved) {
                 reload.hidden = false;
                 throw Error("GM Notes changed elsewhere. Copy this draft if needed, then reload the saved notes.");
@@ -188,14 +192,14 @@ function attachSceneNotes(sheet,panel,prefix) {
             else if (text.trim()) {
                 const Journal = foundry.documents.JournalEntry.implementation;
                 if (!Journal.canUserCreate(game.user)) throw Error("You need permission to create a private Journal before saving these notes.");
-                const created = await Journal.create({name:`GM Notes: ${actor.name}`,ownership:{default:0},
-                    flags:{scrpg:{sceneGmNotesActorUuid:actor.uuid}},pages:[{name:"GM Notes",type:"text",ownership:{default:-1},
+                const created = await Journal.create({name:title+": "+actor.name,ownership:{default:0},
+                    flags:{scrpg:{[notesActorFlag(actor,slot)]:actor.uuid}},pages:[{name:"GM Notes",type:"text",ownership:{default:-1},
                         flags:{scrpg:{[NOTES_PAGE_FLAG]:true}},text:{format:1,content}}]});
                 if (!created?.id) throw Error("The GM Notes journal was not created. Your draft is still here.");
             }
-            initial.saved = sceneNotesJournal(actor).page?.text?.content ?? "";
+            initial.saved = sceneNotesJournal(actor,slot).page?.text?.content ?? "";
             initial.value = text;
-            notesDrafts.delete(sheet);
+            drafts.delete(slot);
             status.textContent = "GM Notes saved.";
         } catch (error) { status.textContent = error.message; }
         finally { save.disabled = input.disabled = false; notesBusy.delete(actor); }
@@ -266,7 +270,7 @@ export function bindTwistLog(sheet, html) {
         });
         select(selected.get(sheet) ?? 0);
     }
-    if (actor.type === "scene") attachSceneNotes(sheet,panel,prefix);
+    if (actor.type === "scene") attachPrivatePlanningNotes(sheet,panel,prefix);
     if (actor.type === "adventure") attachAdventureNotes(sheet,panel);
     const heading = element("h2",title);
     const logHeader=element("div","",{class:"scrpg-twist-log-heading"});

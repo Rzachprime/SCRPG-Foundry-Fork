@@ -1,3 +1,4 @@
+import {registerEnvironmentSceneSetup} from "./module/environment-scene-setup.js";
 import { SCRPGTwistSheet } from "./module/sheets/SCRPGTwistSheet.js";
 import { registerTwistLogs } from "./module/twist-logs.js";
 import { SCRPGPlanningSheet } from "./module/sheets/SCRPGEncounterSheets.js";
@@ -106,6 +107,7 @@ function registerSystemSettings() {
 Hooks.once("init", function () {
     registerTokenArtEditor();
     registerTwistLogs();
+    registerEnvironmentSceneSetup();
     console.log("SCRPG | Initialising SCRPG");
 
     CONFIG.SCRPG = SCRPG;
