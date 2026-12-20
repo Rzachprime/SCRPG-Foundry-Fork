@@ -28,7 +28,7 @@ test("renderActorSheet opens both tabs, logs dropped and manually created Actors
     const hooks={};window.Hooks={on:(name,fn)=>{hooks[name]=fn}};
     const source={uuid:'Actor.existing',documentName:'Actor',type:'twist',name:'Bridge collapse',system:{category:'environment',severity:'major',description:'<strong>Original</strong><img onerror=alert(1)>',effect:'Hinder'},testUserPermission:()=>true};
     window.fromUuid=async uuid=>uuid===source.uuid?source:null;
-    window.game={user:{isGM:true}};
+    window.game={user:{isGM:true},users:[{isGM:true},{isGM:false}]};
     window.ui={notifications:{warn:e=>{window.error=String(e)}}};
     const updates=[],created=[];
     let count=0;
@@ -37,7 +37,7 @@ test("renderActorSheet opens both tabs, logs dropped and manually created Actors
     const flush=()=>new Promise(resolve=>setTimeout(resolve,10));
     const invoke=(sheet,form)=>hooks.renderActorSheet(sheet,[form]);
     const formFor=type=>{const form=document.createElement('form');form.className='scrpg-plan-sheet scrpg-'+type+'-plan';form.innerHTML='<header>Heading</header><section class=tracker>Existing overview</section>';document.body.append(form);return form;};
-    function context(type,allowed=true){const sheet={isEditable:allowed,actor:{type,isOwner:allowed,system:{twistLog:[]},update:async data=>{updates.push(data);sheet.actor.system.twistLog=data['system.twistLog'];}}};return sheet;}
+    function context(type,allowed=true){const sheet={isEditable:allowed,actor:{type,isOwner:allowed,testUserPermission:()=>false,system:{twistLog:[]},update:async data=>{updates.push(data);sheet.actor.system.twistLog=data['system.twistLog'];}}};return sheet;}
     try {
         registerTwistLogs();
         const sheet=context('scene'), form=formFor('scene');invoke(sheet,form);invoke(sheet,form);
@@ -54,6 +54,19 @@ test("renderActorSheet opens both tabs, logs dropped and manually created Actors
         const adventure=context('adventure',false), a=formFor('adventure');invoke(adventure,a);assert(a.querySelectorAll('[role=tab]')[1].textContent==='Current Events','adventure label');
         const readonly=a.querySelector('[data-twist-log-drop]');readonly.dispatchEvent(new Event('drop',{bubbles:true,cancelable:true}));await flush();
         assert(!readonly.querySelector('button')&&updates.length===3,'non-owner log changed');
+        const challenge=context('challenge'), c=formFor('challenge');
+        c.insertAdjacentHTML('beforeend','<div data-scrpg-twist-log></div>');invoke(challenge,c);
+        const linked=c.querySelector('[data-scrpg-twist-log] [data-twist-log-drop]');
+        assert(linked?.textContent.includes('Linked Twists')&&!c.querySelector('[role=tab]'),'challenge marker or label failed');
+        linked.dispatchEvent(new Event('drop',{bubbles:true,cancelable:true}));await flush();
+        linked.dispatchEvent(new Event('drop',{bubbles:true,cancelable:true}));await flush();
+        assert(challenge.actor.system.twistLog.length===1&&updates.length===4,'challenge duplicate handling failed');
+        const shared=context('scene'), sharedForm=formFor('scene');shared.actor.testUserPermission=user=>!user.isGM;invoke(shared,sharedForm);
+        const sharedLog=sharedForm.querySelector('[data-twist-log-drop]');
+        sharedLog.dispatchEvent(new Event('drop',{bubbles:true,cancelable:true}));await flush();
+        assert(sharedLog.textContent.includes('read-only')&&!sharedLog.querySelector('button')&&updates.length===4,'shared log write not blocked');
+        window.game.user.isGM=false;const playerForm=formFor('scene');invoke(context('scene'),playerForm);
+        assert(!playerForm.querySelector('[data-twist-log-drop]'),'player received GM log');
         marker.textContent='TEST_OK';
     }catch(e){marker.textContent='FAIL '+e.message;}`;
     const server=createServer((req,res)=>{

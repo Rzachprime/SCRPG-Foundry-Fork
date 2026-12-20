@@ -2,7 +2,7 @@
 export const TWIST_CATEGORIES = ["environment", "scene", "challenge", "story"];
 export const TWIST_SEVERITIES = ["minor", "major"];
 export const TWIST_LOG_LIMIT = 100;
-const SUPPORTED = new Set(["scene", "adventure"]);
+const SUPPORTED = new Set(["scene", "adventure", "challenge"]);
 const selected = new WeakMap();
 const busy = new WeakSet();
 const clean = (value, max) => String(value ?? "").trim().slice(0, max);
@@ -25,7 +25,9 @@ export function removeTwist(rows, id) {
     return next.length === rows.length ? null : next;
 }
 
-const editable = sheet => sheet.isEditable && sheet.actor.isOwner;
+const privateWorldActor = actor => !actor.pack && typeof actor.testUserPermission === "function" &&
+    !Array.from(game.users ?? []).some(user => !user.isGM && actor.testUserPermission(user,"LIMITED"));
+const editable = sheet => game.user.isGM && sheet.isEditable && sheet.actor.isOwner && privateWorldActor(sheet.actor);
 const actorClass = () => foundry.documents.Actor.implementation;
 const canCreate = () => game.user.isGM && actorClass().canUserCreate(game.user);
 const warn = error => ui.notifications.warn(error?.message ?? error);
@@ -43,7 +45,9 @@ async function editLog(sheet, change) {
 }
 
 function append(actor, source) {
-    const next = appendTwist(current(actor), twistSnapshot(source, id()));
+    const rows = current(actor);
+    if (actor.type === "challenge" && source.uuid && rows.some(row=>row.uuid === source.uuid)) throw Error("This Twist is already linked.");
+    const next = appendTwist(rows, twistSnapshot(source, id()));
     if (!next) throw Error("This Twist could not be logged. Check its type and the log limit.");
     return next;
 }
@@ -56,7 +60,7 @@ async function addManual(sheet) {
             window:{title:"Log a new Twist"},
             content:`<p>This creates a reusable Twist in the Actors directory and adds a snapshot here.</p>
                 <label>Name <input type="text" name="name" maxlength="180" required /></label>
-                <label>Category <select name="category"><option value="environment">Environment</option><option value="scene" ${actor.type === "scene" ? "selected" : ""}>Scene</option><option value="challenge">Challenge</option><option value="story" ${actor.type === "adventure" ? "selected" : ""}>Story</option></select></label>
+                <label>Category <select name="category"><option value="environment">Environment</option><option value="scene" ${actor.type === "scene" ? "selected" : ""}>Scene</option><option value="challenge" ${actor.type === "challenge" ? "selected" : ""}>Challenge</option><option value="story" ${actor.type === "adventure" ? "selected" : ""}>Story</option></select></label>
                 <label>Severity <select name="severity"><option value="minor">Minor</option><option value="major">Major</option></select></label>
                 <label>Description <textarea name="description" maxlength="6000" rows="3"></textarea></label>
                 <label>Effect <textarea name="effect" maxlength="6000" rows="3"></textarea></label>`,
@@ -91,41 +95,47 @@ function renderText(value) {
 
 export function bindTwistLog(sheet, html) {
     const actor = sheet.actor;
-    if (!actor || !SUPPORTED.has(actor.type)) return;
+    if (!game.user.isGM || !actor || !SUPPORTED.has(actor.type)) return;
     const root = html?.[0] ?? html;
-    const form = root?.matches?.(".scrpg-scene-plan,.scrpg-adventure-plan") ? root : root?.querySelector?.(".scrpg-scene-plan,.scrpg-adventure-plan");
-    if (!form || form.querySelector("[data-scrpg-twist-tabs]")) return;
-    const title = actor.type === "scene" ? "Twists That Have Occurred" : "Current Events";
+    const challenge = actor.type === "challenge";
+    const selector = challenge ? "[data-scrpg-twist-log]" : ".scrpg-scene-plan,.scrpg-adventure-plan";
+    const form = root?.matches?.(selector) ? root : root?.querySelector?.(selector);
+    if (!form || form.querySelector("[data-twist-log-drop]")) return;
+    const title = challenge ? "Linked Twists" : actor.type === "scene" ? "Twists That Have Occurred" : "Current Events";
     const prefix = `scrpg-twist-${id()}`;
     const tabBar = element("nav", "", {"data-scrpg-twist-tabs":"",role:"tablist","aria-label":`${actor.type} sections`,class:"scrpg-plan-buttons"});
     const content = element("div","",{id:`${prefix}-main`,role:"tabpanel",class:"scrpg-twist-overview","aria-labelledby":`${prefix}-main-tab`});
-    const panel = element("section","",{id:`${prefix}-log`,role:"tabpanel","aria-labelledby":`${prefix}-log-tab`,class:"scrpg-plan-panel","data-twist-log-drop":""});
-    const body = Array.from(form.children).filter(child => child.tagName !== "HEADER");
-    for (const child of body) content.append(child);
-    form.append(tabBar,content,panel);
-    const buttons = [element("button","Overview",{id:`${prefix}-main-tab`,role:"tab",type:"button","aria-controls":content.id}),
-        element("button",title,{id:`${prefix}-log-tab`,role:"tab",type:"button","aria-controls":panel.id})];
-    tabBar.append(...buttons);
-    const select = (index, focus = false) => {
-        selected.set(sheet,index);
-        [content,panel].forEach((target,i) => { target.hidden = index !== i; });
-        buttons.forEach((button,i) => {
-            button.setAttribute("aria-selected",String(index === i));
-            button.tabIndex = index === i ? 0 : -1;
+    const panel = element("section","",{id:`${prefix}-log`,role:challenge ? "region" : "tabpanel",...(challenge ? {"aria-label":title} : {"aria-labelledby":`${prefix}-log-tab`}),class:"scrpg-plan-panel","data-twist-log-drop":""});
+    if (challenge) form.append(panel);
+    else {
+        const body = Array.from(form.children).filter(child => child.tagName !== "HEADER");
+        for (const child of body) content.append(child);
+        form.append(tabBar,content,panel);
+        const buttons = [element("button","Overview",{id:`${prefix}-main-tab`,role:"tab",type:"button","aria-controls":content.id}),
+            element("button",title,{id:`${prefix}-log-tab`,role:"tab",type:"button","aria-controls":panel.id})];
+        tabBar.append(...buttons);
+        const select = (index, focus = false) => {
+            selected.set(sheet,index);
+            [content,panel].forEach((target,i) => { target.hidden = index !== i; });
+            buttons.forEach((button,i) => {
+                button.setAttribute("aria-selected",String(index === i));
+                button.tabIndex = index === i ? 0 : -1;
+            });
+            if (focus) buttons[index].focus();
+        };
+        buttons.forEach((button,i) => button.addEventListener("click",()=>select(i)));
+        tabBar.addEventListener("keydown",event=>{
+            const i=buttons.indexOf(event.target);
+            if (i<0 || !["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+            event.preventDefault(); select(event.key==="Home" ? 0 : event.key==="End" ? 1 : 1-i,true);
         });
-        if (focus) buttons[index].focus();
-    };
-    buttons.forEach((button,i) => button.addEventListener("click",()=>select(i)));
-    tabBar.addEventListener("keydown",event=>{
-        const i=buttons.indexOf(event.target);
-        if (i<0 || !["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
-        event.preventDefault(); select(event.key==="Home" ? 0 : event.key==="End" ? 1 : 1-i,true);
-    });
-    select(selected.get(sheet) ?? 0);
+        select(selected.get(sheet) ?? 0);
+    }
     panel.append(element("h2",title));
     const allowed = editable(sheet);
+    panel.append(element("p",privateWorldActor(actor) ? "Keep this planning Actor private. Its log is part of the Actor data." : "This log is read-only until the Actor is in the world and private to GMs."));
     if (allowed) {
-        panel.append(element("p","Drop a Twist Actor here to record what happened. Repeated occurrences can each have an entry."));
+        panel.append(element("p",challenge ? "Drop a Twist Actor to add it as a challenge option." : "Drop a Twist Actor here to record what happened. Repeated occurrences can each have an entry."));
         if (canCreate()) {
             const add = element("button","Add Twist…",{type:"button"});
             add.addEventListener("click",()=>void addManual(sheet).catch(warn));
