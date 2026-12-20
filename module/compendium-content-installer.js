@@ -30,7 +30,7 @@ export function registerCompendiumContentInstaller() {
         };
 
         static PARTS = {
-            preview: {template: "systems/scrpg/templates/apps/compendium-content-installer.hbs", scrollable: [""]}
+            preview: {template: "systems/scrpg/templates/apps/compendium-content-installer.hbs", scrollable: ["", ".scrpg-installer-update-scroll"]}
         };
 
         selected = new Set(CONTENT_CATEGORIES.map(({id}) => id));

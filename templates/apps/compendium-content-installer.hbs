@@ -1,24 +1,39 @@
-<section class="scrpg-installer">
+<section class="scrpg-installer{{#if updateMode}} scrpg-installer-update-mode{{/if}}">
     {{#if gm}}
     {{#if updateMode}}
     <header class="scrpg-installer-heading"><h2>Update Imported Items</h2>
-        <p>Review Game Text corrections for Abilities linked to their original library entry.</p>
-    </header>
+   </header>
+    <div class="scrpg-installer-update-toolbar" role="group" aria-label="Library update controls">
+        <div class="scrpg-installer-update-primary">
+            {{#if enabled}}
+            <span role="status"><strong data-update-count>{{chosenUpdates}}</strong> selected to update</span>
+            <button type="button" data-action="applyUpdates" {{#unless chosenUpdates}}disabled{{/unless}} {{#if updating}}disabled{{/if}}>
+                {{#if updating}}Updating.{{else}}Update Selected Game Text{{/if}}
+            </button>
+            {{/if}}
+        </div>
+        <div class="scrpg-installer-update-secondary">
+            <button type="button" data-action="showInstall" {{#if updating}}disabled{{/if}}>Back to Installer</button>
+            <button type="button" data-action="refresh" {{#if updating}}disabled{{/if}}>Refresh Preview</button>
+            {{#if rows.length}}
+                <button type="button" data-action="selectVerified" {{#unless verifiedCount}}disabled{{/unless}} {{#if updating}}disabled{{/if}}>Select Verified ({{verifiedCount}})</button>
+                <button type="button" data-action="clearUpdates" {{#if updating}}disabled{{/if}}>Clear Selection</button>
+            {{/if}}
+        </div>
+    </div>
+    <div class="scrpg-installer-update-scroll" role="region" aria-label="Game Text update preview" tabindex="0">
+    <p>Review Game Text corrections for Abilities linked to their original library entry.</p>
     {{#if enabled}}
     <p>Nothing is selected by default. If your text differs from a known earlier version, the assistant saves an independent copy in the GM-only <strong>SCRPG Private Library - Saved Edits</strong> folder before updating the original.</p>
     <p>Names, IDs, bindings, and other fields stay unchanged. On an insecure HTTP connection, earlier text may be unverifiable; those updates require a saved copy.</p>
     {{#if unavailable}}<p>{{unavailable}} linked Item(s) could not be matched to their current source and won't be changed.</p>{{/if}}
     {{#if rows.length}}
-    <div class="scrpg-installer-footer">
-        <button type="button" data-action="selectVerified" {{#unless verifiedCount}}disabled{{/unless}} {{#if updating}}disabled{{/if}}>Select Verified ({{verifiedCount}})</button>
-        <button type="button" data-action="clearUpdates" {{#if updating}}disabled{{/if}}>Clear Selection</button>
-    </div>
     <ul class="scrpg-installer-categories">
         {{#each rows}}
         <li>
             <label><input type="checkbox" data-update-id value="{{id}}" {{#if selected}}checked{{/if}} {{#if @root.updating}}disabled{{/if}}>
-                <span><strong>{{name}}</strong> � {{#if actor}}{{actor}}{{else}}World Item{{/if}}
-                <small>{{#if needsCopy}}Edited or not verifiable � save a copy first{{else}}Known previous library text{{/if}}</small></span>
+                <span><strong>{{name}}</strong> ? {{#if actor}}{{actor}}{{else}}World Item{{/if}}
+                <small>{{#if needsCopy}}Edited or not verifiable ? save a copy first{{else}}Known previous library text{{/if}}</small></span>
             </label>
             <details class="scrpg-update-comparison">
                 <summary>Compare Game Text</summary>
@@ -43,14 +58,7 @@
     <details class="scrpg-installer-errors" open><summary>Update issues</summary><ul>{{#each updateOutcome.errors}}<li>{{this}}</li>{{/each}}</ul></details>
     {{/if}}
     {{/if}}
-    <footer class="scrpg-installer-footer">
-        <span role="status"><strong data-update-count>{{chosenUpdates}}</strong> selected to update</span>
-        <button type="button" data-action="showInstall" {{#if updating}}disabled{{/if}}>Back to Installer</button>
-        <button type="button" data-action="refresh" {{#if updating}}disabled{{/if}}>Refresh Preview</button>
-        {{#if enabled}}<button type="button" data-action="applyUpdates" {{#unless chosenUpdates}}disabled{{/unless}} {{#if updating}}disabled{{/if}}>
-            {{#if updating}}Updating.{{else}}Update Selected Game Text{{/if}}
-        </button>{{/if}}
-    </footer>
+    </div>
     {{else}}
     <header class="scrpg-installer-heading">
         <h2>SCRPG Private Library</h2>

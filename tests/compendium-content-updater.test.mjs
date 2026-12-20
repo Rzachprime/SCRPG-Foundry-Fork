@@ -138,6 +138,8 @@ test("the actual installer action opens an inert unselected update review and th
         const html = render(await app.constructor.DEFAULT_OPTIONS.actions.showUpdates.call(app));
         assert.match(html,/Update Imported Items/);
         assert.match(html,/data-action="applyUpdates" disabled/);
+        assert.match(html,/data-action="applyUpdates"[\s\S]*?scrpg-installer-update-scroll[^>]*tabindex="0"[\s\S]*?data-update-id/);
+        assert.ok(app.constructor.PARTS.preview.scrollable.includes(".scrpg-installer-update-scroll"));
         assert.match(html,/&lt;p&gt;New&lt;\/p&gt;/);
         assert.doesNotMatch(html,/data-update-id[^>]*checked/);
         assert.match(html,/Edited or not verifiable/);

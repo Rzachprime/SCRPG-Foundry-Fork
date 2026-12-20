@@ -63,3 +63,61 @@
     padding: .35rem .5rem;
     border-inline-start: 2px solid currentColor;
 }
+
+#scrpg-private-content-installer:has(.scrpg-installer-update-mode) {
+    max-height: calc(100dvh - 1.5rem);
+}
+
+#scrpg-private-content-installer:has(.scrpg-installer-update-mode) .window-content {
+    min-height: 0;
+}
+
+#scrpg-private-content-installer .scrpg-installer-update-mode {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    max-height: calc(100dvh - 4rem);
+    box-sizing: border-box;
+}
+
+#scrpg-private-content-installer .scrpg-installer-update-mode > :not(.scrpg-installer-update-scroll) {
+    flex: none;
+}
+
+#scrpg-private-content-installer .scrpg-installer-update-primary,
+#scrpg-private-content-installer .scrpg-installer-update-secondary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .35rem .5rem;
+}
+
+#scrpg-private-content-installer .scrpg-installer-update-primary {
+    justify-content: space-between;
+}
+
+#scrpg-private-content-installer .scrpg-installer-update-primary:empty {
+    display: none;
+}
+
+#scrpg-private-content-installer .scrpg-installer-update-toolbar button {
+    width: auto;
+}
+
+#scrpg-private-content-installer .scrpg-installer-update-secondary {
+    margin-top: .35rem;
+}
+
+#scrpg-private-content-installer .scrpg-installer-update-scroll {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding: 2px .35rem 2px 2px;
+}
+
+#scrpg-private-content-installer .scrpg-installer-update-scroll:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
