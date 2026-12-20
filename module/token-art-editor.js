@@ -21,7 +21,7 @@ export function drawToken(canvas, art, ring, options) {
         const lc=layer.getContext('2d'); lc.drawImage(ring,0,0,n,n);
         if (options.clearWhite) {
             const pixels=lc.getImageData(0,0,n,n);
-            for(let i=0;i<pixels.data.length;i+=4) if(Math.min(...pixels.data.slice(i,i+3))>=245) pixels.data[i+3]=0;
+            for(let i=0;i<pixels.data.length;i+=4) if(pixels.data[i]>=245 && pixels.data[i+1]>=245 && pixels.data[i+2]>=245) pixels.data[i+3]=0;
             lc.putImageData(pixels,0,0);
         }
         ctx.drawImage(layer,0,0);
@@ -32,13 +32,15 @@ function loadImage(src) {
 }
 export async function openTokenArtEditor(actor) {
     if (!actor.isOwner || actor.isToken) return;
-    const picker=foundry.applications.apps.FilePicker;
+    const FilePicker=foundry.applications.apps.FilePicker;
+    const picker=FilePicker.implementation ?? FilePicker;
     const dialog=document.createElement('dialog');
     dialog.setAttribute('aria-label','Token Art editor');
     dialog.style.cssText='width:440px;max-width:95vw;padding:16px;z-index:10000;max-height:95vh;overflow:auto;background:#222;color:#fff';
     dialog.innerHTML=`<h2>Token Art</h2><p>Only future tokens change on Save. Portrait and placed tokens stay unchanged.</p>
     <canvas width="512" height="512" aria-label="Token preview" style="display:block;width:300px;height:300px;margin:auto;background:repeating-conic-gradient(#777 0% 25%,#999 0% 50%) 0/24px 24px"></canvas>
     <button type="button" data-art>Choose artwork</button>
+    <label>Or use local artwork <input data-local-art type="file" accept="image/*"></label>
     <label>Shape <select name="shape"><option value="square">Square</option><option value="circle">Circle</option><option value="hex">Hex</option></select></label>
     <label>Zoom <input name="zoom" type="range" min="1" max="4" step="0.01" value="1"></label>
     <label>Horizontal crop <input name="x" type="range" min="-1" max="1" step="0.01" value="0"></label>
@@ -50,23 +52,68 @@ export async function openTokenArtEditor(actor) {
     <p role="status" aria-live="polite"></p><button type="button" data-save>Save token PNG</button><button type="button" data-cancel>Cancel</button>`;
     document.body.append(dialog); dialog.showModal();
     const canvas=dialog.querySelector('canvas'), status=dialog.querySelector('[role=status]'), save=dialog.querySelector('[data-save]');
-    let art=null,ring=null,busy=false,ready=false,loadSequence=0;
+    let art=null,ring=null,busy=false,ready=false,loadSequence=0,loading=false;
     const options=()=>Object.fromEntries(['shape','zoom','x','y','clearWhite'].map(key=>{const el=dialog.querySelector(`[name=${key}]`);return [key,key==='shape'?el.value:key==='clearWhite'?el.checked:Number(el.value)];}));
-    const paint=()=>{try {drawToken(canvas,art,ring,options());canvas.getContext('2d').getImageData(0,0,1,1); ready=!!art;status.textContent='';}catch {ready=false;status.textContent='Image export is blocked. Choose local or same-origin artwork.';}save.disabled=busy||!ready||!game.user.can('FILES_UPLOAD');};
-    const setArt=async src=>{const seq=++loadSequence;ready=false;save.disabled=true;try {const next=await loadImage(src);if(seq!==loadSequence||!dialog.isConnected)return;art=next;canvas.width=512;paint();}catch(e){if(seq===loadSequence)status.textContent=e.message;}};
-    dialog.querySelector('[data-art]').onclick=()=>new picker({type:'image',current:actor.img,allowUpload:false,callback:src=>setArt(src)}).render(true);
-    dialog.querySelector('[data-ring]').onchange=async event=>{const file=event.target.files[0];if(!file)return;const url=URL.createObjectURL(file);try{ring=await loadImage(url);paint();}catch(e){status.textContent=e.message;}finally{URL.revokeObjectURL(url);}};
-    dialog.querySelector('[data-remove]').onclick=()=>{ring=null;dialog.querySelector('[data-ring]').value='';paint();};
+    const paint=()=>{try {drawToken(canvas,art,ring,options());canvas.getContext('2d').getImageData(0,0,1,1); ready=!!art;status.textContent='';}catch {ready=false;status.textContent='Image export is blocked. Choose local or same-origin artwork.';}save.disabled=busy||loading||!ready||!game.user.can('FILES_UPLOAD');};
+    const setArt=async src=>{
+        const seq=++loadSequence; loading=true;
+        save.disabled=true;
+        try {
+            const next=await loadImage(src);
+            if(seq!==loadSequence||!dialog.isConnected)return;
+            loading=false;art=next;canvas.width=512;paint();
+        } catch(e) {
+            if(seq!==loadSequence||!dialog.isConnected)return;
+            loading=false;paint();status.textContent=e.message;
+        }
+    };
+    dialog.querySelector('[data-art]').onclick=async()=>{
+        const restore=()=>{if(dialog.isConnected&&!dialog.open)dialog.showModal();};
+        // A modal makes outside windows inert. Suspend it until the Foundry picker closes.
+        class TokenArtPicker extends picker {
+            async close(...args) {
+                try { return await super.close(...args); } finally { restore(); }
+            }
+        }
+        dialog.close();
+        try {
+            await new TokenArtPicker({type:'image',current:actor.img,allowUpload:false,callback:src=>setArt(src)}).render(true);
+        } catch {
+            restore();status.textContent='The artwork picker could not open. Use local artwork instead.';
+        }
+    };
+    dialog.querySelector('[data-local-art]').onchange=async event=>{
+        const file=event.target.files[0];if(!file)return;
+        const url=URL.createObjectURL(file);
+        try { await setArt(url); } finally { URL.revokeObjectURL(url); }
+    };
+    let ringSequence=0;
+    dialog.querySelector('[data-ring]').onchange=async event=>{
+        const file=event.target.files[0];if(!file)return;
+        const seq=++ringSequence;
+        let url;
+        try {
+            const signature=new Uint8Array(await file.slice(0,8).arrayBuffer());
+            if(signature.length!==8 || ![137,80,78,71,13,10,26,10].every((byte,index)=>signature[index]===byte))throw new Error('Choose a valid PNG ring.');
+            url=URL.createObjectURL(file);
+            const next=await loadImage(url);
+            if(seq===ringSequence&&dialog.isConnected&&!busy){ring=next;paint();}
+        } catch(e) {
+            if(seq===ringSequence)status.textContent=e.message;
+        } finally { if(url)URL.revokeObjectURL(url); }
+    };
+    dialog.querySelector('[data-remove]').onclick=()=>{ringSequence++;ring=null;dialog.querySelector('[data-ring]').value='';paint();};
     dialog.querySelectorAll('[name]').forEach(el=>el.addEventListener('input',paint));
     const close=()=>{if(!busy){dialog.close();dialog.remove();}};
     dialog.querySelector('[data-cancel]').onclick=close;
     dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
     save.onclick=async()=>{
-        if(busy||!ready||!actor.isOwner||!game.user.can('FILES_UPLOAD'))return;
+        if(busy||loading||!ready||!actor.isOwner||!game.user.can('FILES_UPLOAD'))return;
         busy=true;save.disabled=true;dialog.querySelectorAll('input,select,button').forEach(el=>el.disabled=true);
         try {
             const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG export failed.')),'image/png'));
-            const file=new File([blob],`token-${actor.id}-${Date.now()}.png`,{type:'image/png'});
+            const nonce=Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
+            const file=new File([blob],`token-${actor.id}-${nonce}.png`,{type:'image/png'});
             try { await picker.browse('data','scrpg-token-art'); } catch { await picker.createDirectory('data','scrpg-token-art'); }
             const result=await picker.upload('data','scrpg-token-art',file,{}, {notify:false});
             if(!result?.path)throw new Error('Upload failed. Prototype token unchanged.');
@@ -82,10 +129,12 @@ export function registerTokenArtEditor() {
     Hooks.on('renderActorSheet',(sheet,html)=>{
         const actor=sheet.actor,root=html?.[0]??html;
         if(!actor?.isOwner||actor.isToken||!root?.querySelector||root.querySelector('[data-token-art-editor]'))return;
-        const portrait=root.querySelector('img[data-edit="img"], .npc-portrait img, img.npc-portrait');
+        const portrait=root.querySelector('button.npc-product-art-preview') ?? root.querySelector('img[data-edit="img"], .npc-portrait img, img.npc-portrait');
         if(!portrait)return;
         const button=document.createElement('button');button.type='button';button.dataset.tokenArtEditor='';button.textContent='Token Art';button.setAttribute('aria-label','Edit prototype token artwork');
         button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openTokenArtEditor(actor);});portrait.insertAdjacentElement('afterend',button);
     });
 }
+
+
 
