@@ -128,21 +128,24 @@
 }
 
 .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-status-panel {
-    /* The status box wraps its three dice, not the unrelated health footer. */
-    align-self: start;
-}
-
-.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities :is(.scrpg-book-status-panel .status-dice, .scrpg-book-health-ranges) {
-    row-gap: .48rem;
-    padding-block: .48rem;
+    display: flex;
+    flex-direction: column;
 }
 
 .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-status-panel .status-dice {
+    flex: 1;
     grid-template-columns: .9rem var(--scrpg-book-status-square) .9rem;
     justify-content: center;
+    align-content: center;
     justify-items: center;
     align-items: center;
-    column-gap: .22rem;
+    gap: .48rem .22rem;
+    padding-block: .62rem;
+}
+
+/* The health bursts use their own compact rhythm, like the printed sheet. */
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-roll-grid .scrpg-book-health-ranges {
+    grid-auto-rows: minmax(var(--scrpg-book-health-row, 2.85rem), auto);
 }
 
 .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-status-panel .status-dice > .scrpg-dice-zone {
@@ -205,6 +208,7 @@
 @container scrpg-hero (max-width: 550px) {
     .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-roll-grid {
         --scrpg-book-status-row: 3.55rem;
+        --scrpg-book-health-row: 2.35rem;
         --scrpg-book-status-square: 3.55rem;
         --scrpg-book-burst-unit: 2.25rem;
     }
