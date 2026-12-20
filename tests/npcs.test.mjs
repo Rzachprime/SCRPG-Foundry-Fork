@@ -43,6 +43,8 @@ function installNPCSheetFixture() {
     globalThis.foundry = {
         appv1: { sheets: { ActorSheet: class {
             get isEditable() { return this.actor.isOwner && !this.actor.readOnly; }
+            async getData() { return {}; }
+            activateListeners() {}
             async _onDropItemCreate(list) { return this.actor.createEmbeddedDocuments("Item", list); }
         } } },
         utils: { deepClone: structuredClone }
@@ -156,6 +158,30 @@ test("minions, lieutenants and groups copy Power/Ability drops and create either
     assert.equal(await summon._onDropItemCreate(power), false);
 });
 
+test("villain page controls remember the last page without changing the Actor", async () => {
+    installNPCSheetFixture();
+    globalThis.foundry.applications = { ux: { TextEditor: { implementation: { enrichHTML: async text => text } } } };
+    const { SCRPGVillainSheet } = await import("../module/sheets/SCRPGNPCSheets.js");
+    const sheet = new SCRPGVillainSheet();
+    const actor = { uuid: "Actor.villain-test", type: "villain", isOwner: true, items: [],
+        system: { wounds: {value: 20, max: 50} }, update: () => assert.fail("Page changes don't write to the Actor") };
+    sheet.actor = actor;
+    let pageClick, rerenders = 0;
+    sheet.render = () => rerenders++;
+    const html = {find(selector) {
+        return Object.assign([], {on(event, cb) { if (selector === "[data-npc-page]" && event === "click") pageClick = cb; }});
+    }};
+    assert.equal((await sheet.getData()).villainPage, "front");
+    sheet.activateListeners(html);
+    for (const page of ["back","setup","front"]) {
+        pageClick({currentTarget: {dataset: {npcPage: page}, closest: () => null}});
+        const reopened = new SCRPGVillainSheet();
+        reopened.actor = actor;
+        assert.equal((await reopened.getData()).villainPage, page);
+    }
+    assert.equal(rerenders, 3);
+});
+
 const root = process.env.FOUNDRY_APP_ROOT;
 
 test("both NPC templates compile and render with installed Handlebars", { skip: !root }, async () => {
@@ -175,7 +201,9 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300"><rect width="240" height="300" fill="#ebceab"/><circle cx="123" cy="100" r="78" fill="#b54f58"/><path fill="#402337" d="M13 300v-51l52-53 22-4-15-83 23-52 35-10 38 38-1 47-18 62 34 8 45 53 12 45z"/><path fill="#7e526c" d="M72 109l23-52 35-10 38 38-25 5-19 33-29 4z"/><path fill="#f5cf7c" d="m92 111 20 3-12 8zm41 4 24-16-5 18z"/><path fill="#842e48" d="m88 181 35 30 32-27 22 20-54 56-55-55z"/></svg>');
     const villainData = {
         npcName: "The Glass Regent", editable: true, actor: { img: portrait }, prototypeImage: portrait,
-        hpZone: "Yellow", healthCalculation: 50,
+        hpZone: "Yellow", healthCalculation: 50, villainPage: "front",
+        villainLedgerBlanks: { power: Array(4).fill(true), quality: Array(5).fill(true), villainStatus: Array(5).fill(true) },
+        villainAbilityBlanks: Array(3).fill(true),
         system: { alias: "Morgan Vale", approach: "Overlord", archetype: "Inventor", statusBasis: "Working mirror constructs",
             wounds: { value: 20, max: 50 }, villainBuild: { approachHealth: 20, archetypeHealth: 10, heroCount: 4, upgradeHealth: 0 },
             notes: "The Regent retreats if the last active mirror is removed." },
@@ -184,32 +212,50 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
         statuses: [{ id: "mirrors", name: "Two mirrors active", dieType: "d8", selected: true }],
         manualDice: [{ value: "d8", label: "d8", selected: true }],
         mods: [{ id: "barrier", name: "Reflective Barrier", value: 2 }],
-        standardAbilities: [{ id: "two", name: "Shatter the Floor", kind: "A", enrichedEffect: "<p>Test.</p><p>The Regent sends a wave of glass across the floor.</p>" },
+        standardAbilities: [{ id: "two", name: "Shatter the Floor", kind: "A", actions: [{key:"attack",label:"Attack"}], enrichedEffect: "<p>Test.</p><p>The Regent sends a wave of glass across the floor.</p>" },
             {id: "watch", name: "A Thousand Reflections", kind: "I", enrichedEffect: "<p>Keep this ability in view while mirror constructs are active.</p>"}],
-        upgrades: [{ id: "repair", name: "Mirror Renewal", kind: "A", enrichedEffect: "<p>Rebuild a shattered mirror.</p>" }],
-        masteries: [{ id: "throne", name: "Hall of Mirrors", kind: "R", enrichedEffect: "<p>Reveal another reflection.</p>" }]
+        upgrades: [{ id: "repair", name: "Mirror Renewal", kind: "A", group: "Upgrade", enrichedEffect: "<p>Rebuild a shattered mirror.</p>" }],
+        masteries: [{ id: "throne", name: "Hall of Mirrors", kind: "R", group: "Mastery", enrichedEffect: "<p>Reveal another reflection.</p>" }]
     };
     const villain = renderVillain(villainData);
-    assert.match(villain, /<option value="one" selected>Flight/);
-    assert.match(villain, /name="system\.wounds\.value"/);
-    assert.match(villain, /data-band="Yellow"/);
-    assert.match(villain, /data-npc-action="pool"[\s\S]*data-npc-action="ability-pool"[\s\S]*Health calculator/);
-    assert.equal([...villain.matchAll(/data-npc-action="ability-pool"/g)].length, 2);
-    assert.match(villain, /<p>Test\.<\/p>/);
+    const combat = renderVillain({...villainData, villainPage:"back"});
+    const setup = renderVillain({...villainData, villainPage:"setup"});
+    assert.match(villain, /data-npc-page="front" aria-pressed="true"/);
+    assert.match(combat, /data-npc-page="back" aria-pressed="true"/);
+    assert.match(setup, /data-npc-page="setup" aria-pressed="true"/);
+    for (const page of [villain, combat]) {
+        assert.equal([...page.matchAll(/name="system\.wounds\.value"/g)].length, 1);
+        assert.equal([...page.matchAll(/name="system\.wounds\.max"/g)].length, 1);
+    }
+    assert.match(villain, /Powers[\s\S]*Qualities[\s\S]*Status[\s\S]*Game Text/);
+    assert.equal([...villain.matchAll(/class="villain-empty-row"/g)].length, 17);
     assert.match(villain, /data-die="d10"/);
-    assert.match(villain, /Reflective Barrier[\s\S]*villain-rating">2/);
-    assert.deepEqual([...villain.matchAll(/data-npc-action="create" data-item-type="([^"]+)"/g)].map(m=>m[1]).sort(),
-        ["ability", "mod", "power", "quality", "villainStatus"]);
-    assert.doesNotMatch(renderVillain({...villainData, editable: false}), /data-npc-action=/);
+    assert.match(villain, /actions\/attack\.svg/);
+    assert.match(villain, /title="Upgrade" class="villain-ability-mark">U/);
+    assert.match(villain, /title="Mastery" class="villain-ability-mark">M/);
+    assert.match(combat, /<option value="one" selected>Flight/);
+    assert.match(combat, /data-band="Yellow"/);
+    assert.equal([...combat.matchAll(/data-npc-action="ability-pool"/g)].length, 2);
+    assert.doesNotMatch(villain, /data-npc-action="(?:pool|ability-pool)"/);
+    assert.doesNotMatch(combat, /Health calculator|name="system\.notes"/);
+    assert.doesNotMatch(setup, /data-npc-action="(?:pool|ability-pool)"/);
+    assert.match(setup, /Health calculator/);
+    assert.match(setup, /Reflective Barrier[\s\S]*villain-rating">2/);
+    assert.match(setup, /name="system\.notes"/);
+    for (const villainPage of ["front","back","setup"]) {
+        assert.doesNotMatch(renderVillain({...villainData, villainPage, editable: false}), /data-npc-action=/);
+    }
     if (process.env.SCRPG_VILLAIN_PREVIEW_HTML) {
         const css = await Promise.all(["hero-book-lettering.css","fonts/polymath/polymath.css","npc.css","villain-book.css"].map(path =>
             '<link rel="stylesheet" href="' + new URL("../dist/" + path, import.meta.url).href + '">'));
-        await writeFile(process.env.SCRPG_VILLAIN_PREVIEW_HTML, `<!doctype html><meta charset="utf-8">
+        for (const [page, markup] of Object.entries({front:villain, combat, setup})) {
+          await writeFile(process.env.SCRPG_VILLAIN_PREVIEW_HTML.replace(".html", "-" + page + ".html"), `<!doctype html><meta charset="utf-8">
             <meta name="viewport" content="width=device-width,initial-scale=1"><title>SCRPG Villain sheet preview</title>
             ${css.join("")}<style>*{box-sizing:border-box}body{margin:0;font:14px system-ui;background:#33313c}
             main{width:min(95%,780px);margin:18px auto}input,select,textarea,label{font:inherit}input,textarea,select{width:100%;padding:.25rem .35rem}
-            p{margin:.35rem 0}button{padding:.25rem .4rem}</style><main class="scrpg-npc">${villain}</main>
-            <script>addEventListener("load",async()=>{await document.fonts.ready;const form=document.querySelector("form");const ledgers=document.querySelector(".villain-dossier");document.body.dataset.overflow=String(form.scrollWidth>form.clientWidth);document.body.dataset.columns=getComputedStyle(ledgers).gridTemplateColumns;})</script>`, "utf8");
+            p{margin:.35rem 0}button{padding:.25rem .4rem}</style><main class="scrpg-npc">${markup.replaceAll("systems/scrpg/dist/", new URL("../dist/", import.meta.url).href)}</main>
+            <script>addEventListener("load",async()=>{await document.fonts.ready;const form=document.querySelector("form");const ledgers=document.querySelector(".villain-dossier");document.body.dataset.overflow=String(form.scrollWidth>form.clientWidth);if(ledgers)document.body.dataset.columns=getComputedStyle(ledgers).gridTemplateColumns;})</script>`, "utf8");
+        }
     }
     const lieutenantTemplate = handlebars.compile(await source("sheets/lieutenant-npc.hbs"));
     const lieutenantData = {

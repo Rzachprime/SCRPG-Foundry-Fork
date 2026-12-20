@@ -12,16 +12,21 @@ const combatFieldsFor = state => Object.entries(npcCombatModifiers(state))
     .map(([key,value]) => ({key,value,label:combatFields[key]}));
 const combatFormula = (dice, mod) => mod ? dice + (mod < 0 ? " - " : " + ") + Math.abs(mod) : dice;
 const productPages = new Map();
+const villainFillerRows = (count, target) => Array(Math.max(0, target - count)).fill(true);
+const villainActionIcons = ["Attack", "Defend", "Overcome", "Hinder", "Boost", "Recover"]
+    .map(label => ({ key: label.toLowerCase(), label }));
 function rememberedProductPage(actor, slotKey, next) {
     const game = globalThis.game;
     const key = "scrpg:npc-page:" + JSON.stringify([game?.world?.id, game?.user?.id, actor.uuid, slotKey]);
-    if (next === "front" || next === "back") {
+    const pages = actor.type === "villain" ? ["front", "back", "setup"] : ["front", "back"];
+    if (pages.includes(next)) {
         productPages.set(key, next);
         try { globalThis.localStorage?.setItem(key,next); } catch { /* Session fallback */ }
     }
     let saved;
     try { saved = globalThis.localStorage?.getItem(key); } catch { /* Session fallback */ }
-    return (productPages.get(key) ?? saved) === "back";
+    const page = productPages.get(key) ?? saved;
+    return pages.includes(page) ? page : "front";
 }
 
 const dice = DIE_SIDES.map(n => ({ value: "d" + n, label: "d" + n }));
@@ -46,6 +51,8 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
             category: i.getFlag("scrpg", "category"),
             page: i.getFlag("scrpg", "page"),
             group: i.getFlag("scrpg", "villainGroup"),
+            actions: type === "ability" && this.actor.type === "villain"
+                ? villainActionIcons.filter(({key}) => i.system.icon?.[key] === true) : undefined,
             effect: type === "power" ? i.system.description : i.system.gameText
         }));
     }
@@ -239,16 +246,22 @@ export class SCRPGVillainSheet extends NPCSheet {
         const data = await super.getData(options);
         const sys = this.actor.system;
         const status = sys.statusRowId || this.actor.items.find(i => i.type === "villainStatus" && i.system.selected)?.id;
-        const abilityOptions = data.abilities.filter(a => (a.kind ?? "A") === "A");
-        const entries = await foundry.applications.ux.TextEditor.implementation.enrichHTML(sys.notes ?? "");
+        const powers = this.traitRows("power", sys.powerRowId);
+        const qualities = this.traitRows("quality", sys.qualityRowId);
+        const statuses = this.traitRows("villainStatus", status);
+        const standardAbilities = data.abilities.filter(i => !["Upgrade", "Mastery"].includes(i.group));
+        const traitRowCount = Math.max(6, powers.length, qualities.length, statuses.length);
         return {
-            ...data, abilities: undefined, abilityOptions, notesHTML: entries,
-            powers: this.traitRows("power", sys.powerRowId),
-            qualities: this.traitRows("quality", sys.qualityRowId),
-            statuses: this.traitRows("villainStatus", status),
+            ...data, abilities: undefined, villainPage: rememberedProductPage(this.actor),
+            powers, qualities, statuses, standardAbilities,
+            villainLedgerBlanks: {
+                power: villainFillerRows(powers.length, traitRowCount),
+                quality: villainFillerRows(qualities.length, traitRowCount),
+                villainStatus: villainFillerRows(statuses.length, traitRowCount)
+            },
+            villainAbilityBlanks: villainFillerRows(standardAbilities.length, 5),
             manualDice: dice.map(d => ({ ...d, selected: d.value === sys.manualStatusDie })),
             mods: this.actor.items.filter(i => i.type === "mod").map(i => ({ id: i.id, name: i.name, value: i.system.value })),
-            standardAbilities: data.abilities.filter(i => !["Upgrade", "Mastery"].includes(i.group)),
             upgrades: data.abilities.filter(i => i.group === "Upgrade"),
             masteries: data.abilities.filter(i => i.group === "Mastery"),
             hpZone: villainHealthZone(sys.wounds.value, sys.wounds.max),
@@ -300,7 +313,7 @@ class SingleDieNPCSheet extends NPCSheet {
         const data = await super.getData(options);
         return { ...data, basicActions: this.allowedActions, inactive: this.inactive,
             productPageToggle: this.usesProductCombat, productMinion: this.actor.type === "singleMinion",
-            productBack: this.usesProductCombat && rememberedProductPage(this.actor),
+            productBack: this.usesProductCombat && rememberedProductPage(this.actor) === "back",
             combatEditable: data.editable, combatCanRoll: data.editable && !this.inactive,
             combatModifiers: this.usesProductCombat ? combatFieldsFor(this.actor.system.combatModifiers) : undefined,
             abilityRoll: "roll-ability"};
@@ -474,7 +487,7 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         const prototypeImage = source?.prototypeToken?.texture?.src || slot.card?.img;
         return {...slot, sourceAvailable: Boolean(source), canOpenSource: Boolean(source?.sheet),
             npcName: slot.name, productCount: 1, productLabel: "Minion", prototypeImage,
-            productPageToggle: true, productBack: rememberedProductPage(this.actor, slot.key),
+            productPageToggle: true, productBack: rememberedProductPage(this.actor, slot.key) === "back",
             combatLegacy: !slot.card,
             combatEditable: this.isEditable && this.actor.isOwner && Boolean(slot.card),
             combatCanRoll: this.isEditable && this.actor.isOwner && Boolean(slot.card) && !slot.knockedOut,

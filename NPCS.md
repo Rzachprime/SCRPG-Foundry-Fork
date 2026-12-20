@@ -7,3 +7,9 @@ The actor type **Villain** uses a dedicated sheet. Its pool is one power, one qu
 The plain Git branch does not include private rulebook-derived compendium files. The private test package adds Core Powers, Core Qualities, Hero Abilities, Villain Abilities/Upgrades/Masteries, Villain Approaches/Archetypes, Villain Actors and Lieutenant Actors. Drag powers from the item pack onto a Hero or Villain, then change the placeholder d4 to that character's rating. Drag NPC Actors to the Actors directory, then a token to the scene. Villain examples include Baron Blade, Miss Information, Fright Train and a blank builder. The named lieutenant entries include notes and abilities; special riders are not full automation.
 
 The sourced packs use Foundry's legacy import format as an editable data source. v14 normalizes the manifest path, detects the sibling .db and migrates it into LevelDB on first open. Test this only in an isolated v14 installation or copied world. Readback and source storage validation are not the same as a successful live drag/drop. No live 14.371 runtime test has been run. Do not upload or commit the private archive as-is.
+
+## Villain pages
+
+- **Stat Block:** follows the printed Villain sheet. Click a power, quality, status row, or ability name to open its item.
+- **Combat:** update Health, select a Power + Quality + Status pool, and roll action abilities. Both pages use the same embedded abilities.
+- **Setup & Notes:** Health calculator, Mods, portrait settings, and GM notes. The last open page is remembered locally per user and actor.
