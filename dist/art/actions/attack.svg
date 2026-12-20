@@ -1,6 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-labelledby="title">
   <title id="title">Attack</title>
-  <path id="fist-and-cuff" fill="#292321" d="M2.5 23.1 8.2 16l.6-5a3.7 3.7 0 0 1 4.5-3.1l1.6-1.6a3.8 3.8 0 0 1 5.4.1 3.9 3.9 0 0 1 5 1.9c2.9.6 4.5 3.1 4.1 6l-.8 4.2c-.4 2.1-2 3.7-4.1 4.4l-3.5 1.4a7 7 0 0 1-5.6 1.6l-3.4 3.6Z"/>
-  <path id="finger-creases" fill="none" stroke="#fff7e9" stroke-width="1.7" stroke-linecap="round" d="m13.3 10.5-.7 4.8m6.5-6-.5 5.3m6.2-3.8-.2 3.3"/>
-  <path id="thumb-and-cuff" fill="none" stroke="#fff7e9" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M13 21.4c2-2.4 3.5-4.6 6-4.4l5 .4m-16 3.8 5.6 4"/>
+  <g transform="rotate(-13 16 16)">
+    <path id="fist-and-wrist" fill="#292321" d="M2.7 11.2h5.8l4.1-3.8c.9-.8 2.1-1.2 3.3-1.2h9.2c2.2 0 3.8 1.6 3.8 3.5 0 .7-.2 1.3-.6 1.9 1.1.8 1.6 1.8 1.6 2.9 0 1.2-.6 2.1-1.5 2.8.3.6.3 1.1.2 1.7-.3 1.5-1.3 2.5-2.9 2.8-.1 1.7-1.5 3-3.4 3h-6.9c-2.5 0-4.4-.8-6.5-2.6H2.7Z"/>
+    <path id="knuckle-folds" fill="none" stroke="#fff7e9" stroke-width="1.55" stroke-linecap="round" d="M22 11.6h6.1m-5 5.6h5.1"/>
+    <path id="wrapped-thumb" fill="#fff7e9" d="M11.6 20.9c1.6-.3 2.9-1.3 3.9-2.9l1.1-1.8c.6-1 1.6-1.5 2.8-1.5h3.4c1.2 0 2.1.9 2.1 1.9 0 1.1-.9 2-2.1 2h-2.7l-1.2 1.8c-1.1 1.7-3.2 2.5-5.5 2Z"/>
+    <path id="cuff-seam" fill="none" stroke="#fff7e9" stroke-width="1.6" d="M7.2 13.5v6.2"/>
+  </g>
 </svg>
