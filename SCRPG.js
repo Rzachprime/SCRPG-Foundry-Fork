@@ -37,7 +37,10 @@ async function preloadHandlebarsTemplates() {
         "systems/scrpg/templates/partials/npc-portrait.hbs",
         "systems/scrpg/templates/partials/npc-product-overview.hbs",
         "systems/scrpg/templates/partials/summon-creation-chart.hbs",
-        "systems/scrpg/templates/partials/hero-summons.hbs"
+        "systems/scrpg/templates/partials/hero-summons.hbs",
+        "systems/scrpg/templates/partials/book-companion-masthead.hbs",
+        "systems/scrpg/templates/partials/book-hero-summons.hbs",
+        "systems/scrpg/templates/partials/book-hero-minions.hbs"
     ];
 
     return foundry.applications.handlebars.loadTemplates(templatePaths);

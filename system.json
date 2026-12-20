@@ -36,6 +36,8 @@
         "dist/hero-book-lettering.css",
         "dist/hero-book-combat-lettering.css",
         "dist/hero-book-panels.css",
+        "dist/book-hero-companions.css",
+        "dist/book-hero-auxiliary.css",
         "dist/fonts/polymath/polymath.css"
     ],
     "packs": [

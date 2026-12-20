@@ -1,11 +1,11 @@
 <table class="npc-creation-chart">
-  <caption>Minion-Maker creation chart · Core rulebook p. 87</caption>
+  <caption>{{#if bookChart}}Core Rulebook, p. 87{{else}}Minion-Maker creation chart · Core rulebook p. 87{{/if}}</caption>
   <thead><tr><th scope="col">Creation result</th><th scope="col">Minion die</th><th scope="col">Typical form</th></tr></thead>
   <tbody>
-    <tr><td>0 or less</td><td>d4</td><td>Tiny or featureless</td></tr>
-    <tr><td>1–3</td><td>d6</td><td>Small or limited detail</td></tr>
-    <tr><td>4–7</td><td>d8</td><td>Pet-sized or detailed</td></tr>
-    <tr><td>8–11</td><td>d10</td><td>Humanoid-sized or intricate</td></tr>
-    <tr><td>12+</td><td>d12</td><td>Large or exceptional</td></tr>
+    <tr><td>0 or less</td><td>{{#if bookChart}}{{scrpgDieLabel "d4" true}}{{else}}d4{{/if}}</td><td>Tiny or featureless</td></tr>
+    <tr><td>1-3</td><td>{{#if bookChart}}{{scrpgDieLabel "d6" true}}{{else}}d6{{/if}}</td><td>Small or limited detail</td></tr>
+    <tr><td>4-7</td><td>{{#if bookChart}}{{scrpgDieLabel "d8" true}}{{else}}d8{{/if}}</td><td>Pet-sized or detailed</td></tr>
+    <tr><td>8-11</td><td>{{#if bookChart}}{{scrpgDieLabel "d10" true}}{{else}}d10{{/if}}</td><td>Humanoid-sized or intricate</td></tr>
+    <tr><td>12+</td><td>{{#if bookChart}}{{scrpgDieLabel "d12" true}}{{else}}d12{{/if}}</td><td>Large or exceptional</td></tr>
   </tbody>
 </table>

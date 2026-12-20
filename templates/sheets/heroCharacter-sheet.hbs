@@ -100,16 +100,27 @@
             </div>
         </div>
         <div class="tab auxiliary" data-group="primary" data-tab="auxiliary">
+            {{#if (eq heroSheetLayout "book")}}{{> "systems/scrpg/templates/partials/book-companion-masthead.hbs" pageLabel=(localize "SCRPG.tabs.auxiliary")}}{{/if}}
             {{> "systems/scrpg/templates/partials/auxiliary.hbs"}}
         </div>
         <div class="tab summons" data-group="primary" data-tab="summons">
+            {{#if (eq heroSheetLayout "book")}}
+            {{> "systems/scrpg/templates/partials/book-companion-masthead.hbs" pageLabel="Summons"}}
+            {{> "systems/scrpg/templates/partials/book-hero-summons.hbs"}}
+            {{else}}
             {{> "systems/scrpg/templates/partials/hero-summons.hbs"}}
+            {{/if}}
         </div>
         {{/if}}
         {{/if}}
 
         <div class="tab minions" data-group="primary" data-tab="minions">
+            {{#if (eq heroSheetLayout "book")}}
+            {{> "systems/scrpg/templates/partials/book-companion-masthead.hbs" pageLabel=(localize "SCRPG.tabs.minions")}}
+            {{> "systems/scrpg/templates/partials/book-hero-minions.hbs"}}
+            {{else}}
             {{> "systems/scrpg/templates/partials/minions.hbs"}}
+            {{/if}}
         </div>
 
         {{!-- Villain Tab Content --}}

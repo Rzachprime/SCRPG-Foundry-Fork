@@ -1,0 +1,51 @@
+<section class="scrpg-book-minion-sheet" aria-label="Hero minions">
+    <section class="scrpg-book-companion-panel scrpg-book-minion-forms">
+        <h3 class="scrpg-book-companion-title">{{localize "SCRPG.minion.minionForm"}}</h3>
+        {{#if editable}}<div class="scrpg-book-companion-toolbar">
+            <button type="button" class="item-create" data-type="minionForm"><i class="fas fa-plus" aria-hidden="true"></i> Add form</button>
+        </div>{{/if}}
+        <table class="scrpg-book-form-ledger minion-form-list item-list">
+            <thead><tr><th scope="col">{{localize "SCRPG.sheet.name"}}</th><th scope="col">{{localize "SCRPG.sheet.description"}}</th><th scope="col">{{localize "SCRPG.sheet.bonus"}}</th><th scope="col">Chat</th></tr></thead>
+            <tbody>
+                {{#each actor.minionForm}}
+                <tr class="item minionForm-item" data-item-id="{{_id}}">
+                    <th scope="row">{{name}}</th>
+                    <td>{{{system.description}}}</td>
+                    <td>{{getLocalizeMinionBonus system.bonus}}</td>
+                    <td>{{#if ../editable}}<button type="button" class="roll-item" aria-label="{{localize "SCRPG.button.displayMinionForm"}}: {{name}}" title="{{localize "SCRPG.button.displayMinionForm"}}"><i class="fas fa-comment-alt" aria-hidden="true"></i></button>{{/if}}</td>
+                </tr>
+                {{else}}
+                <tr><td colspan="4" class="scrpg-book-empty-note">No minion forms yet.</td></tr>
+                {{/each}}
+            </tbody>
+        </table>
+    </section>
+    <section class="scrpg-book-companion-panel scrpg-book-minion-roster">
+        <h3 class="scrpg-book-companion-title">{{localize "SCRPG.minion.minions"}}</h3>
+        {{#if editable}}<div class="scrpg-book-companion-toolbar">
+            <button type="button" class="item-create" data-type="heroMinion"><i class="fas fa-plus" aria-hidden="true"></i> Add minion</button>
+            <button type="button" class="delete-all" data-type="heroMinion" title="{{localize "SCRPG.button.deleteMinions"}}"><i class="fas fa-trash" aria-hidden="true"></i> Clear roster</button>
+        </div>{{/if}}
+        <div class="scrpg-book-minion-cards heroMinion-list item-list">
+            {{#each actor.heroMinion}}
+            <article class="scrpg-book-hero-minion-card heroMinion-item item" data-item-id="{{_id}}">
+                <header class="scrpg-book-hero-minion-name">
+                    <h4>{{name}}</h4>
+                    <div class="scrpg-book-companion-die" title="{{system.dieType}}">{{scrpgDieLabel system.dieType true}}</div>
+                </header>
+                <dl><dt>{{localize "SCRPG.minion.action"}}</dt><dd>{{getLocalizeMinionAbility system.action}}</dd>
+                    <dt>{{localize "SCRPG.minion.form"}}</dt><dd>{{system.form}}</dd></dl>
+                {{#if ../editable}}
+                <div class="scrpg-book-companion-actions">
+                    <button type="button" class="roll-minion"><i class="fas fa-dice" aria-hidden="true"></i> Roll die</button>
+                    <button type="button" class="downgrade-minion" aria-label="{{localize "SCRPG.button.downgrade"}}: {{name}}" title="{{localize "SCRPG.button.downgrade"}}"><i class="fas fa-angle-double-down" aria-hidden="true"></i></button>
+                    <button type="button" class="upgrade-minion" aria-label="{{localize "SCRPG.button.upgrade"}}: {{name}}" title="{{localize "SCRPG.button.upgrade"}}"><i class="fas fa-angle-double-up" aria-hidden="true"></i></button>
+                </div>
+                {{/if}}
+            </article>
+            {{else}}
+            <p class="scrpg-book-empty-note">No minions on this roster yet.</p>
+            {{/each}}
+        </div>
+    </section>
+</section>

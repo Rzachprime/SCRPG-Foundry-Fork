@@ -76,6 +76,9 @@ see the change. This setting belongs to your Foundry user, not to the actor.
 - **Classic** keeps the earlier appearance.
 
 The choice does not change actor data, permissions, or roll behavior. The
-Hero, Powers, Auxiliary, Summons, and Minions pages still use the same controls.
+The Book layout extends the printed style to Auxiliary, Summons, and Minions:
+color-coded modes and separate Powered/Civilian Status Dice, linked-actor
+cards with the Minion-Maker chart, and a Minion Forms ledger above the
+individual roll cards. These pages keep their existing game controls.
 Book and Modern Beta use [Polymath by Jesse Ross](https://hedgemazepress.itch.io/polymath-dice-font)
 for die ratings. The SIL Open Font License is bundled with the font.

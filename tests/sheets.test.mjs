@@ -91,7 +91,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         minorTwist:"Who panics?", majorTwist:"Who is still in danger?"});
     Object.assign(system.secondPrinciple, {name:"Discovery", roleplaying:"Investigate the strange light.",
         minorTwist:"What do you overlook?", majorTwist:"What discovery puts your team at risk?"});
-    const fixtureItem = (type, name, props) => ({_id:name.replaceAll(/\W/g, ""), type, name,
+    const fixtureItem = (type, name, props, id = name.replaceAll(/\W/g, "")) => ({_id:id, id, type, name,
         system:{...MODEL_DEFAULTS.Item[type], ...props}});
     const items = [
         fixtureItem("power", "Light Control", {dieType:"d12", selected:"power", aux:"green1"}),
@@ -99,12 +99,21 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         fixtureItem("quality", "Engineering", {dieType:"d8", selected:"quality"}),
         fixtureItem("quality", "Situational Awareness", {dieType:"d10"}),
         fixtureItem("ability", "Bright Shield", {aux:"green", type:"A", icon:{defend:true}, gameText:"Defend using Light Control. Use your Max die or d6."}),
-        fixtureItem("ability", "Guiding Flare", {aux:"green", type:"A", icon:{boost:true}, gameText:"Boost an ally using Engineering. Use your Mid die."}),
+        fixtureItem("ability", "Guiding Flare", {aux:"green", type:"A", icon:{boost:true}, gameText:"Boost an ally using Engineering. Use your Mid die."}, "GuidingFlare0001"),
         fixtureItem("ability", "Overload", {aux:"yellow", type:"A", icon:{attack:true}, gameText:"Attack multiple targets using Light Control. Use your Min die."}),
-        fixtureItem("ability", "Last Light", {aux:"red", type:"R", icon:{defend:true}, gameText:"When a nearby ally is Attacked, Defend that ally using Light Control."})
+        fixtureItem("ability", "Last Light", {aux:"red", type:"R", icon:{defend:true}, gameText:"When a nearby ally is Attacked, Defend that ally using Light Control."}),
+        fixtureItem("minionForm", "Signal Construct", {description:"A small construct that can carry a light through smoke.", bonus:"one"}),
+        fixtureItem("minionForm", "Ward Drone", {description:"A hovering shield projector that keeps an exit clear.", bonus:"two"}),
+        fixtureItem("heroMinion", "Beacon", {dieType:"d8", action:"boost", form:"Signal Construct"}),
+        fixtureItem("heroMinion", "Parapet", {dieType:"d6", action:"defend", form:"Ward Drone"})
     ];
     const portrait = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220"><path fill="#d8e5ed" d="M0 0h160v220H0z"/><path fill="#edbf48" d="M0 143L160 20v31L0 171z"/><circle cx="80" cy="62" r="32" fill="#234e73"/><path fill="#234e73" d="M18 218v-58q0-55 62-60 62 5 62 60v58z"/><path fill="#ffda73" d="M80 113l-21 39h17l-7 30 31-45H84z"/></svg>');
-    const actor = {type:"hero", name:"Daybreak", img:portrait, limited:false, isOwner:true, system, items, getFlag:()=>[]};
+    const links = [{actorId:"LanternWisp00001", abilityId:"GuidingFlare0001"}, {actorId:"HarborSentry0001", abilityId:""}];
+    game.actors.set("LanternWisp00001", {type:"summon", visible:true, name:"Lantern Wisp", img:portrait,
+        system:{dieType:"d6"}});
+    game.actors.set("HarborSentry0001", {type:"singleMinion", visible:true, name:"Harbor Sentry", img:portrait,
+        system:{dieType:"d8", knockedOut:true}});
+    const actor = {type:"hero", name:"Daybreak", img:portrait, limited:false, isOwner:true, system, items, getFlag:()=>links};
     const context = await new CharacterSheet(actor).getData({});
     const render = hb.compile(await read("templates/sheets/heroCharacter-sheet.hbs"));
     const html = render(context);
@@ -144,9 +153,25 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     assert.match(layoutMarkup.book, /scrpg-tier-title[\s\S]+scrpg-combat-mods/);
     assert.equal((layoutMarkup.book.match(/scrpg-book-die-column-title/g) ?? []).length, 2);
     assert.equal((layoutMarkup.book.match(/class="scrpg-book-traits"/g) ?? []).length, 1);
-    assert.equal((layoutMarkup.book.match(/class="scrpg-book-identity-paper"/g) ?? []).length, 2);
+    assert.equal((layoutMarkup.book.match(/class="scrpg-book-identity-paper"/g) ?? []).length, 5);
     assert.doesNotMatch(layoutMarkup.beta, /scrpg-book-traits|scrpg-book-identity-paper/);
     assert.doesNotMatch(layoutMarkup.classic, /scrpg-book-traits|scrpg-book-identity-paper/);
+    const split = (markup, tab) => markup.split('<div class="tab ' + tab + '"')[1]?.split('<div class="tab ')[0];
+    for (const style of ["book","beta","classic"]) {
+        const summons = split(layoutMarkup[style], "summons");
+        const minions = split(layoutMarkup[style], "minions");
+        assert.match(summons, /data-summon-link-drop[\s\S]+Lantern Wisp/);
+        assert.match(summons, /value="GuidingFlare0001"\s+selected/);
+        assert.match(summons, /data-open-summon-link="LanternWisp00001"/);
+        assert.match(summons, /data-remove-summon-link="HarborSentry0001"/);
+        assert.match(minions, /class="roll-minion"/);
+        assert.match(minions, /class="downgrade-minion"/);
+        assert.match(minions, /class="upgrade-minion"/);
+        assert.match(minions, /data-item-id="Beacon"/);
+        assert.equal(summons.includes("scrpg-book-summon-sheet"), style === "book");
+        assert.equal(minions.includes("scrpg-book-minion-sheet"), style === "book");
+        assert.match(minions, /(?:minionForm-item|minionForm-parent)[^>]+data-item-id="SignalConstruct"/);
+    }
     assert.equal((layoutMarkup.book.match(/scrpg-book-ability-blank/g) ?? []).length, 5);
     for (const die of ["d4","d6","d8","d10","d12"]) {
         assert.match(layoutMarkup.book, new RegExp(`data-book-die="${die}"[^>]*data-book-zone="green"`));
@@ -258,8 +283,20 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         for (const item of actor.items.filter(item => item.type === "power")) item.system.aux = "main";
         const examples = [];
         for (layout of ["book", "beta", "classic"]) examples.push([layout, render(await new CharacterSheet(actor).getData({}))]);
+        const companionSystem = structuredClone(system);
+        Object.assign(companionSystem, {formchanger:true, modular:true, divided:true, dividedStatus:true});
+        Object.assign(companionSystem.modeDisplayed, {green1:true, yellow1:false, red1:false});
+        Object.assign(companionSystem.modeName, {green1:"Night Form", yellow1:"Light Rig", yellow2:"Rescue Rig", red1:"Nova Form"});
+        companionSystem.modeDescription.green1 = "Daybreak folds the light into a dark mantle to work unseen.";
+        const companionActor = {...actor, system:companionSystem, items:[
+            ...actor.items,
+            fixtureItem("power", "Shadow Step", {dieType:"d8", aux:"green1", description:"Move without being seen."}),
+            fixtureItem("ability", "Douse the Room", {aux:"green1", type:"A", icon:{hinder:true}, gameText:"Hinder up to two nearby opponents using Shadow Step."})
+        ]};
+        layout = "book";
+        examples.push(["book-auxiliary", render(await new CharacterSheet(companionActor).getData({}))]);
         const awesome = pathToFileURL(join(root,"public","fonts","fontawesome","css","all.min.css")).href;
-        const css = `<link rel="stylesheet" href="${awesome}">` + ["dist/SCRPG.css", "dist/npc.css", "dist/hero-layouts.css", "dist/hero-bursts.css", "dist/hero-book-lettering.css", "dist/hero-book-combat-lettering.css", "dist/hero-book-panels.css", "dist/fonts/polymath/polymath.css"]
+        const css = `<link rel="stylesheet" href="${awesome}">` + JSON.parse(await read("system.json")).styles
             .map(path => `<link rel="stylesheet" href="${pathToFileURL(resolve(path)).href}">`).join("");
         const inlineDice = (await read("module/sheets/inline-dice.js")).replace("export function", "function");
         const preview = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
@@ -284,7 +321,8 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         let tab=params.get("tab") || "powerabilities";
         function update(){
             for(const view of document.querySelectorAll(".layout")){
-                view.hidden=view.dataset.layout!==picker.value;
+                const displayed = picker.value==="book" && tab==="auxiliary" ? "book-auxiliary" : picker.value;
+                view.hidden=view.dataset.layout!==displayed;
                 for(const element of view.querySelectorAll("[data-tab]")) {
                     element.classList.toggle("active",element.dataset.tab===tab);
                 }
@@ -318,12 +356,19 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
                     report.diceAboveAbilities=dice.bottom<=abilities.top+1;
                     report.zoneLabelsSideways=getComputedStyle(view.querySelector(".scrpg-tier-title")).writingMode==="vertical-rl";
                 }
-            }else{
+            }else if(tab==="info"){
                 const image=er(".character-photo"),info=er(".hero-info"),principles=er(".principles"),issues=er(".issues-grid");
                 report.portraitLeftOfFields=image.right<=info.left+1;
                 report.principlesBelowIdentity=principles.top>=Math.max(image.bottom,info.bottom)-1;
                 report.issuesBelowPrinciples=issues.top>=principles.bottom-1;
                 report.noDuplicateMasthead=!view.querySelector(".tab.info .scrpg-hero-masthead");
+            } else {
+                const panel=view.querySelector(".tab.active");
+                const panels=[...panel.querySelectorAll(".scrpg-book-companion-panel,.scrpg-aux-frame")];
+                report.panels=panels.map(p=>({width:p.clientWidth,scroll:p.scrollWidth,title:p.querySelector("h3")?.textContent}));
+                report.oneForm=view.querySelectorAll("form").length===1;
+                report.visible=panel.getBoundingClientRect().height>0;
+                report.noOverflow=document.documentElement.scrollWidth<=innerWidth && panels.every(p=>p.scrollWidth<=p.clientWidth+2);
             }
             const out=document.createElement("pre"); out.id="layout-verification"; out.textContent=JSON.stringify(report);
             document.body.append(out);

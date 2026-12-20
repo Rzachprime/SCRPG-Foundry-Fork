@@ -1,0 +1,40 @@
+<section class="scrpg-book-summon-sheet" aria-label="Summons">
+    <section class="scrpg-book-companion-panel scrpg-book-summon-list" data-summon-link-drop>
+        <h3 class="scrpg-book-companion-title">Summons &amp; Linked Minions</h3>
+        {{#if canEditSummonLinks}}<p class="scrpg-book-inset-note">Drop a Summon or Minion actor from the Actors directory here. This links to the original actor without changing who owns it.</p>{{/if}}
+        <div class="scrpg-book-summon-rows">
+            {{#each summonLinks}}
+            <article class="scrpg-book-summon-row">
+                <div class="scrpg-book-summon-identity">
+                    {{#if img}}<img class="scrpg-book-summon-art" src="{{img}}" alt="" />{{/if}}
+                    <div><h4>{{name}}</h4>{{#if type}}<p>{{type}}{{#if inactive}} <span class="scrpg-book-inactive">Inactive</span>{{/if}}</p>{{/if}}</div>
+                </div>
+                <div class="scrpg-book-companion-die"{{#if die}} title="{{die}}"{{/if}}>{{#if die}}{{scrpgDieLabel die true}}{{else}}<span aria-label="No die listed">—</span>{{/if}}</div>
+                <div class="scrpg-book-summon-binding">
+                    {{#if ../canEditSummonLinks}}
+                    <label>Source ability
+                        <select data-summon-link-ability="{{id}}">
+                            <option value="">No source assigned</option>
+                            {{#each abilities}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+                        </select>
+                    </label>
+                    {{else}}<span>{{abilityName}}</span>{{/if}}
+                    {{#if staleAbility}}<small>The earlier source ability no longer exists.</small>{{/if}}
+                </div>
+                <div class="scrpg-book-companion-actions">
+                    {{#if openable}}<button type="button" data-open-summon-link="{{id}}">Open sheet</button>{{/if}}
+                    {{#if ../canEditSummonLinks}}<button type="button" data-remove-summon-link="{{id}}" title="Unlink without deleting the Actor">Unlink</button>{{/if}}
+                </div>
+            </article>
+            {{else}}
+            <p class="scrpg-book-empty-note">No actors linked yet.</p>
+            {{/each}}
+        </div>
+        {{#if canEditSummonLinks}}<p class="scrpg-book-inset-note">Import compendium actors into the Actors directory first. Use a separate actor for each independently tracked summon.</p>{{/if}}
+    </section>
+    <aside class="scrpg-book-companion-panel scrpg-book-die-reference">
+        <h3 class="scrpg-book-companion-title">Minion-Maker</h3>
+        {{> "systems/scrpg/templates/partials/summon-creation-chart.hbs" bookChart=true}}
+        <p class="scrpg-book-inset-note">Follow the source ability if it gives a fixed die or different timing. A summon generally uses one die for actions and damage saves.</p>
+    </aside>
+</section>

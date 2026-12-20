@@ -1,0 +1,254 @@
+/* Book-only companion sheets, extending the printed Hero and Powers layout. */
+.SCRPG.sheet.actor .scrpg-hero-book .sheet-body .scrpg-book-companion-masthead {
+    position: relative;
+    isolation: isolate;
+    grid-template-columns: minmax(0,1fr) auto;
+    padding: .46rem .68rem;
+    border: 2px solid transparent;
+    background: transparent;
+    box-shadow: none;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-companion-masthead :is(h2,strong) {
+    font: 400 clamp(1.24rem,3.8cqi,1.76rem)/1.04 "SCRPG Bangers", Impact, sans-serif;
+    letter-spacing: .045em;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-page-label {
+    padding-inline-start: .8rem;
+    border-inline-start: 1px solid var(--hero-line);
+    text-align: end;
+}
+.SCRPG.sheet.actor .scrpg-hero-book :is(.scrpg-book-summon-sheet,.scrpg-book-minion-sheet) {
+    display: grid;
+    gap: 1.5rem .85rem;
+    padding: .7rem clamp(.2rem,1.8cqi,1.05rem) 1rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-sheet {
+    grid-template-columns: minmax(0,1.46fr) minmax(0,1fr);
+    align-items: start;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-companion-panel {
+    min-width: 0;
+    padding: 0 .7rem .65rem;
+    background: #fffdfa;
+    border: 2px solid var(--hero-line);
+    box-shadow: 2px 3px 2px #332e2b31;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-companion-panel .scrpg-book-companion-title {
+    width: fit-content;
+    max-width: 100%;
+    margin: -.72rem 0 .58rem -.27rem;
+    padding: .15rem .66rem;
+    border: 1px solid #361b14;
+    color: #311710;
+    box-shadow: 2px 2px 0 #45281c;
+    background: radial-gradient(circle,#9e3c299c .65px,transparent .92px) right top / 5px 5px,
+        linear-gradient(165deg,#ed7734,#ffc657 70%,#ffe17b);
+    font: 400 clamp(1.05rem,3cqi,1.35rem)/1.22 "SCRPG Bangers", Impact, sans-serif;
+    letter-spacing: .046em;
+    overflow-wrap: anywhere;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-inset-note {
+    margin: .45rem 0 .55rem;
+    color: #34435b;
+    line-height: 1.35;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-rows {
+    border-block-start: 1px solid #6558499e;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 3.2rem;
+    min-width: 0;
+    border-block-end: 1px solid #6558499e;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-identity {
+    display: flex;
+    gap: .54rem;
+    align-items: center;
+    padding: .4rem .2rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-identity > div,
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-binding {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-art {
+    width: 2.56rem;
+    height: 2.56rem;
+    flex: 0 0 auto;
+    object-fit: cover;
+    border: 1px solid var(--hero-line);
+    border-radius: 0;
+}
+.SCRPG.sheet.actor .scrpg-hero-book :is(.scrpg-book-summon-identity,.scrpg-book-hero-minion-name) h4 {
+    margin: 0;
+    font: 400 1.19rem/1.12 "SCRPG Bangers", Impact, sans-serif;
+    letter-spacing: .032em;
+    overflow-wrap: anywhere;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-identity p {
+    margin: .15rem 0 0;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-companion-die {
+    display: grid;
+    place-items: center;
+    border-inline-start: 1px solid #6558499e;
+    color: #223a62;
+    background: #fff9eb;
+    font-size: 1.55rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-companion-die .scrpg-polymath-die {
+    font-size: 1em;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-inactive {
+    display: inline-block;
+    margin-inline-start: .18rem;
+    padding: .03rem .27rem;
+    border: 1px solid #943a48;
+    color: #712b39;
+    background: #fbe8e9;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-binding {
+    grid-column: 1 / -1;
+    margin: .2rem 0 .35rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-binding label {
+    display: grid;
+    gap: .14rem;
+    font-weight: 650;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-binding select {
+    width: 100%;
+    min-width: 0;
+    color: var(--hero-ink);
+    background: transparent;
+    border: 0;
+    border-block-end: 1px solid #6558499e;
+    border-radius: 0;
+}
+.SCRPG.sheet.actor .scrpg-hero-book :is(.scrpg-book-companion-actions,.scrpg-book-companion-toolbar) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-row .scrpg-book-companion-actions {
+    grid-column: 1 / -1;
+    margin-block: .05rem .43rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-companion-toolbar {
+    justify-content: flex-end;
+    margin-bottom: .35rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-companion-panel button {
+    width: auto;
+    min-height: 1.8rem;
+    margin: 0;
+    padding: .1rem .44rem;
+    border: 1px solid var(--hero-line);
+    border-radius: 2px;
+    color: var(--hero-ink);
+    background: #fff8ec;
+    box-shadow: 1px 1px #332e2b38;
+    font: inherit;
+    cursor: pointer;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-companion-panel :is(select,button):focus-visible {
+    outline: 2px solid #25669d;
+    outline-offset: 2px;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-companion-panel button:hover {
+    background: #ffe5b5;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-companion-panel :is(.npc-creation-chart,.scrpg-book-form-ledger) {
+    width: 100%;
+    color: var(--hero-ink);
+    background: transparent;
+    border: 1px solid #6558499e;
+    border-collapse: collapse;
+    table-layout: auto;
+    overflow-wrap: anywhere;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-companion-panel :is(.npc-creation-chart,.scrpg-book-form-ledger) :is(th,td) {
+    padding: .31rem .38rem;
+    color: inherit;
+    border: 0;
+    border-inline-end: 1px solid #6558499e;
+    border-block-end: 1px solid #6558499e;
+    text-align: start;
+    vertical-align: middle;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-companion-panel :is(.npc-creation-chart,.scrpg-book-form-ledger) thead {
+    background: #fbe6c9;
+    color: #41271d;
+    text-shadow: none;
+    font-style: italic;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-die-reference .npc-creation-chart :is(th,td):nth-child(2) {
+    width: 4.45rem;
+    text-align: center;
+    white-space: nowrap;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-die-reference .npc-creation-chart td:nth-child(2) {
+    background: #fff9eb;
+    color: #223a62;
+    font-size: 1.32rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-die-reference caption {
+    padding: .25rem 0 .35rem;
+    color: #34435b;
+    text-align: start;
+    font-weight: 650;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-minion-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill,minmax(min(100%,14rem),1fr));
+    gap: .65rem;
+    padding: 0;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-hero-minion-card {
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    border: 1px solid var(--hero-line);
+    box-shadow: 1px 2px #332e2b28;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-hero-minion-name {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 3.1rem;
+    align-items: stretch;
+    border-block-end: 1px solid #6558499e;
+    background: radial-gradient(circle,#8f3b2e58 .6px,transparent .85px) 0 0 / 5px 5px,
+        linear-gradient(168deg,#f3bd92,#fbe1bf);
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-hero-minion-name h4 {
+    padding: .42rem .48rem;
+    align-self: center;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-hero-minion-card dl {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr);
+    margin: 0;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-hero-minion-card :is(dt,dd) {
+    margin: 0;
+    padding: .28rem .44rem;
+    border-block-end: 1px solid #6558497d;
+    overflow-wrap: anywhere;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-hero-minion-card dt {
+    border-inline-end: 1px solid #6558497d;
+    color: #422e27;
+    font-weight: 700;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-hero-minion-card .scrpg-book-companion-actions {
+    padding: .35rem .44rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-empty-note {
+    padding: .48rem .25rem;
+    color: #34435b;
+    font-style: italic;
+}
+@container scrpg-hero (max-width: 645px) {
+    .SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-sheet {grid-template-columns: minmax(0,1fr);}
+}
