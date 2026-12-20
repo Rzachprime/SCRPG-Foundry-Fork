@@ -1,3 +1,5 @@
+import { planningRoster, bindEncounterRoster } from "./SCRPGEncounterSheets.js";
+import { planningDifficulty, sceneQuickReference, sceneTurnTransition } from "../encounter-planning.js";
 import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
 import * as dice from "../dice.js";
 import * as status from "../status.js";
@@ -58,6 +60,14 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     async getData(options) {
         const data = super.getData(options);
         data.config = CONFIG.SCRPG;
+        if (this.actor.type === "scene") {
+            const system=this.actor.system;
+            data.sceneDifficulty=planningDifficulty(system.difficulty);
+            data.sceneGuide=sceneQuickReference(system.difficulty,system.heroCount);
+            data.roster=await planningRoster(this.actor);
+            data.activeTurn=this.actor.items.find(item=>item.id===system.activeInitiativeId && item.type==="initiativeActor" && !item.system.acted)?.name;
+            data.gm=game.user.isGM;
+        }
 
         if (this.actor.type == "hero") {
             const layout = game.settings.get("scrpg", "heroSheetLayout");
@@ -323,6 +333,15 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     }
 
     activateListeners(html) {
+        if (this.actor.type==="scene") {
+            bindEncounterRoster(this,html);
+            if (this.isEditable) {
+                html.find("[data-handoff-turn]").on("click",event=>{
+                    void this.handoffSceneTurn(event.currentTarget.dataset.handoffTurn)
+                        .catch(error=>ui.notifications.warn(error.message));
+                });
+            }
+        }
         html.find("[data-scrpg-inline-dice]").each((_i, element) => decorateInlineDice(element));
         html.on("click", "[data-book-die]", this._onBookDieChoice.bind(this));
         html.on("click", ".scrpg-book-die-picker summary", event => {
@@ -451,7 +470,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             //Select the current Scene status
             html.find(".set-scene").click(this._onSetScene.bind(this));
             //Change the number of elements in a scene
-            html.find(".update-scene").focusout(this._onUpdateScene.bind(this));
+            html.find(".update-scene").change(this._onUpdateScene.bind(this));
             //Set Scene Tracker to standard settings
             html.find(".scene-tracker-setting").click(this._onSceneTrackerSetting.bind(this));
             //Changes status from available to done  and back
@@ -1582,8 +1601,19 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         scene.SetGreen();
     }
 
+    async handoffSceneTurn(id) {
+        if (!this.isEditable || !this.actor.isOwner || this.actor.type!=="scene" || this._handoffBusy) return;
+        const plan=sceneTurnTransition(this.actor.items,this.actor.system.activeInitiativeId,id);
+        if (!plan) return;
+        this._handoffBusy=true;
+        try {
+            if (plan.done) await this.actor.updateEmbeddedDocuments("Item",[{_id:plan.done,"system.acted":true}]);
+            await this.actor.update({"system.activeInitiativeId":plan.activeId});
+        } finally { this._handoffBusy=false; }
+    }
+
     //Changes status from acted to has not acted and back
-    _onChangeActedStatus(event) {
+    async _onChangeActedStatus(event) {
         event.preventDefault()
         let element = event.currentTarget;
         let itemId = element.closest(".item").dataset.itemId;
@@ -1591,19 +1621,19 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         if (item.system.acted) {
             item.update({ "system.acted": false });
         } else {
-            item.update({ "system.acted": true });
+            await item.update({ "system.acted": true });
+            if (itemId===this.actor.system.activeInitiativeId) await this.actor.update({"system.activeInitiativeId":""});
         }
 
     }
 
-    //Reets all items on the initiative tracker to available
-    _onResetInitiative(event) {
+    //Reset the initiative tracker, leaving the next actor for the table to choose.
+    async _onResetInitiative(event) {
         event.preventDefault()
         let element = event.currentTarget;
         let itemsId = this.actor.items.filter(it => it.type == element.dataset.type).map(m => m._id);
-        for (let i = 0; i < itemsId.length; i++) {
-            this.actor.items.get(itemsId[i]).update({ "system.acted": false });;
-        }
+        if (itemsId.length) await this.actor.updateEmbeddedDocuments("Item",itemsId.map(_id=>({_id,"system.acted":false})));
+        await this.actor.update({"system.activeInitiativeId":""});
     }
 
     //Disables and Enables the scene options

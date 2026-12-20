@@ -1,0 +1,12 @@
+<form class="scrpg-plan-sheet scrpg-adventure-plan" autocomplete="off">
+  <header class="scrpg-plan-masthead">
+    <div><span>ADVENTURE ACTOR</span><input name="name" value="{{actor.name}}" aria-label="Adventure name" /></div>
+    {{#if gm}}<button type="button" data-adventure-pages>{{#if plan.journalUuid}}Open Adventure Pages{{else}}Create Adventure Pages{{/if}}</button>{{/if}}
+  </header>
+  <label class="scrpg-plan-panel"><span class="scrpg-plan-caption">Synopsis</span><textarea name="system.summary" rows="5">{{plan.summary}}</textarea></label>
+  <div class="scrpg-plan-roster-wrap">
+    <h2>Adventure Assets</h2>
+    <p>Link any asset here as a quick reference. Use Adventure Pages for titled pages and the links that belong to individual text blocks.</p>
+    {{> "systems/scrpg/templates/partials/encounter-roster.hbs" groups=roster}}
+  </div>
+</form>

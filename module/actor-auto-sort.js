@@ -7,6 +7,8 @@ const ACTOR_FOLDER_NAMES = Object.freeze({
     minion: "Minion Rosters (Legacy)",
     summon: "Summons",
     scene: "Scenes",
+    challenge: "Challenges",
+    adventure: "Adventures",
     environment: "Environments"
 });
 

@@ -1,4 +1,5 @@
 {
+    "TYPES": {"Actor": {"adventure": "Adventure", "challenge": "Challenge"}},
     "SCRPG.Credits.Title": "System Credits",
     "SCRPG.Credits.Open": "View Credits",
     "SCRPG.Credits.Hint": "See who made the system, artwork, icons, and fonts, and where they come from.",

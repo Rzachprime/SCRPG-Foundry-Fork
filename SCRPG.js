@@ -1,3 +1,4 @@
+import { SCRPGPlanningSheet } from "./module/sheets/SCRPGEncounterSheets.js";
 import { registerCombatCards } from "./module/combat-cards.js";
 import { registerCampaignJournal } from "./module/sheets/SCRPGCampaignJournalSheet.js";
 import { registerTokenArtEditor } from "./module/token-art-editor.js";
@@ -37,6 +38,7 @@ async function preloadHandlebarsTemplates() {
         "systems/scrpg/templates/partials/miniongroups.hbs",
         "systems/scrpg/templates/partials/minionsheetbuttons.hbs",
         "systems/scrpg/templates/partials/npc-abilities.hbs",
+        "systems/scrpg/templates/partials/encounter-roster.hbs",
         "systems/scrpg/templates/partials/npc-portrait.hbs",
         "systems/scrpg/templates/partials/npc-product-overview.hbs",
         "systems/scrpg/templates/partials/summon-creation-chart.hbs",
@@ -122,6 +124,10 @@ Hooks.once("init", function () {
 
     DocumentSheetConfig.registerSheet(Actor, "SCRPG", SCRPGMinionGroupSheet, {
         types: ["minionGroup"], makeDefault: true, label: "SCRPG Minion Group"
+    });
+
+    DocumentSheetConfig.registerSheet(Actor,"SCRPG",SCRPGPlanningSheet,{
+        types:["challenge","adventure"],makeDefault:true,label:"SCRPG Adventure Planning"
     });
 
     registerSystemSettings();

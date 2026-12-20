@@ -24,7 +24,7 @@ function oldDefaults(group, type) {
 test("manifest declares every legacy document type and rich-text path without a runtime template", async () => {
     await assert.rejects(access(src("template.json")), {code: "ENOENT"});
     for (const [doc, legacyGroup] of Object.entries(legacy)) {
-        assert.deepEqual(Object.keys(manifest.documentTypes[doc]), legacyGroup.types);
+        assert.deepEqual(Object.keys(manifest.documentTypes[doc]).filter(type=>!["adventure","challenge"].includes(type)), legacyGroup.types);
         for (const type of legacyGroup.types) {
             const paths = manifest.documentTypes[doc][type].htmlFields ?? [];
             assert.deepEqual(paths, HTML_PATHS[doc][type] ?? []);
@@ -56,6 +56,9 @@ test("real Foundry models preserve the defaults for all 25 Actor and Item types"
                 expected.ascendingDamage = false;
                 expected.dossier = {biography:"", motivations:"", lairs:"", typicalMinions:"", tactics:"", appearance:"", connections:""};
             }
+            if (doc === "Actor" && type === "scene") Object.assign(expected,{
+                difficulty:"easy",heroCount:4,description:"",encounterLinks:[],activeInitiativeId:""
+            });
             if (doc === "Actor" && type === "minionGroup") Object.assign(expected, {encounterMode:"", memberCards:[], encounterCount:0, encounterOnePerHero:false});
             assert.deepEqual(source, expected, type);
             count++;

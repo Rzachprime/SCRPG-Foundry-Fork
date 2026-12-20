@@ -1,7 +1,7 @@
 /** Campaign notes are plain text with a small, escaped inline notation. */
 export const CAMPAIGN_PAGE_TYPE = "campaignManager";
 export const CAMPAIGN_DICE = ["d4", "d6", "d8", "d10", "d12"];
-export const CAMPAIGN_LINK_GROUPS = ["Foundry Scenes", "Scene Actors", "Environments", "Villains",
+export const CAMPAIGN_LINK_GROUPS = ["Adventures", "Foundry Scenes", "Scene Actors", "Challenges", "Environments", "Villains",
     "Heroes", "Other Characters", "Journal Notes", "Items", "Unavailable"];
 export const CAMPAIGN_BLOCK_LIMIT = 40;
 const uuidPattern = /^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/;
@@ -9,7 +9,7 @@ const uuidPattern = /^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)+$/;
 export function campaignCategory(document) {
     switch (document?.documentName) {
         case "Scene": return "Foundry Scenes";
-        case "Actor": return ({scene:"Scene Actors", environment:"Environments", villain:"Villains", hero:"Heroes"})[document.type]
+        case "Actor": return ({scene:"Scene Actors", challenge:"Challenges", adventure:"Adventures", environment:"Environments", villain:"Villains", hero:"Heroes"})[document.type]
             ?? "Other Characters";
         case "JournalEntry":
         case "JournalEntryPage": return "Journal Notes";

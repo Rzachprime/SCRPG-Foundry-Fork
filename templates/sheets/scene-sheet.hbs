@@ -1,197 +1,116 @@
-<form class="{{cssClass}}" autocomplete="off">
-    <div class="scene-tracker box-border">
-        <div class="scene-tracker-title">
-            <h1>{{localize "SCRPG.scene.sceneTracker"}}</h1>
-            <i title='{{localize "SCRPG.button.displayScene" }}' class="fas fa-comment-alt display-scene"></i>
-            {{#if (eq actor.system.options false)}}
-            <i title='{{localize "SCRPG.button.editScene" }}' class="fas fa-edit scene-options"></i>
-            {{else}}
-            <i title='{{localize "SCRPG.button.closeSceneEdit" }}' class="fas fa-times-circle scene-options"></i>
+<form class="{{cssClass}} scrpg-plan-sheet scrpg-scene-plan" data-difficulty="{{sceneDifficulty}}" autocomplete="off">
+  <header class="scrpg-plan-masthead">
+    <div><span>SCENE ACTOR</span><input name="name" value="{{actor.name}}" aria-label="Scene name" /></div>
+    <label>Difficulty
+      <select name="system.difficulty">
+        <option value="easy" {{scrpgSelected sceneDifficulty "easy"}}>Easy</option>
+        <option value="moderate" {{scrpgSelected sceneDifficulty "moderate"}}>Moderate</option>
+        <option value="difficult" {{scrpgSelected sceneDifficulty "difficult"}}>Difficult</option>
+      </select>
+    </label>
+  </header>
+
+  <div class="scrpg-plan-opening">
+    <label class="scrpg-plan-panel"><span class="scrpg-plan-caption">Scene Notes</span>
+      <textarea name="system.description" rows="4" placeholder="Set the scene, stakes, and opening situation.">{{actor.system.description}}</textarea>
+    </label>
+    <section class="scrpg-plan-panel scrpg-scene-guide">
+      <h3 class="scrpg-plan-caption">Difficulty Quick Reference</h3>
+      <p>{{sceneGuide.guidance}}</p>
+      <label>Heroes <input type="number" name="system.heroCount" min="0" step="1" value="{{sceneGuide.heroCount}}" /></label>
+      <dl>
+        <dt>Challenge</dt><dd>{{sceneGuide.successes}}</dd>
+        <dt>Minions</dt><dd>{{sceneGuide.heroCount}} × {{scrpgDieLabel sceneGuide.minionDie true}}</dd>
+        <dt>Lieutenants</dt><dd>{{sceneGuide.lieutenantCount}} × {{scrpgDieLabel sceneGuide.lieutenantDie true}}</dd>
+        <dt>Villain</dt><dd>{{sceneGuide.villain}}</dd>
+        <dt>Environment</dt><dd>{{sceneGuide.environment}}</dd>
+      </dl>
+      <small>Guidance per element · Core Rulebook p. 186</small>
+    </section>
+  </div>
+
+  <section class="scrpg-plan-panel scrpg-scene-clock">
+    <header class="scrpg-plan-bar">
+      <h3 class="scrpg-plan-caption">Scene Tracker</h3>
+      {{#if editable}}<div class="scrpg-plan-buttons">
+        <button type="button" class="display-scene">Post Tracker</button>
+        <button type="button" class="scene-options">{{#if actor.system.options}}Hide Settings{{else}}Tracker Settings{{/if}}</button>
+      </div>{{/if}}
+    </header>
+    {{#if actor.system.options}}{{#if editable}}
+      <div class="scrpg-plan-buttons">
+        <button type="button" class="scene-tracker-setting" data-type="standard">Standard</button>
+        <button type="button" class="scene-tracker-setting" data-type="prolonged">Prolonged</button>
+        <button type="button" class="scene-tracker-setting" data-type="epic">Epic</button>
+      </div>
+    {{/if}}{{/if}}
+    {{#*inline "clockBand"}}
+    <div class="scrpg-clock-band" data-zone="{{zone}}">
+      <h4>{{label}}</h4>
+      <div class="scrpg-clock-boxes">
+        {{#multiple band.setting}}
+          <button type="button" class="set-scene" data-color="{{../zone}}" data-num="{{@index}}"
+            aria-label="{{../label}} step {{@index}}" aria-pressed="{{#if (gte ../band.current @index)}}true{{else}}false{{/if}}"
+            {{#unless @root.editable}}disabled{{/unless}}>{{@index}}</button>
+        {{/multiple}}
+      </div>
+      {{#if @root.actor.system.options}}{{#if @root.editable}}
+        <label>Spaces
+          <select name="{{field}}" class="update-scene" data-color="{{zone}}">
+            {{#multiple 10}}<option value="{{@index}}" {{scrpgSelected ../band.setting @index}}>{{@index}}</option>{{/multiple}}
+          </select>
+        </label>
+      {{/if}}{{/if}}
+    </div>
+    {{/inline}}
+    {{> clockBand label="Green" zone="green" field="system.greenSpace.setting" band=actor.system.greenSpace}}
+    {{> clockBand label="Yellow" zone="yellow" field="system.yellowSpace.setting" band=actor.system.yellowSpace}}
+    {{> clockBand label="Red" zone="red" field="system.redSpace.setting" band=actor.system.redSpace}}
+  </section>
+
+  <section class="scrpg-plan-panel">
+    <header class="scrpg-plan-bar">
+      <h3 class="scrpg-plan-caption">Initiative</h3>
+      <p class="scrpg-active-turn">Active: <strong>{{#if activeTurn}}{{activeTurn}}{{else}}Choose who goes first{{/if}}</strong></p>
+    </header>
+    <div class="scrpg-scene-initiative">
+      <section>
+        <h4>Available</h4>
+        {{#if editable}}<div class="scrpg-plan-buttons">
+          <button type="button" class="item-create" data-type="initiativeActor">+ Participant</button>
+          <button type="button" class="delete-all" data-type="initiativeActor">Clear Tracker…</button>
+        </div>{{/if}}
+        {{#each actor.initiativeActor as |init|}}
+          {{#unless init.system.acted}}
+          <div class="initiativeActor-item item scrpg-init-row" data-item-id="{{init._id}}" data-active="{{eq init._id @root.actor.system.activeInitiativeId}}">
+            <input class="inline-edit" data-field="name" type="text" aria-label="Participant name" value="{{init.name}}" />
+            {{#if @root.editable}}
+              {{#if (eq init._id @root.actor.system.activeInitiativeId)}}<strong>Active</strong>
+              {{else}}<button type="button" data-handoff-turn="{{init._id}}">{{#if @root.activeTurn}}Hand Off{{else}}Make Active{{/if}}</button>{{/if}}
+              <button type="button" class="change-acted-status">Done</button>
             {{/if}}
-        </div>
-
-
-        {{#if (eq actor.system.options true)}}
-        <div class="scene-tracker-child scene-tracker-presets">
-            <a class="scene-tracker-setting" data-type="standard">
-                <h3>{{localize "SCRPG.scene.standard"}}</h3>
-            </a>
-            <a class="scene-tracker-setting" data-type="prolonged">
-                <h3>{{localize "SCRPG.scene.prolonged"}}</h3>
-            </a>
-            <a class="scene-tracker-setting" data-type="epic">
-                <h3>{{localize "SCRPG.scene.epic"}}</h3>
-            </a>
-        </div>
-
-        <div class="scene-tracker-child scene-tracker-options">
-            <select name="system.greenSpace.setting" class="adjust-green update-scene green-border green-abilities"
-                data-color="green">
-                                {{#multiple "10"}}
-                <option value="{{@index}}" {{scrpgSelected @root.actor.system.greenSpace.setting @index}}>{{@index}}</option>
-                {{/multiple}}
-            </select>
-
-            <select name="system.yellowSpace.setting" class="adjust-yellow update-scene yellow-border yellow-abilities"
-                data-color="yellow">
-                                {{#multiple "10"}}
-                <option value="{{@index}}" {{scrpgSelected @root.actor.system.yellowSpace.setting @index}}>{{@index}}</option>
-                {{/multiple}}
-            </select>
-
-            <select name="system.redSpace.setting" class="adjust-red update-scene red-border red-abilities"
-                data-color="red">
-                                {{#multiple "10"}}
-                <option value="{{@index}}" {{scrpgSelected @root.actor.system.redSpace.setting @index}}>{{@index}}</option>
-                {{/multiple}}
-            </select>
-        </div>
-        {{/if}}
-
-        <div class="scene-tracker-child">
-            <div class=" scene-tracker-spaces">
-                <div class="green-spaces">
-                    {{#multiple actor.system.greenSpace.setting}}
-                    <div class="set-scene" data-num="{{@index}}" data-color="green">
-                        <div class="spaces">
-                            {{#if (gte ../actor.system.greenSpace.current @index)}}
-                            <label><i class="fas fa-check"></i></label>
-                            {{/if}}
-                            <svg height="50" width="57" class={{#if (gte ../actor.system.greenSpace.current
-                                @index)}}"green-scene-selected"{{else}}"green-scene{{/if}}">
-                                <defs>
-                                    <filter id="f1" x="0" y="0" width="200%" height="200%">
-                                        <feOffset result="offOut" in="SourceAlpha" dx="2" dy="2" />
-                                        <feBlend in="SourceGraphic" in2="offOut" mode="normal" />
-                                    </filter>
-                                </defs>
-                                <polygon
-                                    points="7,9 20,16 24,5 31,15 44,4 42,17 53,19 42,26 49,38 35,32 32,41 25,35 9,45 16,32 5,27 16,25"
-                                    filter="url(#f1)" />
-                            </svg>
-                        </div>
-                    </div>
-                    {{/multiple}}
-                </div>
-                <div class="green-spaces-name">
-                    <h3>{{localize "SCRPG.scene.green"}}</h3>
-                </div>
-            </div>
-            <div class=" scene-tracker-spaces">
-                <div class="yellow-spaces">
-                    {{#multiple actor.system.yellowSpace.setting}}
-                    <div class="set-scene" data-num="{{@index}}" data-color="yellow">
-                        <div class="spaces">
-                            {{#if (gte ../actor.system.yellowSpace.current @index)}}
-                            <label><i class="fas fa-check"></i></label>
-                            {{/if}}
-                            <svg height="50" width="57" class={{#if (gte ../actor.system.yellowSpace.current
-                                @index)}}"yellow-scene-selected"{{else}}"yellow-scene{{/if}}">
-                                <defs>
-                                    <filter id="f1" x="0" y="0" width="200%" height="200%">
-                                        <feOffset result="offOut" in="SourceAlpha" dx="2" dy="2" />
-                                        <feBlend in="SourceGraphic" in2="offOut" mode="normal" />
-                                    </filter>
-                                </defs>
-                                <polygon
-                                    points="7,9 20,16 24,5 31,15 44,4 42,17 53,19 42,26 49,38 35,32 32,41 25,35 9,45 16,32 5,27 16,25"
-                                    filter="url(#f1)" />
-                            </svg>
-                        </div>
-                    </div>
-                    {{/multiple}}
-                </div>
-                <div class="yellow-spaces-name">
-                    <h3>{{localize "SCRPG.scene.yellow"}}</h3>
-                </div>
-            </div>
-            <div class=" scene-tracker-spaces">
-                <div class="red-spaces">
-                    {{#multiple actor.system.redSpace.setting}}
-                    <div class="set-scene" data-num="{{@index}}" data-color="red">
-                        <div class="spaces">
-                            {{#if (gte ../actor.system.redSpace.current @index)}}
-                            <label><i class="fas fa-check"></i></label>
-                            {{/if}}
-                            <svg height="50" width="57" class={{#if (gte ../actor.system.redSpace.current
-                                @index)}}"red-scene-selected"{{else}}"red-scene{{/if}}">
-                                <defs>
-                                    <filter id="f1" x="0" y="0" width="200%" height="200%">
-                                        <feOffset result="offOut" in="SourceAlpha" dx="2" dy="2" />
-                                        <feBlend in="SourceGraphic" in2="offOut" mode="normal" />
-                                    </filter>
-                                </defs>
-                                <polygon
-                                    points="7,9 20,16 24,5 31,15 44,4 42,17 53,19 42,26 49,38 35,32 32,41 25,35 9,45 16,32 5,27 16,25"
-                                    filter="url(#f1)" />
-                            </svg>
-                        </div>
-                    </div>
-                    {{/multiple}}
-                </div>
-                <div class="red-spaces-name">
-                    <h3>{{localize "SCRPG.scene.red"}}</h3>
-                </div>
-            </div>
-        </div>
+          </div>
+          {{/unless}}
+        {{/each}}
+      </section>
+      <section>
+        <h4>Done</h4>
+        {{#if editable}}<button type="button" class="reset-initiative" data-type="initiativeActor">Reset for Next Round</button>{{/if}}
+        {{#each actor.initiativeActor as |init|}}
+          {{#if init.system.acted}}
+          <div class="initiativeActor-item item scrpg-init-row" data-item-id="{{init._id}}">
+            <input class="inline-edit" data-field="name" type="text" aria-label="Participant name" value="{{init.name}}" />
+            {{#if @root.editable}}<button type="button" class="change-acted-status">Return</button>{{/if}}
+          </div>
+          {{/if}}
+        {{/each}}
+      </section>
     </div>
+  </section>
 
-    <div class="box-border initiative-tracker">
-
-        <h1 class="initiative-tracker-title">{{localize "SCRPG.scene.initiative" }}</h1>
-
-        <div class="initiative ">
-            <div class="initiative-available box-border">
-                <div class="initiative-name initiative-name-available green-abilities">
-                    <div class="available-title">
-                        <h3>{{localize "SCRPG.scene.available"}}</h3>
-                    </div>
-                    <div class="buttons">
-                        <a title='{{localize "SCRPG.button.addNew" }}' class="item-create" data-type="initiativeActor">
-                            <i class="fas fa-plus"></i>
-                        </a>
-                        <a title='{{localize "SCRPG.button.deleteInitiative" }}' class="delete-all"
-                            data-type="initiativeActor">
-                            <i class="fas fa-trash"></i>
-                        </a>
-                    </div>
-                </div>
-                {{#each actor.initiativeActor as |init id|}}
-                {{#if (eq init.system.acted false)}}
-                <div class="initiativeActor-item item box-border" data-item-id="{{init._id}}">
-                    <input class="inline-edit" data-field="name" type="text" value="{{init.name}}" />
-                    <a title='{{localize "SCRPG.button.moveDone" }}' class="change-acted-status">
-                        <i class="fas fa-arrow-alt-circle-right"></i>
-                    </a>
-                </div>
-                {{/if}}
-                {{/each}}
-            </div>
-            <div class="initiative-done box-border">
-                <div class="initiative-name initiative-name-done red-abilities">
-                    <div class="done-title">
-                        <h3>{{localize "SCRPG.scene.done"}}</h3>
-                    </div>
-                    <div class="buttons">
-                        <a title='{{localize "SCRPG.button.moveAll" }}' class="reset-initiative"
-                            data-type="initiativeActor">
-                            <i class="fas fa-arrow-alt-circle-left"></i>
-                        </a>
-                    </div>
-                </div>
-                {{#each actor.initiativeActor as |init id|}}
-                {{#if (eq init.system.acted true)}}
-                <div class="initiativeActor-item item box-border" data-item-id="{{init._id}}">
-                    <input class="inline-edit" data-field="name" type="text" value="{{init.name}}" />
-                    <a title='{{localize "SCRPG.button.moveAvailable" }}' class="change-acted-status">
-                        <i class="fas fa-arrow-alt-circle-left"></i>
-                    </a>
-                </div>
-                {{/if}}
-                {{/each}}
-            </div>
-        </div>
-    </div>
-
-
+  <div class="scrpg-plan-roster-wrap">
+    <h2>Scene Elements</h2>
+    <p>Drop existing Actors into their sections. Linking does not copy or place tokens.</p>
+    {{> "systems/scrpg/templates/partials/encounter-roster.hbs" groups=roster}}
+  </div>
 </form>

@@ -51,3 +51,10 @@ Official references: https://foundryvtt.com/releases/14.371 and https://foundryv
 Basic Attack, Boost, and Hinder create draggable cards from the adjusted Mid result. An action ability flagged Attack, Boost, or Hinder rolls its pool and offers **Post Effect**, because the table still determines how its full game text applies. For reactions, post the final adjusted amount before applying the effect. Neither a roll nor a card changes anyone's sheet on its own.
 
 Drop the card onto an editable Hero or Villain sheet, or target tokens with Foundry's normal Target control and confirm **Apply to Targets**. Players cannot write to enemy sheets they do not own; the GM applies those. Minion/Lieutenant dice saves and the Scene initiative hand-off are not automated here. With a GM and separate player login, confirm private rolls have no visible cards for unauthorized users and one card cannot be applied twice to the same actor.
+
+### Scene and Adventure playtest
+
+- On a Scene Actor, cycle Easy, Moderate, and Difficult. Check the green/yellow/orange presentation and Core p. 186 reference change while the Green/Yellow/Red scene tracker stays put. Five heroes give three recommended lieutenants (round up).
+- Drop existing Challenges, Minions, Lieutenants, Villains, and Environments into the matching sections. Unlinking does not delete the Actor; dropping a linked actor on the same list again is rejected. Count member quantities without placing tokens.
+- Use Make Active and Hand Off in the Scene initiative list. The previous entry moves to Done; the table still chooses the next participant. This does not gate, turn, or roll tokens.
+- Create an Adventure Actor and open its private Adventure Pages. Add a titled page and two text blocks, then link a Villain and Challenge directly to a block without a Scene. Add the Adventure Actor as a link in a Campaign Manager page.

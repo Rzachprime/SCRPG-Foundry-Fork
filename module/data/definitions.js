@@ -204,6 +204,11 @@ export const MODEL_DEFAULTS = {
             "description": ""
         },
         "scene": {
+            "difficulty": "easy",
+            "heroCount": 4,
+            "description": "",
+            "encounterLinks": [],
+            "activeInitiativeId": "",
             "greenSpace": {
                 "setting": 2,
                 "current": 0
@@ -217,6 +222,20 @@ export const MODEL_DEFAULTS = {
                 "current": 0
             },
             "options": true
+        },
+        "challenge": {
+            "difficulty": "easy",
+            "objective": "",
+            "description": "",
+            "requiredSuccesses": 1,
+            "successes": 0,
+            "complication": "",
+            "consequences": ""
+        },
+        "adventure": {
+            "summary": "",
+            "encounterLinks": [],
+            "journalUuid": ""
         },
         "minion": {
             "groups": "1",

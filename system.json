@@ -32,6 +32,7 @@
         "dist/npc-product.css",
         "dist/villain-book.css",
         "dist/campaign-journal.css",
+        "dist/encounter-planning.css",
         "dist/token-art.css",
         "dist/hero-layouts.css",
         "dist/hero-bursts.css",
@@ -102,6 +103,8 @@
                 ]
             },
             "scene": {},
+            "challenge": {},
+            "adventure": {},
             "minion": {},
             "lieutenant": {
                 "htmlFields": [

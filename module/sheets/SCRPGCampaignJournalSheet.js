@@ -103,6 +103,13 @@ async function shareExcerpt() {
     return foundry.documents.ChatMessage.create({content:content.outerHTML,whisper:[]});
 }
 
+export async function createPrivateCampaignJournal(name, initialPage = "Opening") {
+    if (!game.user.isGM || !name?.trim()) return;
+    return foundry.documents.JournalEntry.implementation.create({
+        name:name.trim(), ownership:ownedByGM(), pages:[newPage(initialPage)]
+    });
+}
+
 async function createManager() {
     if (!game.user.isGM) return;
     const result = await dialog().input({window:{title:"New Campaign Manager"},
@@ -110,9 +117,7 @@ async function createManager() {
         ok:{label:"Create journal"}});
     const name = result?.name?.trim();
     if (!name) return;
-    const journal = await foundry.documents.JournalEntry.implementation.create({
-        name,ownership:ownedByGM(),pages:[newPage("Opening")]
-    });
+    const journal = await createPrivateCampaignJournal(name);
     return journal?.sheet.render({force:true});
 }
 

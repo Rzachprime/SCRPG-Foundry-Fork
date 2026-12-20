@@ -1,0 +1,21 @@
+<div class="scrpg-encounter-roster" aria-label="Linked materials">
+  {{#each groups}}
+    <section class="scrpg-encounter-section" {{#if @root.editable}}{{#unless (eq title "Unavailable")}}data-encounter-drop="{{title}}"{{/unless}}{{/if}}>
+      <header><h3 class="scrpg-plan-caption">{{title}}</h3>
+        {{#if @root.editable}}{{#if @root.gm}}{{#if createType}}<button type="button" data-encounter-command="create" data-actor-type="{{createType}}">+ New</button>{{/if}}{{/if}}{{/if}}
+      </header>
+      <ol>
+      {{#each entries}}
+        <li>
+          {{#if canOpen}}<button class="scrpg-plan-link" type="button" data-encounter-command="open" data-uuid="{{uuid}}">{{name}}</button>
+          {{else}}<span>{{name}}</span>{{/if}}
+          {{#if ../counted}}{{#if @root.editable}}
+            <input type="number" min="1" max="99" step="1" data-encounter-count="{{uuid}}" value="{{count}}" aria-label="Count for {{name}}" />
+          {{else}}<span>×{{count}}</span>{{/if}}{{/if}}
+          {{#if @root.editable}}<button type="button" data-encounter-command="remove" data-uuid="{{uuid}}" aria-label="Unlink {{name}}">×</button>{{/if}}
+        </li>
+      {{else}}<li class="scrpg-plan-empty">{{#if @root.editable}}Drop {{title}} here{{else}}None linked{{/if}}</li>{{/each}}
+      </ol>
+    </section>
+  {{/each}}
+</div>

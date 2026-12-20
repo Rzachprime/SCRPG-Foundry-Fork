@@ -71,6 +71,13 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
     return Object.fromEntries(Object.entries(defaults).map(([key, initial]) => {
         const path = base ? base + "." + key : key;
         const options = {required: true, nullable: false, initial};
+        if (path === "encounterLinks") {
+            const link = new fields.SchemaField({
+                uuid:new fields.StringField({required:true,nullable:false,blank:false}),
+                count:new fields.NumberField({required:true,nullable:false,integer:true,min:1,max:99,initial:1})
+            });
+            return [key,new fields.ArrayField(link,{...options,maxLength:100})];
+        }
         if (path === "memberCards") {
             const card = {id: "", sourceUuid: "", name: "", img: "", die: "d6", knockedOut: false,
                 combatModifiers: NPC_COMBAT_MODIFIER_DEFAULTS};
@@ -83,10 +90,12 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
         if (typeof initial === "number") {
             const constraints = path.startsWith("combatModifiers.")
                 ? {min: 0, max: NPC_COMBAT_MODIFIER_LIMIT, integer: true}
-                : ["heroPoints.unspent", "encounterCount"].includes(path) ? {min: 0, integer: true} : {};
-            return [key, new fields.NumberField({...options, ...constraints})];
+                : ["heroPoints.unspent", "encounterCount","heroCount","successes"].includes(path) ? {min: 0, integer: true} : {};
+            return [key, new fields.NumberField({...options, ...constraints,
+                ...(path === "requiredSuccesses" ? {min:1,integer:true} : {})})];
         }
         if (typeof initial !== "string") throw new TypeError("Unsupported SCRPG model default: " + path);
+        if (path === "difficulty") return [key,new fields.StringField({...options,choices:["easy","moderate","difficult"]})];
         if (path === "statusSource") return [key, new fields.StringField({...options, blank: true, choices: ["", "archetype", "manual", "health"]})];
         if (path === "encounterMode") return [key, new fields.StringField({...options, blank: true,
             choices: ["", "H", ...Array.from({length: GROUP_CAPACITY}, (_, i) => String(i + 1))]})];

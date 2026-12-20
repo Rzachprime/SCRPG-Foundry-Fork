@@ -1,6 +1,7 @@
 {{!-- Sheet for displaying Environments --}}
 
-<form class="{{cssClass}}" autocomplete="off">
+<form class="{{cssClass}} scrpg-plan-sheet scrpg-environment-plan" autocomplete="off">
+    <header class="scrpg-plan-masthead"><div><span>ENVIRONMENT ACTOR</span><h2>{{actor.name}}</h2></div></header>
     <nav class="sheet-tabs tabs box-border" data-group="primary">
         <a class="item" data-tab="info">{{ localize "SCRPG.tabs.environmentInfo" }}</a>
         <a class="item" data-tab="minions">{{ localize "SCRPG.tabs.minions" }}</a>
@@ -8,6 +9,9 @@
     <section class="sheet-body">
         {{!-- Hero Tab Content --}}
         <div class="tab info" data-group="primary" data-tab="info">
+            <label class="scrpg-plan-panel"><span class="scrpg-plan-caption">Environment Notes</span>
+                {{editor actor.system.description target="system.description" button=true editable=editable}}
+            </label>
             {{> "systems/scrpg/templates/partials/environment.hbs"}}
         </div>
         <div class="tab minions" data-group="primary" data-tab="minions">
