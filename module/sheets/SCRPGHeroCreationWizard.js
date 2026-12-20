@@ -69,7 +69,7 @@ function distinctRows(rows) {
 }
 
 function sourceRef(row) {
-    return [row.source,row.page ? "p. "+row.page : ""].filter(Boolean).join(" · ");
+    return [row.source,row.page ? "page "+row.page : ""].filter(Boolean).join(" ");
 }
 
 function sourceRender(profile) {

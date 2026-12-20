@@ -29,7 +29,7 @@ test("Hero creation window wires real catalog and native apply entry points with
     const choose=hb.compile(await load("templates/apps/hero-creation-principle.hbs"));
     const power=item("power","Strength","power",{category:"Athletic"},{dieType:"d4"});
     const quality=item("quality","History","quality",{category:"Information"},{dieType:"d4"});
-    const baseline={source:"Sentinel Comics RPG Core Rulebook",referenceChartPage:48,rollIndex:18};
+    const baseline={source:"Sentinel Comics RPG Core Rulebook",page:51,referenceChartPage:48,rollIndex:18};
     const background=item("bg","Traveler","backgrounds",{...baseline,eligibility:"History or any Information quality",
         assignmentDice:["d8","d10"],nextStepDice:["d10","d10"],principleCategory:"Responsibility"});
     const archetype=item("arch","Guardian","archetypes",{...baseline,referenceChartPage:72});
@@ -75,7 +75,9 @@ test("Hero creation window wires real catalog and native apply entry points with
         assert.match(html,/Choose a Responsibility Principle/);
         assert.match(html,/data-creation-drag="die" data-creation-drag-key="d8"/);
         assert.match(html,/data-creation-trait-key="Item.quality"/);
-        assert.match(html,/Core Rulebook/);
+        assert.match(html,/class="hero-create-source-label">Traveler - Core Rulebook page 51<\/span>/);
+        assert.match(html,/<summary>Manual Dice<\/summary>/);
+        assert.doesNotMatch(html,/Manual die chips/);
         await app.applyProfile();
         assert.equal(updates[0]["system.background"],"Traveler");
         await app.choosePrinciple();

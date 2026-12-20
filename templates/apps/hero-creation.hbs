@@ -23,7 +23,7 @@
         {{#each options}}
         <li data-filter-text="{{name}} {{source}}">
           <button type="button" data-action="source" data-creation-uuid="{{uuid}}" aria-pressed="{{active}}" {{#if @root.busy}}disabled{{/if}}>
-            <span>{{name}}</span>{{#if ref}}<small>{{ref}}</small>{{/if}}
+            <span class="hero-create-source-label">{{name}}{{#if ref}} - {{ref}}{{/if}}</span>
           </button>
         </li>
         {{else}}<li>No visible {{currentField}} Items. Enable your library module or add an Item to a visible compendium.</li>{{/each}}
@@ -69,7 +69,7 @@
         </div>
         {{else}}<p>No assignment dice are listed for the selected options. Use the dice from the previous step, or your GM’s instructions.</p>{{/if}}
         <details class="hero-create-manual" data-creation-disclosure="manual">
-          <summary>Manual die chips</summary>
+          <summary>Manual Dice</summary>
           <div class="hero-create-dice">
             {{#each manualDice}}
             <span class="hero-create-die SCRPG" draggable="true" data-creation-drag="die" data-creation-drag-key="{{die}}" title="Drag {{label}} onto a trait’s die rating">{{scrpgDieLabel die true}}</span>

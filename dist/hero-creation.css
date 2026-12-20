@@ -66,10 +66,13 @@
     padding:.28rem .35rem;
     margin:.24rem 0;
     line-height:1.2;
+    height:auto;
+    white-space:normal;
+    overflow-wrap:anywhere;
     border:1px solid #af805d;
 }
 .scrpg-hero-creation .hero-create-source-list button[aria-pressed="true"] { border-color:var(--hero-create-blue); background:#e8e7f5; }
-.scrpg-hero-creation .hero-create-source-list small { display:block; font-size:.75rem; }
+.scrpg-hero-creation .hero-create-source-label { display:block; min-width:0; }
 .scrpg-hero-creation .hero-create-detail { display:grid; gap:.5rem; padding:0 .25rem .2rem 0; }
 .scrpg-hero-creation .hero-create-panel { border:1px solid var(--hero-create-edge); display:grid; gap:.4rem; padding:.5rem; background:#fffefa; min-width:0; }
 .scrpg-hero-creation .hero-create-wizard .hero-create-panel :is(h2,summary) { font-size:1.09rem; font-weight:850; color:var(--hero-create-ink); }
