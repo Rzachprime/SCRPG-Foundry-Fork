@@ -166,7 +166,7 @@
 .scrpg-npc .npc-roster-slots {
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: .24rem;
     padding: 0;
     margin: .5rem 0;
@@ -184,16 +184,49 @@
     .scrpg-npc .npc-roster-slots { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
-.scrpg-npc .npc-roster-slots:has(.has-member) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+.scrpg-npc .npc-roster-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.scrpg-npc .npc-roster-slot:not(.is-empty) {
+    display: flex;
+    min-inline-size: 0;
+    min-block-size: 2.35rem;
+    align-items: center;
+    gap: .12rem;
+    padding: .15rem .15rem .15rem .2rem;
 }
-.scrpg-npc .npc-roster-slots:has(.has-member) .npc-roster-slot {
-    min-block-size: 2.3rem;
+.scrpg-npc .npc-roster-slot.is-selected {
+    border-color: #8b212d;
+    box-shadow: inset 0 0 0 1px #8b212d;
+    background: #fce3d8;
 }
-.scrpg-npc .npc-roster-slot.has-member {
-    grid-template-columns: minmax(0, 1fr) auto;
+.scrpg-npc .npc-roster-member {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     gap: .2rem;
-    padding: .15rem .2rem;
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    padding: .08rem .18rem;
+    background: transparent;
+    box-shadow: none;
+    line-height: 1.2;
+}
+.scrpg-npc .npc-roster-defeated {
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    min-block-size: 1.85rem;
+    column-gap: .15rem;
+    flex: none;
+    border-left: 1px solid var(--npc-card-edge);
+    cursor: pointer;
+    font: 700 .56rem/1 system-ui, sans-serif;
+}
+.scrpg-npc .npc-roster-defeated input[type="checkbox"] {
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin: 0;
+    accent-color: #8b212d;
 }
 .scrpg-npc .npc-roster-identity {
     min-width: 0;
@@ -213,6 +246,28 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.scrpg-npc .npc-member-detail {
+    display: flow-root;
+    background: #f5ede5;
+}
+.scrpg-npc .npc-member-detail h3 {
+    color: #7b262c;
+    font: 400 1.55rem/1.12 "SCRPG Bangers", Impact, sans-serif;
+    letter-spacing: .035em;
+}
+.scrpg-npc .npc-member-detail h4 { margin: .45rem 0 .15rem; }
+.scrpg-npc .npc-member-detail .npc-roster-detail-art {
+    float: inline-start;
+    inline-size: clamp(4rem, 22%, 8rem);
+    max-block-size: 11rem;
+    object-fit: contain;
+    margin: .2rem .75rem .5rem 0;
+}
+.scrpg-npc [data-roster-disclosure] > summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+.scrpg-npc [data-roster-disclosure][open] > summary { margin-block-end: .55rem; }
 @container npc-product (max-width: 470px) {
-    .scrpg-npc .npc-roster-slots:has(.has-member) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .scrpg-npc .npc-roster-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

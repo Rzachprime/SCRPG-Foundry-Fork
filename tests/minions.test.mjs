@@ -121,7 +121,7 @@ test("minion, summon, horde and hero roster templates render with shared art and
     assert.match(horde, /10 active/);
     assert.match(horde, /npc-product-count-picker/);
     assert.match(horde, /system.encounterMode/);
-    assert.match(horde, /system\.counts\.d8/);
+    assert.doesNotMatch(horde, /name="system\.counts/);
     assert.match(horde, /data-npc-action="group-save"/);
     const hero = hb.compile(await source("partials/hero-summons.hbs"))({
         canEditSummonLinks: true, summonLinks: [{ id, name: "Spirit", img: "tokens/spirit.webp",

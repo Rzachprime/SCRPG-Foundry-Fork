@@ -24,19 +24,49 @@
     {{#if overCapacity}}<p>This older group exceeds {{capacity}} roster slots. Remove members before adding more.</p>{{/if}}
     <ol class="npc-roster-slots SCRPG" aria-label="Minion roster slots">
       {{#each slots}}
-      <li class="npc-roster-slot{{#unless this}} is-empty{{/unless}}{{#if card.name}} has-member{{/if}}"
-          aria-label="{{#if card.name}}{{card.name}}: {{/if}}{{#if value}}{{value}}{{else if knockedOut}}Knocked out{{else}}Empty slot{{/if}}"
-          {{#if card.name}}title="{{card.name}}: {{#if knockedOut}}Knocked out{{else}}{{value}}{{/if}}"{{/if}}>
-        {{#if card.name}}
-        <span class="npc-roster-identity">
-          {{#if card.img}}<img src="{{card.img}}" alt="" loading="lazy" />{{/if}}
-          <span>{{card.name}}</span>
-        </span>
-        {{/if}}
-        {{#if value}}{{scrpgDieLabel value true}}{{else if knockedOut}}<span aria-hidden="true">KO</span>{{else}}<span aria-hidden="true">-</span>{{/if}}
-      </li>{{/each}}
+      <li class="npc-roster-slot{{#unless this}} is-empty{{/unless}}{{#if selected}} is-selected{{/if}}">
+        {{#if this}}
+          <button class="npc-roster-member" type="button" data-roster-select="{{key}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}" aria-label="Details for {{name}}" title="{{name}}: {{status}}">
+            <span class="npc-roster-identity">
+              {{#if card.img}}<img src="{{card.img}}" alt="" loading="lazy" />{{/if}}
+              <span>{{name}}</span>
+            </span>
+            {{#if value}}{{scrpgDieLabel value true}}{{else}}<span aria-hidden="true">KO</span>{{/if}}
+          </button>
+          {{#if ../editable}}
+          <label class="npc-roster-defeated" title="Defeated">
+            <input type="checkbox" data-scrpg-local data-roster-defeated="{{key}}" {{checked knockedOut}} aria-label="Defeated: {{name}}" />
+            <span aria-hidden="true">KO</span>
+          </label>
+          {{/if}}
+        {{else}}<span aria-label="Empty slot">-</span>{{/if}}
+      </li>
+      {{/each}}
     </ol>
 </section>
+{{#if memberDetail}}
+<section class="npc-section npc-member-detail" aria-label="Selected minion">
+  <h3 data-roster-detail-focus tabindex="-1">{{memberDetail.name}}</h3>
+  <p><strong>Roster:</strong> {{memberDetail.status}}{{#if memberDetail.card.die}} &middot; Current rating {{memberDetail.card.die}}{{/if}}</p>
+  {{#if memberDetail.portrait}}<img class="npc-roster-detail-art" src="{{memberDetail.portrait}}" alt="" />{{/if}}
+  {{#if memberDetail.sourceAvailable}}
+    <h4>Description</h4><p class="npc-rules">{{memberDetail.description}}</p>
+    <h4>Abilities</h4>
+    <ul>{{#each memberDetail.abilities}}
+      <li><strong>{{name}}</strong>{{#if kind}} <small>{{kind}}</small>{{/if}}
+        <div class="npc-rules">{{{effect}}}</div>
+      </li>
+    {{else}}<li>None listed.</li>{{/each}}</ul>
+    <h4>Tactics</h4><p class="npc-rules">{{memberDetail.tactics}}</p>
+    {{#if memberDetail.canOpenSource}}<button type="button" data-roster-open-source>Open source sheet</button>{{/if}}
+  {{else}}
+    <p>{{#if memberDetail.card}}The source actor is unavailable. You can still manage this roster entry.{{else}}This member came from a saved group count and has no linked Individual Minion actor.{{/if}}</p>
+  {{/if}}
+  {{#if editable}}<button type="button" data-npc-action="remove-roster-member" data-slot-key="{{memberDetail.key}}">Remove from roster</button>{{/if}}
+</section>
+{{/if}}
+<details class="npc-section" data-roster-disclosure="appearance" {{#if appearanceOpen}}open{{/if}}>
+  <summary>Group artwork, description and shared abilities</summary>
 {{/if}}
 <div class="npc-product-spread{{#if productLargeArt}} npc-product-spread-large{{/if}}">
   <aside class="npc-product-art">
@@ -74,3 +104,4 @@
     </section>
   </div>
 </div>
+{{#if productGroup}}</details>{{/if}}

@@ -15,6 +15,7 @@ globalThis.foundry = {
         ActorSheet: class {
             constructor(actor) { this.actor = actor; this.isEditable = actor.isOwner; }
             getData() { return {actor: this.actor}; }
+            activateListeners() {}
             _updateObject(_event, data) { return this.actor.update(data); }
             render() {}
         },
@@ -111,6 +112,7 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
         ["singleMinion","minion-npc", SCRPGMinionSheet,"Harbor Scout","#2a4357","#89b7d1"],
         ["minionGroup","minion-group-npc", SCRPGMinionGroupSheet,"Lantern Runners","#3e394c","#d65e62"]
     ];
+    globalThis.game = {user:{}};
     const views=[];
     for (const [type,template,Sheet,name,base,highlight] of types) {
         const actor=fixtureActor(type,{name,img:art(base,highlight),prototypeToken:{texture:{src:art("#364955","#6bb989")}}});
@@ -130,6 +132,14 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
             actor.system.encounterOnePerHero = true;
         }
         const sheet=new Sheet(actor);
+        if (type === "minionGroup") {
+            sheet._rosterSelection = "member-harbor";
+            foundry.utils = {fromUuid:async () => fixtureActor("singleMinion", {
+                documentName:"Actor", img:art("#45627a","#89b7d1"), items:actor.items,
+                system:{description:"Scouts the northern docks for floods.",notes:"Signal before entering."},
+                testUserPermission:()=>true
+            })};
+        }
         const markup=hb.compile(await readFile(href("templates/sheets/"+template+".hbs"),"utf8"));
         const data=await sheet.getData({});
         const html=markup(data);
@@ -151,7 +161,10 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
             assert.equal((html.match(/class="npc-roster-slot[ "]/g) ?? []).length, 12);
             assert.match(html, /title="Harbor Scout: d6"/);
             assert.match(html, /title="Gate Runner: Knocked out"/);
-            assert.equal((html.match(/class="npc-roster-identity"/g) ?? []).length, 2);
+            assert.match(html, /data-roster-select="member-harbor" aria-pressed="true"/);
+            assert.match(html, /data-roster-defeated="member-harbor"/);
+            assert.match(html, /data-roster-detail-focus[\s\S]*Scouts the northern docks/);
+            assert.doesNotMatch(html,/name="system\.counts|reinforce-group|Roster counts and reinforcements/);
         }
         views.push([type,html]);
     }
@@ -211,26 +224,49 @@ test("drop adds one active member by die, serializes at twelve, and rejects inva
     assert.equal(actor.system.counts.d8, 1);
 });
 
-test("group forms and reinforcements share cap without overwriting untouched counts", async () => {
+test("group form writes no roster state; slot actions conserve twelve and free a place only on removal", async () => {
     const {actor,sheet} = writableGroup();
-    actor.system.counts.d6 = 10;
-    actor.system.defeatedCount = 1;
-    const field = { defaultValue:"10" };
-    sheet.form = { elements: { namedItem: key => key === "system.counts.d6" ? field : null },
-        querySelector: () => ({value:"1"}) };
-    const added = sheet.handleNPCAction("reinforce-group");
-    const labelEdit = sheet._updateObject({}, {"system.encounterMode":"6", "system.counts.d6":10});
-    await Promise.all([added,labelEdit]);
-    assert.equal(actor.system.counts.d6, 11);
-    assert.equal(actor.system.encounterMode, "6");
-    await assert.rejects(sheet.handleNPCAction("reinforce-group"), /at most 12/);
-    assert.equal(await sheet._updateObject({}, {"system.defeatedCount":2}), false);
-    assert.equal(await sheet._updateObject({}, {"system.counts.d6":12}), false);
-    actor.system.counts.d6 = 14;
-    assert.ok(await sheet._updateObject({}, {"system.counts.d6":13}));
-    assert.equal(await sheet._updateObject({}, {"system.counts.d6":14}), false);
-    assert.equal(actor.system.counts.d6, 13);
-    assert.equal(actor.system.defeatedCount, 1);
+    actor.system.counts.d6 = 12;
+    actor.system.memberCards = [{id:"harbor",sourceUuid:"Actor.Harbor",name:"Harbor Scout",
+        img:"harbor.svg",die:"d6",knockedOut:false}];
+    sheet._rosterSelection = "member-harbor";
+    await sheet._updateObject({}, {"system.encounterMode":"6", "system.counts.d6":10});
+    assert.equal(actor.system.counts.d6,12);
+    assert.equal(actor.system.encounterMode,"6");
+    const getSlot = () => sheet.rosterSlots().find(slot => slot?.card?.id === "harbor");
+    await sheet.changeSlot(getSlot(),"toggle",true);
+    assert.equal(actor.system.counts.d6,11);
+    assert.equal(actor.system.defeatedCount,1);
+    assert.equal(sheet._rosterSelection,"member-harbor");
+    await sheet.changeSlot(getSlot(),"toggle",false);
+    assert.equal(actor.system.counts.d6,12);
+    assert.equal(actor.system.defeatedCount,0);
+    await sheet.handleNPCAction("remove-roster-member",{dataset:{slotKey:"member-harbor"}});
+    assert.equal(actor.system.counts.d6,11);
+    assert.equal(actor.system.memberCards.length,0);
+    assert.equal(sheet._rosterSelection,undefined);
+});
+
+test("inline details require observer permission and tolerate missing compendium actors", async () => {
+    const {actor,sheet} = writableGroup();
+    actor.system.counts.d6 = 1;
+    actor.system.memberCards = [{id:"link",sourceUuid:"Compendium.scrpg.demo.Actor.ref",
+        name:"Harbor Scout",img:"harbor.svg",die:"d6",knockedOut:false}];
+    sheet._rosterSelection = "member-link";
+    globalThis.game = {user:{}};
+    const source = fixtureActor("singleMinion", { documentName:"Actor", system:{description:"private"},
+        testUserPermission:(_user, level) => level === "OWNER"});
+    foundry.utils = {fromUuid:async () => source};
+    let view = await sheet.getData({});
+    assert.equal(view.memberDetail.sourceAvailable,false);
+    assert.equal(view.memberDetail.description,undefined);
+    source.testUserPermission = (_user,level) => level === "OBSERVER";
+    view = await sheet.getData({});
+    assert.equal(view.memberDetail.description,"private");
+    foundry.utils.fromUuid = async () => { throw new Error("Missing compendium"); };
+    view = await sheet.getData({});
+    assert.equal(view.memberDetail.sourceAvailable,false);
+    assert.equal(view.memberDetail.name,"Harbor Scout");
 });
 
 test("batch damage saves occupy the same roster slots, even for a legacy oversized group", async () => {
@@ -250,7 +286,26 @@ test("batch damage saves occupy the same roster slots, even for a legacy oversiz
     assert.equal(actor.system.defeatedCount, 1);
     assert.equal((await sheet.getData({})).occupancy, 13);
     assert.equal(actor.system.memberCards[0].knockedOut, true);
-    await sheet._updateObject({}, {"system.defeatedCount":0});
+    // Roster overflow remains legal for processing. Remove an anonymous
+    // member first to bring the legacy KO card into the visible 12 slots.
+    await sheet.changeSlot(sheet.rosterSlots()[0],"remove");
+    await sheet.changeSlot(sheet.rosterSlots().find(slot=>slot?.knockedOut),"remove");
     assert.deepEqual(actor.system.memberCards, []);
-    assert.equal((await sheet.getData({})).occupancy, 12);
+    assert.equal((await sheet.getData({})).occupancy, 11);
+});
+
+
+test("roster button selection and defeated change use independent listeners", async () => {
+    const {actor,sheet} = writableGroup();
+    actor.system.counts.d6 = 2;
+    actor.system.memberCards = ["one","two"].map(id=>({id,name:id,img:"",sourceUuid:"",die:"d6",knockedOut:false}));
+    const events = new Map();
+    const html = {find(selector) { return {on(event, fn) { events.set(selector + event,fn); }}; }};
+    sheet.activateListeners(html);
+    events.get("[data-roster-select]click")({currentTarget:{dataset:{rosterSelect:"member-one"}}});
+    const checkbox={checked:true,dataset:{rosterDefeated:"member-two"},ownerDocument:{},isConnected:true};
+    await events.get("[data-roster-defeated]change")({currentTarget:checkbox});
+    assert.equal(sheet._rosterSelection,"member-one");
+    assert.equal(actor.system.memberCards.find(item=>item.id==="one").knockedOut,false);
+    assert.equal(actor.system.memberCards.find(item=>item.id==="two").knockedOut,true);
 });

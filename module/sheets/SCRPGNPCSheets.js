@@ -1,8 +1,8 @@
 import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, villainHealthZone,
     villainRollFormula, summarizeRoll, lieutenantSave, lowerLieutenantDie, minionSave, summonDieFromEffect, minionAllowedActions,
-    groupCounts, groupReinforce, groupRequestedRolls, groupDamageSaves, prototypePortraitUpdate, GROUP_ROLL_LIMIT, GROUP_CAPACITY, groupSize, groupOccupancy, assertGroupCapacity, groupEncounterMode } from "../npcs/rules.js";
+    groupCounts, groupReinforce, groupRequestedRolls, groupDamageSaves, prototypePortraitUpdate, GROUP_ROLL_LIMIT, GROUP_CAPACITY, groupSize, groupOccupancy, groupEncounterMode } from "../npcs/rules.js";
 
-import { createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCardSlots } from "../npcs/group-member-cards.js";
+import { createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCardSlots, changeRosterSlot } from "../npcs/group-member-cards.js";
 
 const dice = DIE_SIDES.map(n => ({ value: "d" + n, label: "d" + n }));
 const label = (value) => String(value ?? "");
@@ -377,6 +377,40 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
     get template() { return "systems/scrpg/templates/sheets/minion-group-npc.hbs"; }
     get allowedActions() { return minionAllowedActions(this.actor.system.commandedAction); }
 
+    rosterSlots(system = this.actor.system) {
+        return memberCardSlots(system.memberCards, system.counts, system.defeatedCount, GROUP_CAPACITY)
+            .map((slot, index) => {
+                if (!slot) return null;
+                const key = slot.card ? "member-" + slot.card.id : "anonymous-" + index;
+                return {...slot, key, selected: key === this._rosterSelection,
+                    name: slot.card?.name || "Minion " + (index + 1),
+                    status: slot.knockedOut ? "Knocked out" : slot.value};
+            });
+    }
+
+    async visibleMemberSource(slot) {
+        if (!slot?.card?.sourceUuid) return null;
+        // A visible Limited actor is not permission to read its full notes/items.
+        const source = await foundry.utils.fromUuid(slot.card.sourceUuid).catch(() => null);
+        return source?.documentName === "Actor" && source.type === "singleMinion" &&
+            source.visible && source.testUserPermission(game.user, "OBSERVER") ? source : null;
+    }
+
+    async memberDetail(slot) {
+        if (!slot) return null;
+        const source = await this.visibleMemberSource(slot);
+        const abilities = [];
+        for (const item of source?.items ?? []) {
+            if (!["ability", "power"].includes(item.type)) continue;
+            const text = item.type === "power" ? item.system.description : item.system.gameText;
+            abilities.push({name: item.name, kind: item.type === "power" ? "Power" : item.system.type,
+                effect: await foundry.applications.ux.TextEditor.implementation.enrichHTML(text ?? "")});
+        }
+        return {...slot, sourceAvailable: Boolean(source), canOpenSource: Boolean(source?.sheet),
+            portrait: source?.img || slot.card?.img, description: source?.system.description,
+            tactics: source?.system.notes, abilities};
+    }
+
     async getData(options) {
         const data = await super.getData(options);
         const sys = this.actor.system;
@@ -385,17 +419,76 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             ...BASIC_ACTIONS.map(name => ({ id: name, name }))];
         const activeCount = groupSize(counts);
         const mode = groupEncounterMode(sys);
-        const slots = memberCardSlots(sys.memberCards, counts, sys.defeatedCount, GROUP_CAPACITY);
+        const slots = this.rosterSlots(sys);
         const occupancy = groupOccupancy(counts, sys.defeatedCount);
         return { ...data, titleLabel: "Minion Control", basicActions: this.allowedActions,
             productGroup: true, productCanEditCount: data.editable, productCount: mode, productPerHero: mode === "H",
             encounterChoices: ["H", ...Array.from({length: GROUP_CAPACITY}, (_, i) => String(i + 1))]
                 .map(value => ({value, label: value === "H" ? "Ⓗ" : value, selected: value === mode})),
             slots, occupancy, capacity: GROUP_CAPACITY, overCapacity: occupancy > GROUP_CAPACITY,
+            memberDetail: await this.memberDetail(slots.find(slot => slot?.selected)),
+            batchOpen: this._rosterDisclosures?.batch, appearanceOpen: this._rosterDisclosures?.appearance,
             actionChoices: selectOptions(actionChoices, sys.commandedAction), buckets: dice.map(d => ({
                 ...d, count: counts[d.value], selected: sys.dieType === d.value
             })), activeCount, rollLimit: GROUP_ROLL_LIMIT
         };
+    }
+
+    activateListeners(html) {
+        super.activateListeners(html);
+        const slots = new Map(this.rosterSlots().filter(Boolean).map(slot => [slot.key, slot]));
+        html.find("[data-roster-select]").on("click", event => {
+            const key = event.currentTarget.dataset.rosterSelect;
+            if (!slots.has(key)) return;
+            this._rosterSelection = key;
+            this._rosterFocus = {detail: true};
+            this.render(false);
+        });
+        html.find("[data-roster-open-source]").on("click", async () => {
+            const source = await this.visibleMemberSource(slots.get(this._rosterSelection));
+            source?.sheet?.render(true);
+        });
+        html.find("[data-roster-disclosure]").on("toggle", event => {
+            const {open, dataset} = event.currentTarget;
+            (this._rosterDisclosures ??= {})[dataset.rosterDisclosure] = open;
+        });
+        html.find("[data-roster-defeated]").on("change", async event => {
+            const checkbox = event.currentTarget;
+            try {
+                const result = await this.changeSlot(slots.get(checkbox.dataset.rosterDefeated),
+                    "toggle", checkbox.checked, checkbox === checkbox.ownerDocument.activeElement);
+                if (!result && checkbox.isConnected) checkbox.checked = !checkbox.checked;
+            } catch (error) {
+                checkbox.checked = !checkbox.checked;
+                notify(error);
+            }
+        });
+        const focus = this._rosterFocus;
+        this._rosterFocus = undefined;
+        if (focus?.detail) html.find("[data-roster-detail-focus]")[0]?.focus();
+        else if (focus?.key) {
+            [...html.find("[data-roster-defeated]")]
+                .find(element => element.dataset.rosterDefeated === focus.key)?.focus();
+        }
+    }
+
+    async changeSlot(slot, action, defeated, focus = false) {
+        if (!slot || !this.isEditable || !this.actor.isOwner) return false;
+        return this.queueGroupWrite(async () => {
+            if (!this.isEditable || !this.actor.isOwner) return false;
+            const live = this.actor.system;
+            const currentSlot = slot.card
+                ? this.rosterSlots(live).find(entry => entry?.card?.id === slot.card.id)
+                : slot;
+            if (!currentSlot || (action === "toggle" && Boolean(currentSlot.knockedOut) === defeated)) return false;
+            const next = changeRosterSlot(live.memberCards, live.counts, live.defeatedCount,
+                currentSlot, action, live.dieType);
+            if (!next) return false;
+            if (action === "remove" && this._rosterSelection === slot.key) this._rosterSelection = undefined;
+            if (focus && slot.card) this._rosterFocus = {key: slot.key};
+            return this.actor.update({"system.counts": next.counts, "system.defeatedCount": next.defeated,
+                "system.memberCards": next.cards});
+        });
     }
 
     queueGroupWrite(write) {
@@ -424,33 +517,11 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
     }
 
     async _updateObject(event, formData) {
-        const rosterFields = [...dice.map(({value}) => "system.counts." + value), "system.defeatedCount"];
-        const patch = {...formData};
-        // ActorSheet serializes the whole form, including the displayed roster.
-        // Only queue intentional edits; stale, untouched inputs must not undo a drop.
-        for (const name of [...rosterFields, "system.encounterMode"]) {
-            if (!Object.hasOwn(patch, name)) continue;
-            const field = this.form?.elements?.namedItem(name);
-            const displayed = field?.options
-                ? [...field.options].find(option => option.defaultSelected)?.value
-                : field?.defaultValue;
-            if (displayed !== undefined && String(patch[name]) === displayed) delete patch[name];
-        }
-        return this.queueGroupWrite(async () => {
-            if (!this.isEditable || !this.actor.isOwner) return false;
-            const original = this.actor.system.counts;
-            const delta = Object.fromEntries(dice.flatMap(({value}) =>
-                Object.hasOwn(patch, "system.counts." + value) ? [[value, patch["system.counts." + value]]] : []));
-            const defeatedBefore = this.actor.system.defeatedCount;
-            const defeatedAfter = patch["system.defeatedCount"] ?? defeatedBefore;
-            if (Object.keys(delta).length || defeatedAfter !== defeatedBefore) {
-                try {
-                    const counts = assertGroupCapacity(original, {...original, ...delta}, defeatedBefore, defeatedAfter);
-                    patch["system.memberCards"] = reconcileMemberCards(this.actor.system.memberCards, counts, defeatedAfter);
-                } catch (error) { notify(error); this.render(false); return false; }
-            }
-            return Object.keys(patch).length ? super._updateObject(event, patch) : undefined;
-        });
+        // Roster state is written only by slot actions, drops and saves.
+        const fields = new Set(["name", "system.alias", "system.description", "system.notes",
+            "system.encounterMode", "system.commandedAction", "system.dieType", "system.saveModifier"]);
+        const patch = Object.fromEntries(Object.entries(formData).filter(([key]) => fields.has(key)));
+        return this.queueGroupWrite(() => this.isEditable && this.actor.isOwner && super._updateObject(event, patch));
     }
 
     saveFormula(die) {
@@ -461,13 +532,8 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
     }
 
     async handleNPCAction(action, button) {
-        if (action === "reinforce-group") {
-            if (!this.isEditable || !this.actor.isOwner) return false;
-            const count = this.form.querySelector("[data-reinforcement-count]").value;
-            return this.queueGroupWrite(() => {
-                const current = this.actor.system;
-                return this.actor.update({"system.counts": groupReinforce(current.counts, current.dieType, count, current.defeatedCount)});
-            });
+        if (action === "remove-roster-member") {
+            return this.changeSlot(this.rosterSlots().find(slot => slot?.key === button.dataset.slotKey), "remove");
         }
         if (["group-roll", "group-save", "group-ability"].includes(action)) {
             const die = "d" + dieSides(this.form.querySelector("[data-active-tier]").value);
