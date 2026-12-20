@@ -1,3 +1,4 @@
+import {openVillainCreation} from "../villain-creation.js";
 import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, villainHealthRanges, villainHealthZone, villainHealthEdit,
     villainRollFormula, lieutenantSave, lowerLieutenantDie, minionSave, summonDieFromEffect, minionAllowedActions,
     groupCounts, groupReinforce, groupRequestedRolls, groupDamageSaves, prototypePortraitUpdate, GROUP_ROLL_LIMIT, GROUP_CAPACITY, groupSize, groupOccupancy, groupEncounterMode } from "../npcs/rules.js";
@@ -244,6 +245,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     async handleNPCAction(action, button) {
+        if (action === "villain-creation") return openVillainCreation(this);
         if (action === "choose-portrait") {
             return this.chooseArtwork(this.actor.img, img => ({ img }));
         }
@@ -317,6 +319,16 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
 }
 
 export class SCRPGVillainSheet extends NPCSheet {
+    async _onDropItem(event, data) {
+        if (!this.isEditable || !this.actor.isOwner) return false;
+        const item = await Item.implementation.fromDropData(data);
+        if (["villainApproach", "villainArchetype"].includes(item?.type)) {
+            if (!item.visible) return false;
+            return openVillainCreation(this, [item]);
+        }
+        return super._onDropItem(event, data);
+    }
+
     static get defaultOptions() {
         return { ...super.defaultOptions, width: 820 };
     }
