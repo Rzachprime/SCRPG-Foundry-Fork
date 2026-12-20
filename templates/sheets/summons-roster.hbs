@@ -35,11 +35,30 @@
         {{#if combat}}
           <p><strong>Current die:</strong> {{detail.die}} · <strong>Save modifier:</strong> {{detail.saveModifier}}</p>
           <p><strong>Basic action(s):</strong> {{detail.actions}}</p>
+          {{#if detail.combatCanRoll}}
+            <section data-summon-combat-card>
+              <div class="npc-compact-action-icons" role="group" aria-label="Basic actions">
+              {{#each detail.basicActions}}
+                <button type="button" data-summon-combat="roll-action" data-summon-combat-uuid="{{../selected}}" data-summon-basic-action="{{name}}" aria-label="{{name}}" title="{{name}}">
+                  <img src="systems/scrpg/dist/art/actions/{{key}}.svg" alt="" aria-hidden="true" />
+                </button>
+              {{/each}}
+              </div>
+              <h4>Damage Save</h4>
+              <div class="npc-grid">
+                <label>Incoming damage <input data-summon-damage type="number" min="0" max="10000" step="1" value="0" /></label>
+                <label class="npc-check"><input data-summon-save-twice type="checkbox" /> Roll twice, take higher (if allowed)</label>
+              </div>
+              <button type="button" data-summon-combat="save" data-summon-combat-uuid="{{selected}}">Resolve damage</button>
+            </section>
+          {{else}}
+            {{#if detail.combatEditable}}<p><small>Only active Summons can act or save.</small></p>{{/if}}
+          {{/if}}
           <h4>Signature Abilities</h4>
           {{#each detail.abilities}}
             <details><summary>{{name}}{{#if kind}} ({{kind}}){{/if}}</summary><div class="npc-rules">{{{text}}}</div></details>
           {{else}}<p>No signature abilities yet.</p>{{/each}}
-          <p><small>To roll or change this Summon, open its source sheet.</small></p>
+          <p><small>Open the source sheet for full controls. Combat here updates the linked Summon.</small></p>
         {{else}}
           {{#if detail.alias}}<p><strong>Alias:</strong> {{detail.alias}}</p>{{/if}}
           {{#if detail.summoner}}<p><strong>Summoner:</strong> {{detail.summoner}}</p>{{/if}}

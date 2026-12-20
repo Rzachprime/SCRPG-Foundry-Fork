@@ -113,17 +113,28 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
         // Recheck after awaits, so a concurrent change of access cannot leave shown data.
         if (readableSummon(source.uuid, game, game.user) !== source) return null;
         const summoner = game.actors.get(system.summonerId);
+        const actions = minionAllowedActions(system.commandedAction);
+        const status = stateLabel(system);
+        const combatEditable = this.rosterEditable && source.isOwner && source.sheet?.isEditable
+            && typeof source.sheet.runRosterCombat === "function";
         return {
             name: source.name, img: source.img, token: source.prototypeToken?.texture?.src,
-            status: stateLabel(system), die: system.dieType, saveModifier: system.saveModifier,
+            status, die: system.dieType, saveModifier: system.saveModifier, combatEditable,
+            combatCanRoll: combatEditable && status === "Active",
+            basicActions: actions.map(name => ({name, key:name.toLowerCase()})),
             alias: system.alias, origin: system.summonOrigin,
             summoner: summoner?.type === "hero" && summoner.testUserPermission(game.user, "OBSERVER") ? summoner.name : "",
             timing: turnTimings[system.turnTiming], duration: durationModes[system.durationMode],
             durationNotes: system.durationNotes,
-            actions: minionAllowedActions(system.commandedAction).join(", "),
+            actions: actions.join(", "),
             forms: entries.filter(row => row.type === "minionForm"),
             abilities: entries.filter(row => row.type === "ability")
         };
+    }
+
+    _onChangeInput(event) {
+        if (event.target?.matches("[data-summon-damage], [data-summon-save-twice]")) return;
+        return super._onChangeInput(event);
     }
 
     _disableFields(form) {
@@ -149,6 +160,7 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
                 this.render(false);
             }],
             ["[data-summon-open]", button => this.openSource(button.dataset.summonOpen)],
+            ["[data-summon-combat]", button => this.runSourceCombat(button)],
             ["[data-summon-unlink]", button => this.changeLink(button.dataset.summonUnlink, false)]
         ]) {
             html.find(selector).on("click", event => {
@@ -172,6 +184,29 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
         };
         this._sourceHooks = ["updateActor", "deleteActor", "createItem", "updateItem", "deleteItem"]
             .map(event => [event, Hooks.on(event, refresh)]);
+    }
+
+    async runSourceCombat(button) {
+        const {summonCombat: command, summonCombatUuid: uuid, summonBasicAction: action} = button.dataset;
+        if (!this.rosterEditable || !this.summonUuids.includes(uuid)) return false;
+        const source = readableSummon(uuid, game, game.user);
+        if (!source?.isOwner || !source.sheet?.isEditable || source.system.dismissed || source.system.knockedOut
+            || typeof source.sheet.runRosterCombat !== "function") return false;
+        if (command === "roll-action") {
+            if (!minionAllowedActions(source.system.commandedAction).includes(action)) return false;
+            return source.sheet.runRosterCombat(command, {action});
+        }
+        if (command === "save") {
+            const card = button.closest("[data-summon-combat-card]");
+            const damageField = card?.querySelector("[data-summon-damage]");
+            if (!damageField?.value.trim() || !damageField.checkValidity()) {
+                warn("Enter incoming damage as a whole number from 0 to 10000.");
+                return false;
+            }
+            const twice = card.querySelector("[data-summon-save-twice]")?.checked;
+            return source.sheet.runRosterCombat(command, {damage: damageField.value, twice});
+        }
+        return false;
     }
 
     openSource(uuid) {

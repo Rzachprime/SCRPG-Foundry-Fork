@@ -843,6 +843,20 @@ export class SCRPGSummonSheet extends SCRPGMinionSheet {
     }
     get inactive() { return super.inactive || Boolean(this.actor.system.dismissed); }
 
+    // The roster owns its own local damage fields; a source sheet can be closed.
+    async runRosterCombat(command, inputs = {}) {
+        if (!this.actor.isOwner || !this.isEditable || this.inactive || this._npcBusy) return false;
+        if (command === "roll-action" && !this.allowedActions.includes(inputs.action)) return false;
+        if (command !== "roll-action" && command !== "save") return false;
+        this._npcBusy = true;
+        try {
+            if (command === "save") return await this.resolveCompactDamage(inputs.damage, inputs.twice);
+            return await super.handleNPCAction(command, {dataset:{actionName:inputs.action}});
+        } finally {
+            this._npcBusy = false;
+        }
+    }
+
     async getData(options) {
         const data = await super.getData(options);
         const heroes = [...game.actors].filter(actor => actor.type === "hero" && actor.visible);

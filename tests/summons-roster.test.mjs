@@ -23,7 +23,7 @@ globalThis.Hooks={
 };
 globalThis.ui={notifications:{warn:text=>warnings.push(text)}};
 globalThis.foundry={
-    utils:{mergeObject:(old,next)=>({...old,...next})},
+    utils:{mergeObject:(old,next)=>({...old,...next}),escapeHTML:x=>x},
     appv1:{sheets:{ActorSheet}},
     applications:{ux:{TextEditor:{implementation:{
         getDragEventData:event=>JSON.parse(event.dataTransfer.getData("text/plain")),
@@ -113,8 +113,10 @@ test("real rendered sheet exposes Overview/Combat, opens the actual selected Act
     const hb=createRequire(join(process.env.FOUNDRY_APP_ROOT,"package.json"))("handlebars");
     const render=hb.compile(await readFile(new URL("../templates/sheets/summons-roster.hbs",import.meta.url),"utf8"));
     const opens=[];
+    const calls=[];
     const first=makeSummon(1);
-    const second=makeSummon(2,{sheet:{isV2:true,render:options=>opens.push(options)},items:[
+    const second=makeSummon(2,{isOwner:true,sheet:{isV2:true,isEditable:true,render:options=>opens.push(options),
+        runRosterCombat:(cmd,data)=>calls.push([cmd,data])},items:[
         {name:"Blazing Volley",type:"ability",system:{type:"A",gameText:"<p>Spell effect.</p>"}},
         {name:"Mirror Spirit",type:"minionForm",system:{description:"<p>Mirrors foes.</p>"}}
     ]});
@@ -122,8 +124,8 @@ test("real rendered sheet exposes Overview/Combat, opens the actual selected Act
     await drop(sheet,first.uuid);await drop(sheet,second.uuid);
     const handlers=new Map();
     sheet.activateListeners({find:selector=>({on:(_event,fn)=>handlers.set(selector,fn)})});
-    const click=async (selector,dataset)=>{
-        handlers.get(selector)({preventDefault(){},currentTarget:{dataset}});
+    const click=async (selector,dataset,button={})=>{
+        handlers.get(selector)({preventDefault(){},currentTarget:{dataset,...button}});
         await flush();
     };
     const overview=render(await sheet.getData());
@@ -135,6 +137,23 @@ test("real rendered sheet exposes Overview/Combat, opens the actual selected Act
     assert.match(combat,/Blazing Volley/);
     assert.match(combat,/<p>Spell effect.<\/p>/);
     assert.doesNotMatch(combat,/Mirror Spirit/);
+    assert.match(combat,/data-summon-combat="roll-action" data-summon-combat-uuid="Actor.summon2" data-summon-basic-action="Attack"/);
+    assert.match(combat,/data-summon-combat="save"/);
+    assert.doesNotMatch(combat,/data-summon-basic-action="Boost"/);
+    const roll={summonCombat:"roll-action",summonCombatUuid:second.uuid,summonBasicAction:"Attack"};
+    const damage={summonCombat:"save",summonCombatUuid:second.uuid};
+    const nested={closest:selector=>{
+        assert.equal(selector,"[data-summon-combat-card]");
+        return {querySelector:key=>key==="[data-summon-damage]" ? {value:"3",checkValidity:()=>true} : {checked:true}};
+    }};
+    await click("[data-summon-combat]",roll);
+    await click("[data-summon-combat]",{...roll,summonBasicAction:"Boost"});
+    await click("[data-summon-combat]",damage,nested);
+    assert.deepEqual(calls,[["roll-action",{action:"Attack"}],["save",{damage:"3",twice:true}]]);
+    second.isOwner=false;
+    await click("[data-summon-combat]",roll);
+    assert.doesNotMatch(render(await sheet.getData()),/data-summon-combat=/);
+    second.isOwner=true;
     await click("[data-summon-open]",{summonOpen:second.uuid});
     assert.deepEqual(opens,[{force:true}]);
     const before=sheet.renderings ?? 0;
@@ -142,6 +161,8 @@ test("real rendered sheet exposes Overview/Combat, opens the actual selected Act
     hooks.get("updateActor")(second);
     assert.equal(sheet.renderings,before+1);
     assert.match(render(await sheet.getData()),/Dismissed/);
+    await click("[data-summon-combat]",damage,nested);
+    assert.equal(calls.length,2);
     await click("[data-summon-select]",{summonSelect:first.uuid});
     assert.match(render(await sheet.getData()),/data-summon-open="Actor.summon1"/);
     await click("[data-summon-unlink]",{summonUnlink:first.uuid});
@@ -149,4 +170,28 @@ test("real rendered sheet exposes Overview/Combat, opens the actual selected Act
     assert.equal(game.actors.get(first.id),first);
     await sheet.close();
     assert.equal(hooks.size,0);
+});
+
+test("the real Summon sheet accepts inline commands without a separately open source form",async()=>{
+    const {SCRPGSummonSheet}=await import("../module/sheets/SCRPGNPCSheets.js");
+    const {MODEL_DEFAULTS}=await import("../module/data/definitions.js");
+    const source=makeSummon(5,{isOwner:true,system:{...structuredClone(MODEL_DEFAULTS.Actor.summon),dieType:"d8"}});
+    const damageCalls=[], rollCalls=[];
+    foundry.documents={ChatMessage:{getSpeaker:({actor})=>({actor:actor.id})}};
+    foundry.dice={Roll:class {
+        constructor(formula){this.formula=formula;}
+        async evaluate(){return this;}
+        async toMessage(message){rollCalls.push({formula:this.formula,...message});}
+    }};
+    const sheet=new SCRPGSummonSheet(source);
+    Object.defineProperty(sheet,"form",{get(){throw Error("Source form is closed");}});
+    sheet.resolveCompactDamage=async (...args)=>damageCalls.push(args);
+    assert.equal(await sheet.runRosterCombat("roll-action",{action:"Boost"}),false);
+    await sheet.runRosterCombat("roll-action",{action:"Attack"});
+    assert.deepEqual(rollCalls,[{formula:"d8",speaker:{actor:source.id},flavor:"Attack"}]);
+    await sheet.runRosterCombat("save",{damage:"3",twice:true});
+    assert.deepEqual(damageCalls,[["3",true]]);
+    source.system.knockedOut=true;
+    assert.equal(await sheet.runRosterCombat("save",{damage:"3",twice:true}),false);
+    assert.equal(damageCalls.length,1);
 });
