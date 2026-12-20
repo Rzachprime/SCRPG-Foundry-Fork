@@ -178,7 +178,11 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
         if (type === "minionGroup") {
             assert.match(combatCard,/data-npc-action="member-roll-ability"/);
             assert.doesNotMatch(combatCard,/name="system\./);
-        } else assert.match(combatCard,/name="system.dieType"/);
+        } else {
+            assert.equal((combatCard.match(/data-npc-action="set-current-die"/g)??[]).length,5);
+            assert.match(combatCard,/npc-combat-portrait/);
+            assert.doesNotMatch(combatCard,/choose-portrait|choose-product-token|portrait-to-token|Prototype token|npc-product-art-preview/);
+        }
         assert.equal((html.match(/name="system.notes"/g)??[]).length,1);
         if(type==="minionGroup") {
             assert.match(html,/name="system.encounterMode"/);

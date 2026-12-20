@@ -1,0 +1,14 @@
+<div class="npc-current-die">
+  <span>Current die</span>
+  <details class="npc-current-die-picker SCRPG">
+    <summary aria-label="Current die: {{system.dieType}}. Choose die" title="Choose die">{{scrpgDieLabel system.dieType true}}</summary>
+    <div class="npc-current-die-options">
+      {{#each savingDie}}
+      <button type="button" data-npc-action="set-current-die" data-npc-rating="{{value}}"
+        aria-label="Set current die to {{value}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}">
+        <span aria-hidden="true">{{scrpgDieLabel value true}}</span><span>{{label}}</span>
+      </button>
+      {{/each}}
+    </div>
+  </details>
+</div>

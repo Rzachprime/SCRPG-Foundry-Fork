@@ -21,19 +21,24 @@
 }
 .scrpg-npc .npc-compact-action-icons button img { width: 1.55rem; height: 1.55rem; border: 0; }
 .scrpg-npc .npc-compact-chip-builder {
-    display: flex;
-    flex-wrap: wrap;
-    gap: .25rem;
-    align-items: end;
-    padding: .32rem;
+    min-width: 0;
+    margin: 0;
+    padding: .28rem .36rem .34rem;
     border: 1px solid #b68872;
-    background: #fae8d4;
+    background-color: #fae8d4;
+    background-image: linear-gradient(95deg, #fae8d4 40%, transparent),
+        radial-gradient(circle, #99745d44 .7px, transparent 1px);
+    background-size: 100% 100%, 5px 5px;
 }
+.scrpg-npc .npc-compact-chip-builder legend { padding: 0 .2rem; font-weight: 800; }
+.scrpg-npc .npc-compact-chip-inputs { display: flex; flex-wrap: wrap; gap: .25rem .4rem; align-items: end; }
+.scrpg-npc .npc-compact-move-hint { font-size: .78rem; color: #514155; }
 .scrpg-npc .npc-compact-chip-builder input[type="number"] { max-width: 4rem; }
 .scrpg-npc .npc-compact-chip-builder button { white-space: nowrap; }
 .scrpg-npc .npc-compact-trays { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9.5rem),1fr)); gap: .25rem; }
 .scrpg-npc .npc-compact-tray { min-width: 0; padding: .3rem; border: 1px dashed #9a6971; background: #fffef5; }
 .scrpg-npc .npc-compact-tray h4 { display: flex; gap: .2rem; flex-wrap: wrap; font-weight: 800; }
+.scrpg-npc .npc-compact-tray[data-npc-chip-tray="pool"] { border-style: solid; }
 .scrpg-npc .npc-compact-tray h4 small { color: #514155; }
 .scrpg-npc .npc-compact-tray ul { list-style: none; padding: 0; }
 .scrpg-npc .npc-compact-tray-empty { font-size: .72rem; }
@@ -55,6 +60,9 @@
 .scrpg-npc .npc-compact-chip button { width: 1.35rem; height: 1.35rem; padding: 0; }
 .scrpg-npc .npc-compact-save { border-top: 1px solid #b68872; padding-top: .35rem; }
 .scrpg-npc .npc-compact-save :is(.npc-grid,details,p) { margin-bottom: .3rem; }
+.scrpg-npc .npc-compact-pending { display: flex; flex-wrap: wrap; gap: .28rem; align-items: center; margin-bottom: .27rem; }
+.scrpg-npc .npc-compact-pending span { color: #514155; font-size: .8rem; overflow-wrap: anywhere; }
+.scrpg-npc .npc-compact-autosave { margin-bottom: .27rem; }
 .scrpg-npc .npc-compact-save details summary { font-weight: 700; }
 .scrpg-npc .npc-compact-actions :is(button,input,select):focus-visible {
     outline: 2px solid #463969;

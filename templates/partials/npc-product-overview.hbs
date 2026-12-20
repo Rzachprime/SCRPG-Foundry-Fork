@@ -1,4 +1,5 @@
-<header class="npc-product-banner">
+<header class="npc-product-banner{{#if productBack}} npc-combat-banner{{/if}}{{#if productSidekick}} npc-heroic-banner{{/if}}">
+  {{#if productBack}}{{#if npcPortrait}}<img class="npc-combat-portrait" src="{{npcPortrait}}" alt="" />{{/if}}{{/if}}
   {{#if inlineMember}}
   <h3 class="npc-product-inline-name" data-roster-detail-focus tabindex="-1">{{npcName}}</h3>
   {{else}}
@@ -63,8 +64,12 @@
   <summary>Group artwork, description, powers and abilities</summary>
 {{/if}}
 {{#if inlineMember}}{{#unless sourceAvailable}}<p class="npc-rules npc-member-fallback">{{fallback}}</p>{{/unless}}{{/if}}
+{{#if productBack}}<div class="npc-page-toggle npc-combat-pages" role="group" aria-label="Sheet page">
+    <button type="button" data-npc-page="front" aria-pressed="false">Overview</button>
+    <button type="button" data-npc-page="back" aria-pressed="true">Combat</button>
+  </div>{{/if}}
 <div class="npc-product-spread{{#if productLargeArt}} npc-product-spread-large{{/if}}{{#if productBack}} npc-product-spread-combat{{/if}}">
-  <aside class="npc-product-art">
+  {{#unless productBack}}<aside class="npc-product-art">
     {{#if npcPortrait}}
     {{#if inlineMember}}
     <div class="npc-product-art-preview"><img src="{{npcPortrait}}" alt="" /></div>
@@ -94,7 +99,7 @@
       <button type="button" data-npc-page="back" aria-pressed="{{#if productBack}}true{{else}}false{{/if}}">Combat</button>
     </div>
     {{/if}}
-  </aside>
+  </aside>{{/unless}}
   <div class="npc-product-copy">
     {{#if productBack}}
     {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title=productAbilityLabel entries=abilities editable=false referenceOnly=true canRoll=combatCanRoll roll=abilityRoll productAbilities=true}}
@@ -103,11 +108,7 @@
       {{#if combatEditable}}
       <div class="npc-grid npc-combat-ratings">
         {{#unless inlineMember}}
-        <label>Current die
-          <select name="system.dieType">
-            {{#each savingDie}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-          </select>
-        </label>
+        {{> "systems/scrpg/templates/partials/npc-current-die.hbs"}}
         {{#if productMinion}}
         <label>Basic action
           <select name="system.commandedAction">

@@ -1,8 +1,9 @@
-import { EFFECT_MIME,validateCombatEffect } from "../combat-cards.js";
+import {EFFECT_MIME,combatDamageCard,validateCombatEffect} from "../combat-cards.js";
+import {activeCompactDamageActor,clearNpcDamage,compactDamageActorTypes,npcDamageState,queueNpcDamage,setNpcDamageOption} from "./damage-inbox.js";
 
 const CHIP_MIME="application/x-scrpg-npc-chip";
 const FLAG="npcCombatChips";
-const TRAYS=Object.freeze({pool:"Available Chips",action:"Actions",save:"Save Adjustments",damage:"Damage Adjustments"});
+const TRAYS=Object.freeze({pool:"Available Boosts / Hinders",action:"Action",save:"Save Adjustment",damage:"Damage Adjustment"});
 const MAX_CHIPS=24;
 const scopeKey = value => value==="self" || /^member-[a-zA-Z0-9_-]{1,40}$/.test(value ?? "") ? value : null;
 const chipId = value => /^[a-zA-Z0-9_-]{1,80}$/.test(value ?? "");
@@ -49,12 +50,15 @@ export function adjustedNpcSave(chips,incoming,legacySave = 0) {
 
 export function npcCombatView(actor, actions, scope="self", sheet) {
     const chips=npcChips(actor,scope);
+    const damage=npcDamageState(actor,scope);
+    const fields=scratch.get(sheet)?.get(scope);
     return {
+        autoSaveDamage:damage.auto,pendingDamage:damage.pending,
         actionIcons:actions.map(name=>({name,key:name.toLowerCase()})),
         chipTrays:Object.entries(TRAYS).map(([id,label])=>({id,label,total:npcChipTotal(chips,id),
             chips:chips.filter(chip=>chip.tray===id).map(chip=>({...chip,positive:chip.value>0,signed:chip.value>0 ? "+"+chip.value : String(chip.value)}))})),
-        scratch:scratch.get(sheet)?.get(scope)?.damage ?? 0,
-        scratchTwice:scratch.get(sheet)?.get(scope)?.twice ?? false,
+        scratch: damage.pending && fields?.damageKey!==damage.pending.key ? damage.pending.amount : fields?.damage ?? 0,
+        scratchTwice:damage.twice,
         scratchModifier:scratch.get(sheet)?.get(scope)?.modifier ?? 0
     };
 }
@@ -73,7 +77,7 @@ function modifyChips(sheet,scope,fn) {
 function addChip(chips,input) {
     const chip=cleanNpcChip(input);
     if (!chip || chips.some(row=>row.id===chip.id)) return null;
-    if (chips.length>=MAX_CHIPS) throw Error("Remove a chip before adding another (maximum 24 per NPC).");
+    if (chips.length>=MAX_CHIPS) throw Error("Remove a Boost or Hinder before adding another (maximum 24 per NPC).");
     return [...chips,chip];
 }
 
@@ -85,14 +89,12 @@ async function makeChip(sheet,button,scope) {
     const panel=button.closest("[data-npc-combat]");
     const amount=Number(panel?.querySelector("[data-npc-chip-amount]")?.value);
     const persistent=panel?.querySelector("[data-npc-chip-persistent]")?.checked===true;
-    if (!Number.isSafeInteger(amount) || amount<1 || amount>99) throw Error("Enter a chip magnitude from 1 to 99.");
+    if (!Number.isSafeInteger(amount) || amount<1 || amount>99) throw Error("Enter a Boost or Hinder value from 1 to 99.");
     const value=button.dataset.npcChipAction==="hinder" ? -amount : amount;
     return modifyChips(sheet,scope,chips=>addChip(chips,{id:foundry.utils.randomID(),tray:"pool",value,persistent}));
 }
 
-async function dropChip(sheet,zone,event) {
-    const {npcChipTray:tray}=zone.dataset;
-    const scope=controlScope(zone);
+async function dropChip(sheet,zone,event,tray,scope) {
     if (!Object.hasOwn(TRAYS,tray)) return;
     const transport=event.dataTransfer;
     if (transport.types.includes(CHIP_MIME)) {
@@ -122,11 +124,39 @@ function rememberInput(sheet, input) {
     if (!scope) return;
     const old=scratch.get(sheet) ?? new Map();
     const data=old.get(scope) ?? {};
-    if (input.matches("[data-npc-combat-damage]")) data.damage=input.value;
-    if (input.matches("[data-npc-combat-twice]")) data.twice=input.checked;
+    if (input.matches("[data-npc-combat-damage]")) {
+        data.damage=input.value;
+        data.damageKey=npcDamageState(sheet.actor,scope).pending?.key;
+    }
     if (input.matches("[data-member-save-modifier]")) data.modifier=input.value;
     old.set(scope,data);
     scratch.set(sheet,old);
+}
+
+export function resetNpcDamageScratch(sheet,scope="self") {
+    const data=scratch.get(sheet)?.get(scope);
+    if (data) { delete data.damage;delete data.damageKey; }
+}
+
+function allowedDamage(sheet,scope) {
+    return () => sheet.isEditable && sheet.actor.isOwner && (scope==="self" ? activeCompactDamageActor(sheet.actor) :
+        Boolean(sheet.rosterSlots?.().some(slot=>slot?.key===scope && slot.card && !slot.knockedOut)));
+}
+
+async function dropDamage(sheet,scope,card,panel) {
+    const allowed=allowedDamage(sheet,scope);
+    const result=await queueNpcDamage(sheet.actor,scope,card,allowed);
+    if (result.reason==="pending-damage") throw Error("Resolve or clear the current incoming damage before dropping another card.");
+    if (!result.queued) return;
+    const input=panel?.querySelector("[data-npc-combat-damage]");
+    if (input) {input.value=String(result.queued.amount);rememberInput(sheet,input);}
+    if (result.reason==="same-card" || !npcDamageState(sheet.actor,scope).auto || !allowed()) return;
+    const twice=npcDamageState(sheet.actor,scope).twice;
+    const modifier=panel?.querySelector("[data-member-save-modifier]")?.value ?? 0;
+    if (await sheet.resolveDroppedNpcDamage?.(result.queued.amount,twice,scope,modifier,result.queued.key)) {
+        resetNpcDamageScratch(sheet,scope);
+        if (input?.isConnected) input.value="0";
+    }
 }
 
 export function bindCompactNpcCombat(sheet, html) {
@@ -135,6 +165,12 @@ export function bindCompactNpcCombat(sheet, html) {
     bound.add(root);
     const run = promise => void promise.catch(error=>ui.notifications.warn(error?.message ?? String(error)));
     root.addEventListener("change",event=>{
+        const field=event.target.closest("[data-npc-field=autoSaveDamage],[data-npc-combat-twice]");
+        if (field) {
+            const scope=controlScope(field);
+            if (scope) run(setNpcDamageOption(sheet.actor,scope,field.dataset.npcField ? "auto" : "twice",field.checked,allowedDamage(sheet,scope)));
+            return;
+        }
         const select=event.target.closest("select[data-npc-chip-move]");
         if (!select) return;
         const {value:tray}=select;
@@ -143,10 +179,22 @@ export function bindCompactNpcCombat(sheet, html) {
             chip.id===select.dataset.npcChipMove ? {...chip,tray} : chip)));
     });
     root.addEventListener("input",event=>{
-        const input=event.target.closest("[data-npc-combat-damage], [data-npc-combat-twice], [data-member-save-modifier]");
+        const input=event.target.closest("[data-npc-combat-damage], [data-member-save-modifier]");
         if (input) rememberInput(sheet,input);
     });
     root.addEventListener("click",event=>{
+        const clear=event.target.closest("[data-npc-field=clearIncomingDamage]");
+        if (clear?.dataset.npcField==="clearIncomingDamage") {
+            event.preventDefault();
+            const scope=controlScope(clear);
+            if (scope) run(clearNpcDamage(sheet.actor,scope,allowedDamage(sheet,scope)).then(result=>{
+                if (!result.cleared) return;
+                resetNpcDamageScratch(sheet,scope);
+                const input=clear.closest("[data-npc-combat]")?.querySelector("[data-npc-combat-damage]");
+                if (input) input.value="0";
+            }));
+            return;
+        }
         const button=event.target.closest("[data-npc-chip-action]");
         if (!button) return;
         event.preventDefault();
@@ -164,17 +212,27 @@ export function bindCompactNpcCombat(sheet, html) {
         }));
     });
     const target=event=>{
+        const types=event.dataTransfer?.types;
         const tray=event.target.closest("[data-npc-chip-tray]");
-        return tray && (event.dataTransfer?.types.includes(CHIP_MIME) || event.dataTransfer?.types.includes(EFFECT_MIME)) ? tray : null;
+        const panel=event.target.closest("[data-npc-combat]");
+        const canReceive=compactDamageActorTypes.includes(sheet.actor.type) || tray || panel;
+        if (types?.includes(CHIP_MIME) && tray) return {zone:tray,panel,internal:true};
+        if (types?.includes(EFFECT_MIME) && canReceive) return {zone:tray ?? panel ?? event.target,panel,tray};
+        return null;
     };
     root.addEventListener("dragover",event=>{
         if (target(event)) event.preventDefault();
     });
     root.addEventListener("drop",event=>{
-        const zone=target(event);
-        if (!zone) return;
+        const hit=target(event);
+        if (!hit) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        run(dropChip(sheet,zone,event));
+        const scope=controlScope(hit.zone);
+        if (!scope) return;
+        if (hit.internal) return run(dropChip(sheet,hit.zone,event,hit.zone.dataset.npcChipTray,scope));
+        const card=combatDamageCard(game.messages.get(event.dataTransfer.getData(EFFECT_MIME)));
+        if (card) return run(dropDamage(sheet,scope,card,hit.panel));
+        return run(dropChip(sheet,hit.zone,event,hit.tray?.dataset.npcChipTray ?? "pool",scope));
     },true);
 }

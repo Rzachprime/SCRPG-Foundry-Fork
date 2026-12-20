@@ -1,4 +1,5 @@
 import {sceneStatusUpdate} from "./scene.js";
+import {activeCompactDamageActor,npcDamageState,queueNpcDamage} from "./npcs/damage-inbox.js";
 
 export const EFFECT_MIME = "application/x-scrpg-combat-effect";
 const kinds = {damage:"Damage",boost:"Boost",hinder:"Hinder"};
@@ -32,6 +33,27 @@ export function validateCombatEffect(value) {
     const label = String(value.label ?? "").trim().slice(0,100) || kinds[value.kind];
     return {kind:value.kind,amount,label,persistent:value.kind!=="damage" && value.persistent===true,
         exclusive:value.kind!=="damage" && value.exclusive===true};
+}
+
+export function combatDamageCard(message) {
+    if (!message?.isContentVisible || !/^[\w-]{1,80}$/.test(message.id ?? "")) return null;
+    const effect=validateCombatEffect(message.getFlag("scrpg","combatEffect"));
+    if (effect?.kind!=="damage") return null;
+    const origin=message.getFlag("scrpg","combatEffectRoll");
+    return {key:/^[\w-]{1,80}$/.test(origin ?? "") ? origin : message.id,amount:effect.amount,label:effect.label};
+}
+
+export async function applyTargetChatEffect(actor,message) {
+    if (actorTypes.includes(actor?.type)) return applyChatEffect(actor,message);
+    const allowed=()=>activeCompactDamageActor(actor) && actor.sheet?.isEditable && typeof actor.sheet.resolveDroppedNpcDamage==="function";
+    if (!allowed()) return {reason:"not-owner"};
+    const card=combatDamageCard(message);
+    if (!card) return {reason:"unavailable"};
+    const result=await queueNpcDamage(actor,"self",card,allowed);
+    if (!result.queued) return result;
+    const {twice}=npcDamageState(actor);
+    const done=await actor.sheet.resolveDroppedNpcDamage(result.queued.amount,twice,"self",0,result.queued.key);
+    return done ? {kind:"npcSave",amount:result.queued.amount} : {reason:"staged"};
 }
 
 export async function applyChatEffect(actor, message) {
@@ -106,30 +128,32 @@ async function produceEffect(message,draft) {
     });
 }
 
-export function targetEffectActors(tokens, gm = false) {
+export function targetEffectActors(tokens, gm = false, kind = "") {
     return [...new Map([...tokens].filter(token=>gm || !token.document?.hidden)
-        .map(token=>token.actor).filter(actor=>actor?.isOwner && actorTypes.includes(actor.type))
+        .map(token=>token.actor).filter(actor=>actor?.isOwner && (actorTypes.includes(actor.type) || kind==="damage" && activeCompactDamageActor(actor)))
         .map(actor=>[actor.uuid,actor])).values()];
 }
 
 function reportEffect(result, actor) {
+    if (result.kind==="npcSave") return ui.notifications.info("Damage save resolved for "+actor.name+".");
     if (result.kind) {
         const suffix=result.kind==="damage" ? " ("+result.health+" Health left)" : "";
         return ui.notifications.info(describe(result)+" applied to "+actor.name+suffix+".");
     }
     const warnings={already:"This card was already applied to this character.",out:"This character has no Health left.",
-        busy:"Another effect is being applied. Try again.",unavailable:"This effect is unavailable.", "not-owner":"You do not control this character."};
+        busy:"Another effect is being applied. Try again.","pending-damage":"Resolve or clear the target\u2019s pending damage first.",
+        staged:"Damage is queued. Open the target\u2019s Combat page to resolve it.",unavailable:"This effect is unavailable.", "not-owner":"You do not control this character."};
     return ui.notifications.warn(warnings[result.reason]);
 }
 
 async function applyToTargets(message,effect) {
-    const targets=targetEffectActors(game.user.targets ?? [],game.user.isGM);
-    if (!targets.length) return ui.notifications.warn("Target a Hero or Villain token you control first.");
+    const targets=targetEffectActors(game.user.targets ?? [],game.user.isGM,effect.kind);
+    if (!targets.length) return ui.notifications.warn(effect.kind==="damage" ? "Target an eligible token you control first." : "Target a Hero or Villain token you control first.");
     const summary=document.createElement("p");
     summary.textContent="Apply "+describe(effect)+" to "+targets.map(actor=>actor.name).join(", ")+"?";
     if (!await foundry.applications.api.DialogV2.confirm({window:{title:"Apply combat effect"},content:summary.outerHTML,
         yes:{label:"Apply"}})) return;
-    for (const actor of targets) reportEffect(await applyChatEffect(actor,message),actor);
+    for (const actor of targets) reportEffect(await applyTargetChatEffect(actor,message),actor);
 }
 
 function renderEffect(message, html) {
@@ -147,7 +171,7 @@ function renderEffect(message, html) {
         chip.draggable=true;
         chip.dataset.effectKind=effect.kind;
         chip.textContent=describe(effect);
-        chip.title="Drag onto a Hero or Villain sheet";
+        chip.title="Drag onto a character or supported NPC sheet";
         chip.addEventListener("dragstart",event=>{
             if (!event.dataTransfer) return;
             event.dataTransfer.effectAllowed="copy";

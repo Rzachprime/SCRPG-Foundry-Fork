@@ -1,5 +1,6 @@
 <form class="npc-sheet npc-product-sheet scrpg-summon-product" autocomplete="off">
-  <header class="npc-product-banner">
+  <header class="npc-product-banner{{#if productBack}} npc-combat-banner{{/if}}{{#unless villainSummon}} npc-heroic-banner{{/unless}}">
+    {{#if productBack}}{{#if npcPortrait}}<img class="npc-combat-portrait" src="{{npcPortrait}}" alt="" />{{/if}}{{/if}}
     <label class="npc-product-name">
       <input name="name" value="{{npcName}}" title="{{npcName}}" aria-label="Summon name" />
     </label>
@@ -12,8 +13,12 @@
       </span>
     </div>
   </header>
-  <div class="npc-product-spread scrpg-summon-spread">
-    <aside class="npc-product-art">
+  {{#if productBack}}<div class="npc-page-toggle npc-combat-pages" role="group" aria-label="Sheet page">
+    <button type="button" data-npc-page="front" aria-pressed="false">Overview</button>
+    <button type="button" data-npc-page="back" aria-pressed="true">Combat</button>
+  </div>{{/if}}
+  <div class="npc-product-spread scrpg-summon-spread{{#if productBack}} npc-product-spread-combat{{/if}}">
+    {{#unless productBack}}<aside class="npc-product-art">
       {{#if npcPortrait}}
       <button type="button" class="npc-product-art-preview" data-preview-npc-portrait aria-label="Preview portrait for {{npcName}}">
         <img src="{{npcPortrait}}" alt="" />
@@ -35,7 +40,7 @@
         <button type="button" data-npc-page="front" aria-pressed="{{#if productBack}}false{{else}}true{{/if}}">Overview</button>
         <button type="button" data-npc-page="back" aria-pressed="{{#if productBack}}true{{else}}false{{/if}}">Combat</button>
       </div>
-    </aside>
+    </aside>{{/unless}}
     <div class="npc-product-copy">
       {{#if productBack}}
       <section class="npc-section npc-product-combat" aria-label="Current combat status">
@@ -43,11 +48,7 @@
         <p>One die. Summons do not have a Health or GYRO track.</p>
         {{#if editable}}
         <div class="npc-grid">
-          <label>Current die
-            <select name="system.dieType">
-            {{#each savingDie}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-            </select>
-          </label>
+          {{> "systems/scrpg/templates/partials/npc-current-die.hbs"}}
           <label>Basic action
             <select name="system.commandedAction">
             {{#each actionChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
@@ -71,6 +72,7 @@
         <h3>Summoner &amp; Duration</h3>
         <div class="npc-grid">
           <label>Alias <input name="system.alias" value="{{system.alias}}" /></label>
+          {{#if editable}}<label class="npc-check"><input type="checkbox" name="flags.scrpg.villainSummon" {{checked villainSummon}} /> Villain colors</label>{{/if}}
           <label>Summoner
             <select name="system.summonerId">
               <option value="">No hero linked</option>

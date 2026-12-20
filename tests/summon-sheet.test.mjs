@@ -82,7 +82,7 @@ test("installed Handlebars renders comic Overview and Combat with independent in
 },async ()=>{
     const hb=createRequire(join(process.env.FOUNDRY_APP_ROOT,"package.json"))("handlebars").create();
     const load=f=>readFile(new URL("../"+f,import.meta.url),"utf8");
-    for(const base of ["npc-abilities","summon-creation-chart","npc-compact-combat"]) {
+    for(const base of ["npc-abilities","summon-creation-chart","npc-compact-combat","npc-current-die"]) {
         const path="templates/partials/"+base+".hbs";
         hb.registerPartial("systems/scrpg/"+path,await load(path));
     }
@@ -96,11 +96,18 @@ test("installed Handlebars renders comic Overview and Combat with independent in
         abilities:[{id:"1",name:"Lantern Pulse",kind:"A",enrichedEffect:"<p>Protect an ally.</p>"}]};
     const overview=render(context);
     assert.match(overview,/name="system.summonerId"/);
+    assert.match(overview,/npc-heroic-banner/);
+    assert.match(overview,/flags.scrpg.villainSummon/);
+    assert.match(overview,/Prototype token/);
+    assert.doesNotMatch(render({...context,villainSummon:true}),/npc-heroic-banner/);
     assert.match(overview,/data-open-item="Form1"/);
     assert.match(overview,/Cover nearby heroes/);
     assert.doesNotMatch(overview,/data-npc-combat-damage/);
     const combat=render({...context,productBack:true});
     assert.match(combat,/name="system.commandedAction"/);
+    assert.match(combat,/npc-combat-portrait/);
+    assert.match(combat,/npc-current-die-picker/);
+    assert.doesNotMatch(combat,/choose-portrait|choose-product-token|portrait-to-token|Prototype token|npc-product-art-preview/);
     assert.match(combat,/data-npc-combat-damage/);
     assert.match(combat,/data-npc-action="roll-ability"/);
     assert.doesNotMatch(combat,/data-summon-creation-result|data-npc-action="minor-twist"/);

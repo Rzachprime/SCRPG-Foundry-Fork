@@ -1,5 +1,5 @@
 import {minionAllowedActions} from "../npcs/rules.js";
-import {bindCompactNpcCombat, npcCombatView} from "../npcs/compact-combat.js";
+import {bindCompactNpcCombat, npcCombatView,resetNpcDamageScratch} from "../npcs/compact-combat.js";
 
 const worldActorId = uuid => typeof uuid === "string" && /^Actor\.([a-zA-Z0-9]+)$/.exec(uuid)?.[1];
 const uuidList = value => [...new Set((Array.isArray(value) ? value : []).filter(worldActorId))];
@@ -202,6 +202,10 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
         if (proxies.get(source.uuid)?.actor !== source) {
             proxies.set(source.uuid, {
                 actor: source,
+                async resolveDroppedNpcDamage(damage,twice,_scope,_modifier,expectedKey) {
+                    if (!this.isEditable) return false;
+                    return source.sheet.runRosterCombat("save",{damage,twice,expectedKey});
+                },
                 get isEditable() {
                     return roster.rosterEditable && roster._summonPage === "combat"
                         && roster.selectedSummonUuid === source.uuid && readableSummon(source.uuid, game, game.user) === source
@@ -228,7 +232,9 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
                 return false;
             }
             const twice = card.querySelector("[data-npc-combat-twice]")?.checked;
-            return source.sheet.runRosterCombat(command, {damage: damageField.value, twice});
+            const saved=await source.sheet.runRosterCombat(command, {damage: damageField.value, twice});
+            if (saved) { resetNpcDamageScratch(this.combatProxy(source)); damageField.value="0"; }
+            return saved;
         }
         return false;
     }

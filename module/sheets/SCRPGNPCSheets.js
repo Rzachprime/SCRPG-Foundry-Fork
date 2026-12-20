@@ -11,7 +11,8 @@ import { boundAbilityPool, describeAbilityBindings, prepareDroppedAbility, rebin
 import { bindVillainCreationDrops } from "../hero-creation-drag.js";
 import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
 
-import { adjustedNpcSave, bindCompactNpcCombat, npcChips, npcChipTotal, npcCombatView, spentNpcChipPatch } from "../npcs/compact-combat.js";
+import {completeNpcDamagePatch,npcDamageState,activeCompactDamageActor} from "../npcs/damage-inbox.js";
+import { adjustedNpcSave, bindCompactNpcCombat, npcChips, npcChipTotal, npcCombatView, resetNpcDamageScratch, spentNpcChipPatch } from "../npcs/compact-combat.js";
 import { npcCombatModifiers, normalizeNpcCombatModifier, npcCombatModifierTotal, consumeNpcCombatModifiers } from "../npcs/combat-modifiers.js";
 
 const combatFields = Object.freeze({bonus: "Boost (next roll)", penalty: "Hinder (next roll)",
@@ -139,6 +140,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
     activateListeners(html) {
         super.activateListeners(html);
         bindVillainCreationDrops(this,html);
+        if (["singleMinion","lieutenant","summon","sidekick","minionGroup"].includes(this.actor.type)) bindCompactNpcCombat(this,html);
         if (this.actor.type==="villain" && this.isEditable && this.actor.isOwner) {
             html.find("[data-villain-bound-ability]").on("contextmenu",event=>{
                 event.preventDefault();
@@ -653,6 +655,11 @@ class SingleDieNPCSheet extends NPCSheet {
     }
 
     async handleNPCAction(action, button) {
+        if (action === "set-current-die") {
+            const rating=button.dataset.npcRating;
+            if (!this.isEditable || !this.actor.isOwner || !dice.some(die=>die.value===rating)) return;
+            return this.actor.update({"system.dieType":rating});
+        }
         const { dieType } = this.actor.system;
         if (["roll-action", "roll-ability", "save", "degrade", "minor-twist"].includes(action) && this.inactive) {
             return ui.notifications.warn("This " + this.label + " is not active.");
@@ -672,14 +679,21 @@ class SingleDieNPCSheet extends NPCSheet {
             return roll.toMessage({ speaker: this.speaker(), flavor: foundry.utils.escapeHTML(name) });
         }
         if (action === "save") {
-            const incoming=this.form.querySelector("[data-npc-combat-damage], [data-lieutenant-damage], [data-single-die-damage]").value;
+            const field=this.form.querySelector("[data-npc-combat-damage], [data-lieutenant-damage], [data-single-die-damage]");
             const twice=this.form.querySelector("[data-npc-combat-twice], [data-save-twice]").checked;
-            return this.resolveCompactDamage(incoming,twice);
+            const saved=await this.resolveCompactDamage(field.value,twice);
+            if (saved) field.value="0";
+            return saved;
         }
         return super.handleNPCAction(action, button);
     }
 
-    async resolveCompactDamage(incoming, twice = false) {
+    async resolveDroppedNpcDamage(incoming,twice,scope="self",_modifier=0,expectedKey) {
+        if (scope!=="self" || !activeCompactDamageActor(this.actor)) return false;
+        return this.resolveCompactDamage(incoming,twice,expectedKey);
+    }
+
+    async resolveCompactDamage(incoming, twice = false, expectedKey=npcDamageState(this.actor).pending?.key) {
         if (!this.isEditable || !this.actor.isOwner || this.inactive || this._compactSaving) return false;
         this._compactSaving=true;
         try {
@@ -693,11 +707,15 @@ class SingleDieNPCSheet extends NPCSheet {
                 roll = await new foundry.dice.Roll(combatFormula(twice ? "2"+dieType+"kh" : dieType,saveMod)).evaluate();
                 result = this.savePolicy(dieType,damage,roll.total);
             }
-            await this.applySave(result.changes,spentNpcChipPatch(this.actor,"self",chips,roll ? ["damage","save"] : ["damage"]));
+            if (!this.isEditable || !this.actor.isOwner || this.inactive) return false;
+            const receipt=completeNpcDamagePatch(this.actor,"self",expectedKey);
+            await this.applySave(result.changes,{...spentNpcChipPatch(this.actor,"self",chips,roll ? ["damage","save"] : ["damage"]),...receipt});
+            resetNpcDamageScratch(this);
             const flavor = "Damage save (" + raw + " incoming → " + damage + "): " + result.outcome.replaceAll("-", " ")
                 + (result.changes.die ? " to " + result.changes.die : "");
-            if (roll) return roll.toMessage({ speaker: this.speaker(), flavor });
-            return foundry.documents.ChatMessage.create({ speaker: this.speaker(), content: flavor });
+            if (roll) await roll.toMessage({ speaker: this.speaker(), flavor });
+            else await foundry.documents.ChatMessage.create({ speaker: this.speaker(), content: flavor });
+            return true;
         } finally { this._compactSaving=false; }
     }
 
@@ -850,7 +868,7 @@ export class SCRPGSummonSheet extends SCRPGMinionSheet {
         if (command !== "roll-action" && command !== "save") return false;
         this._npcBusy = true;
         try {
-            if (command === "save") return await this.resolveCompactDamage(inputs.damage, inputs.twice);
+            if (command === "save") return await this.resolveCompactDamage(inputs.damage, inputs.twice, inputs.expectedKey);
             return await super.handleNPCAction(command, {dataset:{actionName:inputs.action}});
         } finally {
             this._npcBusy = false;
@@ -866,6 +884,7 @@ export class SCRPGSummonSheet extends SCRPGMinionSheet {
         const durations = [{ id: "scene", name: "End of scene" }, { id: "manual", name: "Special / manual" }];
         const forms = this.actor.items.filter(item => item.type === "minionForm");
         return { ...data, titleLabel: "Summon", isSummon: true,
+            villainSummon: this.actor.flags?.scrpg?.villainSummon === true,
             productPageToggle: true, productBack: rememberedProductPage(this.actor) === "back",
             canAct: data.editable && !this.inactive,
             summoners: selectOptions(heroes, data.system.summonerId),
@@ -1094,7 +1113,11 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             if (!this.isEditable || !this.actor.isOwner) return false;
             const slot = this.rosterSlots().find(entry => entry?.key === key);
             if (!slot?.card || slot.knockedOut) return false;
-            if (action === "member-save") return this.saveMember(slot, damage, twice, modifier);
+            if (action === "member-save") {
+                const saved=await this.saveMember(slot,damage,twice,modifier);
+                if (saved && combat) combat.querySelector("[data-npc-combat-damage]").value="0";
+                return saved;
+            }
             const source = await this.visibleMemberSource(slot);
             const ability = action === "member-roll-ability"
                 ? source?.items.find(item => item.id === payload.itemId && item.type === "ability" && item.system.type === "A") : null;
@@ -1116,7 +1139,16 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         });
     }
 
-    async saveMember(slot, damage, twice, modifier) {
+    async resolveDroppedNpcDamage(incoming,twice,scope,modifier=0,expectedKey) {
+        return this.queueGroupWrite(async()=>{
+            if (!this.isEditable || !this.actor.isOwner) return false;
+            const slot=this.rosterSlots().find(entry=>entry?.key===scope);
+            if (!slot?.card || slot.knockedOut) return false;
+            return this.saveMember(slot,incoming,twice,modifier,expectedKey);
+        });
+    }
+
+    async saveMember(slot, damage, twice, modifier, expectedKey=npcDamageState(this.actor,slot.key).pending?.key) {
         const sys = this.actor.system;
         const chips=npcChips(this.actor,slot.key);
         const adjusted=adjustedNpcSave(chips,damage,modifier);
@@ -1126,14 +1158,18 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             ? await new foundry.dice.Roll(combatFormula(twice ? "2" + slot.value + "kh" : slot.value,adjusted.saveMod)).evaluate()
             : null;
         const next = applyRosterMemberSave(sys.memberCards,sys.counts,sys.defeatedCount,slot.card.id,adjusted.damage,roll?.total);
-        const patch=spentNpcChipPatch(this.actor,slot.key,chips,roll ? ["damage","save"] : ["damage"]);
+        if (!this.isEditable || !this.actor.isOwner) return false;
+        const patch={...spentNpcChipPatch(this.actor,slot.key,chips,roll ? ["damage","save"] : ["damage"]),
+            ...completeNpcDamagePatch(this.actor,slot.key,expectedKey)};
         if (adjusted.damage>0) Object.assign(patch,{"system.memberCards":next.cards,"system.counts":next.counts,
             "system.defeatedCount":next.defeated});
         if (Object.keys(patch).length) await this.actor.update(patch);
         const flavor = foundry.utils.escapeHTML(slot.name + ": damage save (" + adjusted.raw + " incoming → " + adjusted.damage + "): "
             + next.result.outcome.replaceAll("-", " "));
-        if (roll) return roll.toMessage({speaker:this.speaker(),flavor});
-        return foundry.documents.ChatMessage.create({speaker:this.speaker(),content:flavor});
+        resetNpcDamageScratch(this,slot.key);
+        if (roll) await roll.toMessage({speaker:this.speaker(),flavor});
+        else await foundry.documents.ChatMessage.create({speaker:this.speaker(),content:flavor});
+        return true;
     }
 
     async handleNPCAction(action, button) {

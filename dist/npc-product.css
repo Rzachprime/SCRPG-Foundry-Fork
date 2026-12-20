@@ -327,3 +327,77 @@
     .scrpg-npc .npc-product-spread.npc-product-spread-combat { grid-template-columns: minmax(0, 1fr); }
     .scrpg-npc .npc-product-spread-combat .npc-product-art-preview { display: none; }
 }
+
+/* Compact battle pages keep art out of the flow of the combat controls. */
+.scrpg-npc .npc-product-banner.npc-combat-banner {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    align-items: center;
+    min-block-size: 3.35rem;
+    padding-block: .28rem;
+    margin-block-start: .35rem;
+}
+.scrpg-npc .npc-product-banner.npc-combat-banner:has(.npc-combat-portrait) { padding-inline-start: 4rem; }
+.scrpg-npc .npc-combat-banner :is(.npc-product-name input,.npc-product-inline-name) {
+    font-size: clamp(1.25rem,4.3cqi,2rem);
+}
+.scrpg-npc .npc-combat-banner .npc-product-statline { min-block-size: 1.15rem;font-size:1.06rem; }
+.scrpg-npc .npc-combat-banner .npc-product-statline .scrpg-polymath-die { font-size: 1.15rem; }
+.scrpg-npc .npc-combat-portrait {
+    position: absolute;
+    inset: -.38rem auto auto .42rem;
+    inline-size: 3rem;
+    block-size: 3.35rem;
+    object-fit: contain;
+    background: var(--npc-card-paper);
+    border: 2px solid var(--npc-card-ink);
+    box-shadow: 2px 2px #241a2466;
+}
+.scrpg-npc .npc-product-spread.npc-product-spread-combat,
+.scrpg-npc .scrpg-summon-product .npc-product-spread.scrpg-summon-spread.npc-product-spread-combat {
+    grid-template-columns: minmax(0,1fr);
+}
+.scrpg-npc .npc-combat-pages { margin-block: .45rem; }
+.scrpg-npc .npc-product-banner.npc-heroic-banner {
+    border-color: #164b59;
+    background: linear-gradient(107deg,#264b86,#23647d 53%,#176052);
+    box-shadow: 2px 2px #164b5966;
+}
+.scrpg-npc .npc-heroic-banner::before {
+    background-image: radial-gradient(circle,#102546ad 1.28px,transparent 1.72px);
+    mask-image: linear-gradient(104deg,#000 2%,transparent 78%);
+}
+.scrpg-npc .npc-product-sheet .npc-heroic-banner ~ .npc-product-spread .npc-page-toggle button[aria-pressed="true"],
+.scrpg-npc .npc-product-sheet .npc-heroic-banner ~ .npc-combat-pages button[aria-pressed="true"] {
+    background: #1b5360;
+    border-color: #164b59;
+    color: #fff;
+}
+.scrpg-npc .npc-current-die { display:flex;align-items:center;gap:.48rem; }
+.scrpg-npc .npc-current-die-picker { position:relative; }
+.scrpg-npc .npc-current-die-picker summary {
+    display:grid;
+    place-items:center;
+    cursor:pointer;
+    min-inline-size:2.25rem;
+    min-block-size:2.1rem;
+    list-style:none;
+    border:1px solid var(--npc-card-edge);
+    background:var(--npc-card-paper);
+    font-size:1.35rem;
+}
+.scrpg-npc .npc-current-die-picker summary::-webkit-details-marker { display:none; }
+.scrpg-npc .npc-current-die-options {
+    position:absolute;
+    inset-block-start:100%;
+    inset-inline-start:0;
+    z-index:3;
+    display:grid;
+    width:max-content;
+    border:1px solid var(--npc-card-edge);
+    background:var(--npc-card-paper);
+    padding:.15rem;
+}
+.scrpg-npc .npc-current-die-options button { display:flex;align-items:center;justify-content:start;gap:.5rem;padding:.15rem .35rem; }
+.scrpg-npc .npc-current-die-options button[aria-pressed="true"] { border-color:#204d75;background:#dfebf5; }
+.scrpg-npc .npc-current-die-picker :is(summary,button):focus-visible { outline:2px solid #244d72;outline-offset:1px; }
