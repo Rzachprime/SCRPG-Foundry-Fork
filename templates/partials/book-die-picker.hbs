@@ -7,6 +7,7 @@
     <div class="scrpg-book-die-options">
         {{#each @root.config.dieTypes}}
         <button type="button" class="scrpg-book-die-option" data-book-die="{{this}}"
+            {{#if ../npcAction}}data-npc-action="{{../npcAction}}"{{/if}}
             {{#if ../itemId}}data-book-item-id="{{../itemId}}"{{/if}}
             {{#if ../zone}}data-book-zone="{{../zone}}"{{/if}}
             aria-label="{{../label}}: {{this}}" aria-pressed="{{#if (eq ../rating this)}}true{{else}}false{{/if}}">

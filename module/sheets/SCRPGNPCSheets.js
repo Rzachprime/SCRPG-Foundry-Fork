@@ -1,4 +1,4 @@
-import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, villainHealthZone,
+import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, villainHealthRanges, villainHealthZone,
     villainRollFormula, summarizeRoll, lieutenantSave, lowerLieutenantDie, minionSave, summonDieFromEffect, minionAllowedActions,
     groupCounts, groupReinforce, groupRequestedRolls, groupDamageSaves, prototypePortraitUpdate, GROUP_ROLL_LIMIT, GROUP_CAPACITY, groupSize, groupOccupancy, groupEncounterMode } from "../npcs/rules.js";
 
@@ -12,7 +12,10 @@ const combatFieldsFor = state => Object.entries(npcCombatModifiers(state))
     .map(([key,value]) => ({key,value,label:combatFields[key]}));
 const combatFormula = (dice, mod) => mod ? dice + (mod < 0 ? " - " : " + ") + Math.abs(mod) : dice;
 const productPages = new Map();
-const villainFillerRows = (count, target) => Array(Math.max(0, target - count)).fill(true);
+const villainDossierFields = Object.freeze({
+    motivations: "Motivations", lairs: "Lairs", typicalMinions: "Typical Minions",
+    tactics: "Tactics", appearance: "Appearance & Mannerisms", connections: "Connections"
+});
 const villainActionIcons = ["Attack", "Defend", "Overcome", "Hinder", "Boost", "Recover"]
     .map(label => ({ key: label.toLowerCase(), label }));
 function rememberedProductPage(actor, slotKey, next) {
@@ -264,22 +267,30 @@ export class SCRPGVillainSheet extends NPCSheet {
         const qualities = this.traitRows("quality", sys.qualityRowId);
         const statuses = this.traitRows("villainStatus", status.row?.id);
         const standardAbilities = data.abilities.filter(i => !["Upgrade", "Mastery"].includes(i.group));
-        const traitRowCount = Math.max(6, powers.length, qualities.length, statuses.length);
+        const hpZone = villainHealthZone(sys.wounds.value, sys.wounds.max);
+        const healthRanges = villainHealthRanges(sys.wounds.max);
+        const statusSlots = statuses.length ? statuses.map(row => ({ ...row, pickerLabel: row.name }))
+            : [{ id: "", name: "", dieType: "d4", pickerLabel: "New Status" }];
         return {
             ...data, abilities: undefined, villainPage: rememberedProductPage(this.actor),
             powers, qualities, statuses, standardAbilities,
             manualStatus: status.source === "manual",
-            villainLedgerBlanks: {
-                power: villainFillerRows(powers.length, traitRowCount),
-                quality: villainFillerRows(qualities.length, traitRowCount),
-                villainStatus: villainFillerRows(statuses.length, traitRowCount)
-            },
-            villainAbilityBlanks: villainFillerRows(standardAbilities.length, 5),
-            manualDice: dice.map(d => ({ ...d, selected: d.value === sys.manualStatusDie })),
+            statusSlots,
+            config: { dieTypes: dice.map(d => d.value) },
+            dossierFields: Object.entries(villainDossierFields).map(([key, title]) => ({
+                key, title, value: sys.dossier?.[key]
+            })),
+            healthBands: ["Green", "Yellow", "Red"].map(zone => {
+                const range = healthRanges.find(r => r.zone === zone);
+                return { zone, active: hpZone === zone, label: !range ? "—"
+                    : range.max === range.min ? String(range.min) : range.max + "–" + range.min };
+            }),
+            hasHealthRanges: healthRanges.length > 0,
+            activeStatusDie: status.die,
             mods: this.actor.items.filter(i => i.type === "mod").map(i => ({ id: i.id, name: i.name, value: i.system.value })),
             upgrades: data.abilities.filter(i => i.group === "Upgrade"),
             masteries: data.abilities.filter(i => i.group === "Mastery"),
-            hpZone: villainHealthZone(sys.wounds.value, sys.wounds.max),
+            hpZone,
             healthCalculation: villainHealth(sys.villainBuild ?? { approachHealth: 0, archetypeHealth: 0, heroCount: 4, upgradeHealth: 0 })
         };
     }
@@ -295,6 +306,58 @@ export class SCRPGVillainSheet extends NPCSheet {
         return this.actor.update(updates);
     }
 
+    activateListeners(html) {
+        super.activateListeners(html);
+        if (!this.isEditable) return;
+        html.find("[data-villain-status-name]").on("change", async event => {
+            const input = event.currentTarget;
+            try {
+                await this.editStatus(input.dataset.villainStatusName, { name: input.value.trim() });
+            } catch (error) {
+                input.value = input.defaultValue;
+                notify(error);
+            }
+        });
+        const pickers = html.find(".scrpg-book-die-picker");
+        pickers.on("keydown", event => {
+            if (event.key !== "Escape" || !event.currentTarget.open) return;
+            event.stopPropagation();
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+        });
+        pickers.on("focusout", event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        });
+    }
+
+    async editStatus(id, changes) {
+        if (!this.isEditable || !this.actor.isOwner) return;
+        if (id) {
+            const row = this.actor.items.get(id);
+            if (row?.type === "villainStatus" && changes.name) return row.update({ name: changes.name });
+            if (row?.type === "villainStatus" && changes.name === "") this.render(false);
+            return;
+        }
+        const first = !this.actor.items.some(item => item.type === "villainStatus");
+        if (first && changes.name === "") return;
+        const [row] = await this.actor.createEmbeddedDocuments("Item", [{
+            type: "villainStatus", name: changes.name || "New Status",
+            system: { dieType: changes["system.dieType"] ?? "d4", selected: false }
+        }]);
+        if (row?.id && first && !this.actor.system.statusSource && !this.actor.system.statusRowId) {
+            return this.actor.update({ "system.statusSource": "archetype", "system.statusRowId": row.id });
+        }
+    }
+
+    async setVillainTraitDie(id, die) {
+        if (!this.isEditable || !this.actor.isOwner || !dice.some(d => d.value === die)) return;
+        if (!id) return this.editStatus("", { "system.dieType": die });
+        const item = this.actor.items.get(id);
+        if (["power", "quality", "villainStatus"].includes(item?.type)) {
+            return item.update({ "system.dieType": die });
+        }
+    }
+
     async createVillainAbility(group) {
         if (!this.isEditable || !this.actor.isOwner || !["Ability", "Upgrade", "Mastery"].includes(group)) return;
         const data = { type: "ability", name: "New " + group, system: { aux: "villain", type: "A" } };
@@ -306,6 +369,15 @@ export class SCRPGVillainSheet extends NPCSheet {
     async handleNPCAction(action, button) {
         if (action === "create" && button.dataset.itemType === "ability") {
             return this.createVillainAbility(button.dataset.villainGroup ?? "Ability");
+        }
+        if (action === "add-status") return this.editStatus("", {});
+        if (action === "villain-die") return this.setVillainTraitDie(button.dataset.bookItemId, button.dataset.bookDie);
+        if (action === "manual-villain-die") {
+            const die = button.dataset.bookDie;
+            if (this.isEditable && this.actor.isOwner && dice.some(d => d.value === die)) {
+                return this.actor.update({ "system.manualStatusDie": die });
+            }
+            return;
         }
         if (action === "status-source") return this.setVillainStatusSource(button.dataset.statusSource);
         if (action === "recalculate") {

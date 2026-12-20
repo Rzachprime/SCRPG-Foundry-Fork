@@ -31,3 +31,9 @@ Run a client smoke test on Foundry 14.371 with a new, separate user-data folder 
 The packaged macros are still in the upstream legacy format. Live pack discovery/conversion is a separate gate; it has not been verified. Use a disposable copy for any conversion. Do not bundle the rulebook, die workbook, player data or any license secrets. Check upstream distribution terms before publishing; no root LICENSE was present in the source snapshot.
 
 Official references: https://foundryvtt.com/releases/14.371 and https://foundryvtt.com/article/migration/
+
+### Villain sheet smoke test
+
+- On **Dossier**, save some biography, motivations, lairs, minions and tactics. Reopen the actor and check that the new fields and any old GM Notes still exist.
+- On **Combat**, add a Status description, give it a die, add another, and select each in **Current Status**. Test a pool roll and an action roll, then switch to **Manual** and back. Changing Health should highlight a different band, not choose a new Status die for the GM.
+- With 50 Max Health the bands are Green 50–35, Yellow 34–16, Red 15–1. Check 100+ and 0 Current Health as well. A Max Health not printed in the Core Rulebook p. 239 chart (such as 42) shows no ranges rather than assuming a rounding rule.

@@ -33,13 +33,23 @@ export function villainHealth({ approachHealth, archetypeHealth, heroCount, upgr
     return integer(approachHealth, "Approach health") + integer(archetypeHealth, "Archetype modifier", -9999)
         + 5 * integer(heroCount, "Heroes") + integer(upgradeHealth, "Upgrade health");
 }
+export function villainHealthRanges(max) {
+    const cap = integer(max, "Maximum health");
+    const thresholds = cap >= 100 ? [75, 25] : HEALTH_THRESHOLDS[cap];
+    if (!thresholds) return [];
+    const [greenMin, redMax] = thresholds;
+    return [
+        { zone: "Green", min: greenMin, max: cap },
+        { zone: "Yellow", min: redMax + 1, max: greenMin - 1 },
+        { zone: "Red", min: 1, max: redMax }
+    ];
+}
+
 export function villainHealthZone(hp, max) {
     const health = integer(hp, "Health");
-    const cap = integer(max, "Maximum health");
+    const ranges = villainHealthRanges(max);
     if (health === 0) return "Out";
-    const thresholds = cap >= 100 ? [75, 25] : HEALTH_THRESHOLDS[cap];
-    if (!thresholds) return null;
-    return health >= thresholds[0] ? "Green" : health <= thresholds[1] ? "Red" : "Yellow";
+    return ranges.find(range => health >= range.min && health <= range.max)?.zone ?? null;
 }
 
 export function lowerLieutenantDie(die) {

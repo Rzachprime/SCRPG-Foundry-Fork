@@ -731,8 +731,8 @@
     grid-auto-rows: minmax(var(--scrpg-book-status-row),auto);
     padding: .22rem;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-picker { position: relative; width: max-content; }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) :is(.scrpg-book-die-trigger,.scrpg-book-die-readonly) {
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-picker { position: relative; width: max-content; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) :is(.scrpg-book-die-trigger,.scrpg-book-die-readonly) {
     display: grid;
     place-content: center;
     background: #fffefa;
@@ -745,8 +745,8 @@
     font-size: .97rem;
     line-height: 1;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-trigger::-webkit-details-marker { display: none; }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-trigger { cursor: pointer; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-trigger::-webkit-details-marker { display: none; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-trigger { cursor: pointer; }
 .SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-status-panel :is(.scrpg-book-die-trigger,.scrpg-book-die-readonly) {
     width: var(--scrpg-book-status-square);
     height: var(--scrpg-book-status-square);
@@ -756,7 +756,7 @@
 :is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-green { --die-outline: #258041; --scrpg-die-ink: #1a6c37; }
 :is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-yellow { --die-outline: #ae7900; --scrpg-die-ink: #7c5700; }
 :is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-red { --die-outline: #bf3f4c; --scrpg-die-ink: #a12937; }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-options {
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-options {
     position: absolute;
     z-index: 5;
     inset-block-start: calc(100% + .18rem);
@@ -770,8 +770,8 @@
     background: var(--hero-panel);
     box-shadow: 1px 3px 6px #0004;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-picker:not([open]) .scrpg-book-die-options { display: none; }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-option {
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-picker:not([open]) .scrpg-book-die-options { display: none; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-option {
     display: grid;
     grid-template-columns: 1.8rem minmax(0,1fr);
     align-items: center;
@@ -787,11 +787,11 @@
     font: 700 .88rem/1 system-ui,sans-serif;
     text-align: start;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-option[aria-pressed=true] {
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-option[aria-pressed=true] {
     border-color: var(--die-outline,#667889);
     background: #eef2f7;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) :is(.scrpg-book-die-option,.scrpg-book-die-trigger,.scrpg-book-trait-name):hover {
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) :is(.scrpg-book-die-option,.scrpg-book-die-trigger,.scrpg-book-trait-name):hover {
     box-shadow: inset 0 0 0 1px #28374972;
 }
 :is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) :is(summary,button):focus-visible {

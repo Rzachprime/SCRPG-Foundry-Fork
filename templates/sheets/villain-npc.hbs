@@ -1,29 +1,24 @@
 <form class="npc-sheet villain-sheet" autocomplete="off">
-  {{#*inline "villainHealth"}}
-  <div class="villain-health-pair">
-    <label><span class="villain-caption">Health</span><span class="villain-burst"><input type="number" name="system.wounds.max" min="0" value="{{system.wounds.max}}" /></span></label>
-    <label><span class="villain-caption">Current Health</span><span class="villain-burst"><input type="number" name="system.wounds.value" min="0" value="{{system.wounds.value}}" /></span></label>
-  </div>
-  {{/inline}}
   {{#*inline "villainLedger"}}
-  <div class="villain-ledger">
+  <section class="villain-ledger" aria-label="{{title}}">
     <h4><span class="villain-caption">{{title}}</span><small>{{column}}</small></h4>
     <ol class="npc-rows item-list">
       {{#each entries}}
       <li class="item npc-row" data-item-id="{{id}}">
         <button class="villain-entry" type="button" data-open-item="{{id}}" title="Open {{name}}">{{name}}</button>
-        <span class="villain-rating">{{#if ../showDie}}{{scrpgDieLabel dieType true}}{{else}}{{value}}{{/if}}</span>
-        {{#if ../editable}}<button class="villain-remove" type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">×</button>{{/if}}
+        <div class="villain-rating">
+          {{#if ../showDie}}
+            {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=dieType label=name itemId=id allowEdit=@root.editable npcAction="villain-die"}}
+          {{else}}{{value}}{{/if}}
+        </div>
+        {{#if @root.editable}}<button class="villain-remove" type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">×</button>{{/if}}
       </li>
-      {{/each}}
-      {{#each (lookup villainLedgerBlanks itemType)}}
-        <li class="villain-empty-row" aria-hidden="true"><span></span><span></span></li>
+      {{else}}
+        <li class="npc-empty">No {{../title}} added.</li>
       {{/each}}
     </ol>
-    {{#if editable}}
-    <div class="npc-buttons"><button type="button" data-npc-action="create" data-item-type="{{itemType}}">{{addLabel}}</button></div>
-    {{/if}}
-  </div>
+    {{#if @root.editable}}<div class="npc-buttons"><button type="button" data-npc-action="create" data-item-type="{{itemType}}">+ {{addLabel}}</button></div>{{/if}}
+  </section>
   {{/inline}}
   {{#*inline "villainAbilityRows"}}
   {{#each entries}}
@@ -32,16 +27,13 @@
       <img src="systems/scrpg/dist/art/actions/{{key}}.svg" alt="{{label}}" title="{{label}}" width="18" height="18" />
     {{/each}}</div></td>
     <th scope="row">
-      {{#if ../mark}}<abbr title="{{group}}" class="villain-ability-mark">{{../mark}}</abbr>{{/if}}
       <button class="villain-entry" type="button" data-open-item="{{id}}" title="Open {{name}}">{{name}}</button>
     </th>
     <td>{{kind}}</td>
     <td>
-      {{#if ../combat}}
       <div class="villain-row-actions">
         {{#if ../editable}}{{#if (eq kind "A")}}<button type="button" class="villain-roll" data-npc-action="ability-pool" data-item-id="{{id}}" aria-label="Roll {{name}}">Roll dice</button>{{/if}}{{/if}}
       </div>
-      {{/if}}
       <div class="npc-rules">{{{enrichedEffect}}}</div>
       {{#if ../editable}}<button class="villain-remove" type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">×</button>{{/if}}
     </td>
@@ -58,7 +50,7 @@
     <table class="item-list">
       <thead><tr><th scope="col">Icon</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Game Text</th></tr></thead>
       <tbody>
-        {{> villainAbilityRows entries=entries combat=true}}
+        {{> villainAbilityRows entries=entries}}
         {{#unless entries}}<tr><td colspan="4" class="npc-empty">{{empty}}</td></tr>{{/unless}}
       </tbody>
     </table>
@@ -66,64 +58,100 @@
   {{/inline}}
 
   <nav class="villain-nav" aria-label="Villain sheet pages">
-    <button type="button" data-npc-page="front" aria-pressed="{{#if (eq villainPage "front")}}true{{else}}false{{/if}}">Stat Block</button>
+    <button type="button" data-npc-page="front" aria-pressed="{{#if (eq villainPage "front")}}true{{else}}false{{/if}}">Dossier</button>
     <button type="button" data-npc-page="back" aria-pressed="{{#if (eq villainPage "back")}}true{{else}}false{{/if}}">Combat</button>
     <button type="button" data-npc-page="setup" aria-pressed="{{#if (eq villainPage "setup")}}true{{else}}false{{/if}}">Setup &amp; Notes</button>
   </nav>
 
   {{#if (eq villainPage "back")}}
-    <div class="villain-combat-head">
-      <h2>{{npcName}}</h2>
-      {{> villainHealth}}
-      {{#if hpZone}}<p>Health band: <span class="villain-health-zone" data-band="{{hpZone}}">{{hpZone}}</span></p>{{/if}}
+    <h2>{{npcName}}</h2>
+    <div class="villain-dice-ledgers">
+      {{> villainLedger title="Powers" column="Die Type" entries=powers showDie=true itemType="power" addLabel="Add Power"}}
+      {{> villainLedger title="Qualities" column="Die Type" entries=qualities showDie=true itemType="quality" addLabel="Add Quality"}}
     </div>
-    <section class="npc-section villain-combat-pool">
-    <h3 class="villain-caption">Dice Pool</h3>
-    <label>Status basis <input name="system.statusBasis" value="{{system.statusBasis}}" placeholder="Example: active inventions and mods" /></label>
-    <div class="npc-pool villain-pool-fields">
-      <label>Power
-        <select name="system.powerRowId">
-          <option value="">Default d4</option>
-          {{#each powers}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} · {{dieType}}</option>{{/each}}
-        </select>
-      </label>
-      <label>Quality
-        <select name="system.qualityRowId">
-          <option value="">Default d4</option>
-          {{#each qualities}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} · {{dieType}}</option>{{/each}}
-        </select>
-      </label>
-      <fieldset class="villain-status-control">
-        <legend>Status die</legend>
-        <div class="villain-status-modes" role="group" aria-label="Status source">
-          <button type="button" {{#if editable}}data-npc-action="status-source"{{/if}} data-status-source="archetype"
-              aria-pressed="{{#if manualStatus}}false{{else}}true{{/if}}" {{#if editable}}{{#unless statuses}}disabled title="Add a Status row on the Stat Block first"{{/unless}}{{else}}disabled{{/if}}>Archetype</button>
-          <button type="button" {{#if editable}}data-npc-action="status-source"{{/if}} data-status-source="manual"
-              aria-pressed="{{#if manualStatus}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>Manual</button>
+
+    <section class="npc-section villain-combat-panel" aria-label="Status descriptions and dice">
+      <div class="villain-status-grid">
+        <h3 class="villain-caption">Status Descriptions</h3>
+        <h3 class="villain-caption">Status Dice</h3>
+        {{#each statusSlots}}
+        <div class="villain-status-description">
+          <input type="text" value="{{name}}" data-scrpg-local data-villain-status-name="{{id}}"
+            placeholder="Describe when this die applies" aria-label="{{#if name}}Status description: {{name}}{{else}}New status description{{/if}}" {{#unless @root.editable}}readonly{{/unless}} />
+          {{#if id}}{{#if @root.editable}}<button type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">×</button>{{/if}}{{/if}}
         </div>
-        {{#if manualStatus}}
-        <label><span class="villain-visually-hidden">Manual Status die</span>
-          <select name="system.manualStatusDie">
-            {{#each manualDice}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-          </select>
+        <div class="villain-status-rating">
+          {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=dieType label=(lookup . "pickerLabel") itemId=id allowEdit=@root.editable npcAction="villain-die"}}
+        </div>
+        {{/each}}
+      </div>
+      {{#if editable}}<button type="button" class="villain-add-status" data-npc-action="add-status">+ Add Status</button>{{/if}}
+      <label class="villain-status-basis">Status basis <input name="system.statusBasis" value="{{system.statusBasis}}" placeholder="Example: active inventions and mods" /></label>
+    </section>
+
+    <section class="npc-section villain-combat-panel villain-health-panel" aria-label="Health and current status">
+      <header class="villain-health-header">
+        <h3 class="villain-caption">Health</h3>
+        <label>Max Health <input type="number" name="system.wounds.max" min="0" step="1" value="{{system.wounds.max}}" /></label>
+      </header>
+      <div class="villain-health-grid">
+        {{#each healthBands}}
+        <div class="villain-health-box" data-band="{{zone}}" {{#if active}}aria-current="true"{{/if}}>
+          <span>{{zone}}</span><strong>{{label}}</strong>
+        </div>
+        {{/each}}
+        <label class="villain-health-box" data-band="Current">
+          <span>Current Health</span>
+          <input type="number" name="system.wounds.value" min="0" step="1" value="{{system.wounds.value}}" />
         </label>
-        {{else}}
-        <label><span class="villain-visually-hidden">Archetype Status row</span>
-          <select name="system.statusRowId">
-            {{#each statuses}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} · {{dieType}}</option>{{/each}}
-          </select>
-        </label>
-        {{/if}}
+      </div>
+      {{#unless hasHealthRanges}}{{#if system.wounds.max}}<p class="villain-health-note">No ranges are listed for this maximum on the Villain Health Chart.</p>{{/if}}{{/unless}}
+      {{#if hpZone}}<p class="villain-health-note">Health band: <strong>{{hpZone}}</strong></p>{{/if}}
+      <fieldset class="villain-status-control">
+        <legend>Current Status</legend>
+        <div class="villain-current-status">
+          <div class="villain-status-modes" role="group" aria-label="Status source">
+            <button type="button" {{#if editable}}data-npc-action="status-source"{{/if}} data-status-source="archetype"
+              aria-pressed="{{#if manualStatus}}false{{else}}true{{/if}}" {{#if editable}}{{#unless statuses}}disabled title="Add a Status description first"{{/unless}}{{else}}disabled{{/if}}>Archetype</button>
+            <button type="button" {{#if editable}}data-npc-action="status-source"{{/if}} data-status-source="manual"
+              aria-pressed="{{#if manualStatus}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>Manual</button>
+          </div>
+          {{#if manualStatus}}
+            {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=activeStatusDie label="Manual Status die" allowEdit=editable npcAction="manual-villain-die"}}
+          {{else}}
+            <label class="villain-active-row"><span class="villain-visually-hidden">Archetype Status row</span>
+              <select name="system.statusRowId">
+                {{#each statuses}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} · {{dieType}}</option>{{/each}}
+              </select>
+              <span class="villain-current-glyph" aria-hidden="true">{{scrpgDieLabel activeStatusDie true}}</span>
+            </label>
+          {{/if}}
+        </div>
       </fieldset>
-    </div>
-    {{#if editable}}<div class="villain-pool-actions">
-      <button type="button" class="villain-roll" data-npc-action="pool">Roll Power + Quality + Status</button>
-      <button type="button" data-npc-action="fill-health">Set current to maximum</button>
-    </div>{{/if}}
-  </section>
+    </section>
+
+    <section class="npc-section villain-combat-panel villain-combat-pool" aria-label="Dice pool">
+      <h3 class="villain-caption">Dice Pool</h3>
+      <div class="npc-pool villain-pool-fields">
+        <label>Power
+          <select name="system.powerRowId">
+            <option value="">Default d4</option>
+            {{#each powers}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} · {{dieType}}</option>{{/each}}
+          </select>
+        </label>
+        <label>Quality
+          <select name="system.qualityRowId">
+            <option value="">Default d4</option>
+            {{#each qualities}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} · {{dieType}}</option>{{/each}}
+          </select>
+        </label>
+        {{#if editable}}<button type="button" class="villain-roll" data-npc-action="pool">Roll Power + Quality + Status</button>{{/if}}
+      </div>
+    </section>
     {{> villainCombatGroup title="Abilities" entries=standardAbilities group="Ability" addLabel="Add Ability" empty="No abilities yet."}}
     {{> villainCombatGroup title="Upgrades" entries=upgrades group="Upgrade" addLabel="Add Upgrade" empty="No upgrades yet."}}
     {{> villainCombatGroup title="Masteries" entries=masteries group="Mastery" addLabel="Add Mastery" empty="No masteries yet."}}
+    {{> villainLedger title="Mods" column="Value" entries=mods showDie=false itemType="mod" addLabel="Add Mod"}}
   {{else if (eq villainPage "setup")}}
     <h2>{{npcName}}</h2>
     <details class="npc-section">
@@ -134,10 +162,9 @@
       <label>Number of heroes × 5 <input name="system.villainBuild.heroCount" type="number" min="0" value="{{system.villainBuild.heroCount}}" /></label>
       <label>Upgrade HP <input name="system.villainBuild.upgradeHealth" type="number" min="0" value="{{system.villainBuild.upgradeHealth}}" /></label>
     </div>
-    {{#if editable}}<button type="button" data-npc-action="recalculate">Apply to maximum only</button>{{/if}}
+    {{#if editable}}<button type="button" data-npc-action="recalculate">Apply to maximum only</button> <button type="button" data-npc-action="fill-health">Set current to maximum</button>{{/if}}
   </details>
     {{> "systems/scrpg/templates/partials/npc-portrait.hbs"}}
-    {{> villainLedger title="Mods" column="Value" entries=mods showDie=false itemType="mod" addLabel="Add mod"}}
     <section class="npc-section"><h3>GM Notes</h3><label>Notes for running this villain <textarea name="system.notes" rows="6">{{system.notes}}</textarea></label></section>
   {{else}}
     <header class="villain-print-header">
@@ -148,28 +175,19 @@
         <label>Archetype <input name="system.archetype" value="{{system.archetype}}" /></label>
       </div>
       <div class="villain-portrait"><img src="{{actor.img}}" data-edit="img" title="{{npcName}}" alt="Portrait of {{npcName}}" /></div>
-      <div class="villain-imprint" aria-hidden="true">SCRPG<br><span>Villain</span><small>Stat block</small></div>
-      {{> villainHealth}}
+      <label class="villain-dossier-field villain-biography">
+        <span class="villain-caption">Biography</span>
+        <textarea name="system.dossier.biography" rows="4">{{system.dossier.biography}}</textarea>
+      </label>
     </header>
 
-    <div class="villain-dossier" role="group" aria-label="Villain traits">
-      {{> villainLedger title="Powers" column="Die Type" entries=powers showDie=true itemType="power" addLabel="Add power"}}
-      {{> villainLedger title="Qualities" column="Die Type" entries=qualities showDie=true itemType="quality" addLabel="Add quality"}}
-      {{> villainLedger title="Status" column="Die Type" entries=statuses showDie=true itemType="villainStatus" addLabel="Add status row"}}
+    <div class="villain-dossier" role="group" aria-label="Villain character details">
+      {{#each dossierFields}}
+      <label class="villain-dossier-field" data-dossier="{{key}}">
+        <span class="villain-caption">{{title}}</span>
+        <textarea name="system.dossier.{{key}}" rows="3">{{value}}</textarea>
+      </label>
+      {{/each}}
     </div>
-
-    <section class="villain-print-abilities">
-      <h3 class="villain-caption">Abilities</h3>
-      <table class="item-list">
-        <thead><tr><th scope="col">Icon</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Game Text</th></tr></thead>
-        <tbody>
-          {{> villainAbilityRows entries=standardAbilities}}
-          {{#each villainAbilityBlanks}}<tr class="villain-empty-row" aria-hidden="true"><td></td><td></td><td></td><td></td></tr>{{/each}}
-          {{> villainAbilityRows entries=upgrades mark="U"}}
-          {{> villainAbilityRows entries=masteries mark="M"}}
-        </tbody>
-      </table>
-      {{#if editable}}<button type="button" data-npc-action="create" data-item-type="ability">Add ability</button>{{/if}}
-    </section>
   {{/if}}
 </form>

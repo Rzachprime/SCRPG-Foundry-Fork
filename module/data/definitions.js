@@ -170,6 +170,15 @@ export const MODEL_DEFAULTS = {
             "thirdDieName": "N/A",
             "approach": "",
             "notes": "",
+            "dossier": {
+                "biography": "",
+                "motivations": "",
+                "lairs": "",
+                "typicalMinions": "",
+                "tactics": "",
+                "appearance": "",
+                "connections": ""
+            },
             "statusBasis": "",
             "statusRowId": "",
             "statusSource": "",

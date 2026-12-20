@@ -50,13 +50,28 @@ test("real Foundry models preserve the defaults for all 25 Actor and Item types"
             }
             if (doc === "Actor" && ["lieutenant", "singleMinion", "minionGroup"].includes(type)) expected.description = "";
             if (doc === "Actor" && ["lieutenant", "singleMinion"].includes(type)) expected.combatModifiers = npcCombatModifiers();
-            if (doc === "Actor" && type === "villain") expected.statusSource = "";
+            if (doc === "Actor" && type === "villain") {
+                expected.statusSource = "";
+                expected.dossier = {biography:"", motivations:"", lairs:"", typicalMinions:"", tactics:"", appearance:"", connections:""};
+            }
             if (doc === "Actor" && type === "minionGroup") Object.assign(expected, {encounterMode:"", memberCards:[], encounterCount:0, encounterOnePerHero:false});
             assert.deepEqual(source, expected, type);
             count++;
         }
     }
     assert.equal(count, 25);
+});
+
+test("villain dossier round-trips in Foundry without replacing legacy GM notes", {skip: !root}, async () => {
+    const models = createDataModels(await baseCore());
+    const Villain = models.Actor.villain;
+    const villain = new Villain({notes:"GM only",wounds:{value:15,max:50}}, {strict:true});
+    villain.updateSource({dossier:{biography:"A former architect",tactics:"Protect the mirrors"}});
+    const reopened = new Villain(villain.toObject(), {strict:true});
+    assert.equal(reopened.dossier.biography,"A former architect");
+    assert.equal(reopened.dossier.tactics,"Protect the mirrors");
+    assert.equal(reopened.notes,"GM only");
+    assert.equal(reopened.wounds.value,15);
 });
 
 test("legacy character fields and custom data survive updates and reconstruction", {skip: !root}, async () => {
