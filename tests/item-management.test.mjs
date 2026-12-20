@@ -82,3 +82,17 @@ test("an external Minion Form is copied once and subsequent drops reuse it",asyn
     assert.equal(calls.create[0][1][0]._id,undefined);
     assert.deepEqual(calls.update,[{"system.form":"Scouting Bat"},{"system.form":"Scouting Bat"}]);
 });
+
+test("Hero Add Ability marks authored moves as custom without affecting zone or other Actor types", async()=>{
+    globalThis.game={i18n:{localize:()=> "New Ability"}};
+    const {actor,sheet,calls}=fixture();
+    for (const zone of ["green","yellow","red"]) {
+        await sheet._onAddAbility({preventDefault(){},currentTarget:{dataset:{type:"ability",aux:zone}}});
+        const item=calls.create.at(-1)[1][0];
+        assert.equal(item.flags.scrpg.custom,true);
+        assert.equal(item["system.aux"],zone);
+    }
+    actor.type="villain";
+    await sheet._onAddAbility({preventDefault(){},currentTarget:{dataset:{type:"ability",aux:"villain"}}});
+    assert.equal(calls.create.at(-1)[1][0].flags,undefined);
+});

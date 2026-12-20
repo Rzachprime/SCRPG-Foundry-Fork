@@ -1139,6 +1139,8 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             type: element.dataset.type,
             "system.aux": aux
         };
+        // Mark authored Hero abilities without tagging a dropped or copied source.
+        if (this.actor.type === "hero" && itemData.type === "ability") itemData.flags = {scrpg:{custom:true}};
         //creates new ability and assigns it to actor
         return this.actor.createEmbeddedDocuments("Item", [itemData]);
     }

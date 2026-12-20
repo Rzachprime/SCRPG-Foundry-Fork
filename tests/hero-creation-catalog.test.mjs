@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
     heroCreationProfile, loadHeroCreationCatalog, resolveHeroCreationItem, heroCreationOffers,
-    heroCreationRollTable, heroCreationPrinciples, heroCreationTraits
+    heroCreationRollTable, heroCreationPrinciples, heroCreationTraits, isCustomHeroAbility, distinctHeroCreationOptions
 } from "../module/hero-creation-catalog.js";
 
 const user={id:"User",isGM:false};
@@ -122,4 +122,56 @@ test("personality native status, Out, and referenced quality die are extracted, 
     const manual=asProfile(raw("personality","Homebrew","manual",{},{}));
     assert.equal(manual.customQualityDie,null);
     assert.deepEqual(manual.statusDie,{green:null,yellow:null,red:null});
+});
+
+test("Hallmark includes custom Hero abilities across zones without changing their native zone",async()=>{
+    const green=world({_id:"homemadeG",type:"ability",name:"A New Move",system:{aux:"green",type:"A"}});
+    const yellow=world({_id:"homemadeY",type:"ability",name:"A New Move",system:{aux:"yellow",type:"A"},flags:{scrpg:{custom:true,source:"Homebrew"}}});
+    const red=world({_id:"homemadeR",type:"ability",name:"A Red Move",system:{aux:"red",type:"A"}});
+    const named=ability("Published Red","published","red","Hallmark");
+    const other=ability("Another Red","another","red","Technology");
+    const privatePack=foundryPack("fixture.printed",[named,other]);
+    const catalog=await loadHeroCreationCatalog([privatePack],[green,yellow,red],user);
+    const hallmark=catalog.redGroups.find(group=>group.category==="Hallmark");
+    assert.deepEqual(hallmark.entries.map(({id,zone,custom})=>[id,zone,custom]),[
+        ["homemadeY","yellow",true],["homemadeG","green",true],["homemadeR","red",true],["published","red",false]
+    ]);
+    assert.deepEqual(catalog.redGroups.find(group=>group.category==="Technology").entries.map(a=>a.id),["another"]);
+    assert.deepEqual([green,yellow,red].map(i=>i.system.aux),["green","yellow","red"]);
+    assert.equal(green.flags,undefined);
+});
+
+test("published/imported provenance and owned NPC content never enter the untagged custom fallback",()=>{
+    const base=world({_id:"red",type:"ability",name:"Ability",system:{aux:"red",type:"A"}});
+    const origin=uuid("fixture.printed","original");
+    assert.equal(isCustomHeroAbility(base),true);
+    assert.equal(isCustomHeroAbility({...base,_stats:{compendiumSource:origin}}),false);
+    assert.equal(isCustomHeroAbility({...base,_source:{_stats:{compendiumSource:origin}}}),false);
+    assert.equal(isCustomHeroAbility({...base,flags:{core:{sourceId:origin}}}),false);
+    assert.equal(isCustomHeroAbility({...base,flags:{scrpg:{heroCreation:{sourceUuid:origin}}}}),false);
+    assert.equal(isCustomHeroAbility({...base,flags:{scrpg:{source:"A Published Book",category:"Custom"}}}),false);
+    assert.equal(isCustomHeroAbility({...base,flags:{scrpg:{source:"A Home Campaign",custom:true,heroCreation:{sourceUuid:"Item.original"}}}}),true);
+    assert.equal(isCustomHeroAbility({...base,flags:{scrpg:{category:"Hallmark"}}}),false);
+    assert.equal(isCustomHeroAbility({...base,uuid:origin,pack:"fixture.printed"}),false);
+    for (const type of ["villain","lieutenant","summon","singleMinion","minionGroup","environment"]) {
+        const parent={type};
+        const evil={...base,parent,flags:{scrpg:{custom:true}}};
+        assert.equal(isCustomHeroAbility(evil),false);
+        assert.equal(heroCreationProfile(evil),null);
+    }
+    for (const audience of ["npc","villain","Minion Group","lieutenant","singleMinion"]) {
+        const evil={...base,flags:{scrpg:{audience,custom:true}}};
+        assert.equal(isCustomHeroAbility(evil),false);
+        assert.equal(heroCreationProfile(evil),null);
+    }
+    assert.equal(isCustomHeroAbility({...base,uuid:"Actor.hero.Item.fake",parent:{type:"hero"},system:{aux:"red1"}}),true);
+});
+
+test("distinct list does not collapse unrelated custom abilities or turn authored items into printed mirrors",()=>{
+    const row1=heroCreationProfile(world(ability("A Name","owned1","green","Hallmark",{source:"Homebrew",custom:true})));
+    const row2=heroCreationProfile(world(ability("A Name","owned2","green","Hallmark",{source:"Homebrew",custom:true})));
+    const imported=heroCreationProfile({...world(ability("A Name","mirror","red","Hallmark")),
+        _stats:{compendiumSource:uuid("fixture.examples","printed")}});
+    const printed=asProfile(ability("A Name","printed","red","Hallmark"));
+    assert.deepEqual(distinctHeroCreationOptions([row1,row2,imported,printed]).map(row=>row.id),["owned1","owned2","printed"]);
 });

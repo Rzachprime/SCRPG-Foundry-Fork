@@ -7,7 +7,7 @@ const LISTS = Object.freeze({
 const FLAG_KEYS = [
     "source", "page", "category", "audience", "rollIndex", "referenceChartPage", "eligibility", "principleCategory",
     "assignmentDice", "nextStepDice", "archetypeDice", "personalityDice", "guidance", "abilityIds", "abilityId",
-    "customQualityDie", "outOriginal", "powerSource"
+    "customQualityDie", "outOriginal", "powerSource", "custom", "heroCreation.sourceUuid"
 ];
 const INDEX_FIELDS = [
     ...FLAG_KEYS.map(key=>`flags.scrpg.${key}`), "flags.core.sourceId", "_stats.compendiumSource",
@@ -27,6 +27,43 @@ const uuidTail = uuid => uuid.split(".").at(-1);
 const sourceKey = val => normalizeSearch(displaySource(val,""));
 const packageName = packId => clean(packId).split(".")[0];
 
+const NON_HERO_AUDIENCES = new Set(["villain","lieutenant","npc","minion","singleminion","miniongroup","summon","environment"]);
+const CUSTOM_CREDITS = new Set(["custom","homebrew","world items","player created","gm created"]);
+const CUSTOM_CATEGORIES = new Set(["custom","homebrew","custom hallmark","hallmark custom"]);
+
+function heroAbilityAudience(item) {
+    const parent=item?.parent ?? item?.actor;
+    const audience=normalizedAudience(item?.flags?.scrpg?.audience);
+    return item?.type==="ability" && (!parent || parent.type==="hero") && !NON_HERO_AUDIENCES.has(audience);
+}
+function normalizedAudience(value) {
+    return normalizeSearch(value).replace(/ /g,"");
+}
+function sourceOrigin(item) {
+    return clean(item?._stats?.compendiumSource) || clean(item?._source?._stats?.compendiumSource) ||
+        clean(item?.flags?.core?.sourceId);
+}
+
+/** Classify native Hero homebrew without changing its ability zone or source document. */
+export function isCustomHeroAbility(item, {packId, uuid}={}) {
+    if (!heroAbilityAudience(item)) return false;
+    const parent=item.parent ?? item.actor;
+    const aux=clean(item.system?.aux).toLowerCase();
+    if (!HERO_ZONES.has(aux) && !(parent?.type==="hero" && /^(?:green[1-3]|yellow[1-2]|red1)$/u.test(aux))) return false;
+    const f=item.flags?.scrpg ?? {};
+    const credit=normalizeSearch(f.source);
+    const category=normalizeSearch(f.category);
+    // A positive author marker survives copying an authored Item into a Hero.
+    // Printed credits and source UUIDs block only ambiguous inferred Custom rows.
+    if (f.custom===true) return true;
+    if (credit && !CUSTOM_CREDITS.has(credit)) return false;
+    if (CUSTOM_CATEGORIES.has(category) || CUSTOM_CREDITS.has(credit)) return true;
+    const ref=clean(uuid ?? item.uuid);
+    if (packId || item.pack || item.inCompendium || ref.startsWith("Compendium.") || sourceOrigin(item) ||
+        clean(f.heroCreation?.sourceUuid) || indexNumber(f.page) || category) return false;
+    return parent?.type==="hero" || /^Item\.[\w-]+$/u.test(ref);
+}
+
 /** Narrow metadata only; retrieve the full native Item on request, not during indexing. */
 export function heroCreationProfile(item, {uuid,packId,title}={}) {
     if (!item || !Object.hasOwn(LISTS,item.type)) return null;
@@ -38,14 +75,15 @@ export function heroCreationProfile(item, {uuid,packId,title}={}) {
     const name = clean(item.name);
     if (!id || !name || !DOCUMENT_UUID.test(uuid) || uuidTail(uuid)!==id) return null;
     const zone = clean(system.aux).toLowerCase();
-    if (item.type==="ability" && (!HERO_ZONES.has(zone) || ["villain","lieutenant"].includes(clean(f.audience).toLowerCase()))) return null;
-    const origin = clean(item._stats?.compendiumSource) || clean(flags.core?.sourceId);
+    if (item.type==="ability" && (!HERO_ZONES.has(zone) || !heroAbilityAudience(item))) return null;
+    const custom=isCustomHeroAbility(item,{uuid,packId});
+    const origin = sourceOrigin(item);
     const originUuid = DOCUMENT_UUID.test(origin) && origin.startsWith("Compendium.") ? origin : null;
     const ref = clean(f.abilityId);
     const abilityIds = [...new Set(strings(f.abilityIds))];
     return {
         id,uuid,name,type:item.type,source:displaySource(f.source,title ?? (packId || "World Items")),
-        sourceKey:sourceKey(f.source),page:indexNumber(f.page),category:clean(f.category),packId:packId || null,
+        sourceKey:sourceKey(f.source),page:indexNumber(f.page),category:custom ? "Hallmark" : clean(f.category),custom,packId:packId || null,
         originUuid,originId:originUuid ? uuidTail(originUuid) : null,
         rollIndex:indexNumber(f.rollIndex),referenceChartPage:indexNumber(f.referenceChartPage),
         eligibility:clean(f.eligibility),principleCategory:clean(f.principleCategory),
@@ -109,7 +147,7 @@ export async function loadHeroCreationCatalog(packs=globalThis.game?.packs, worl
     await Promise.all(Array.from({length:Math.min(visible.length,6)},worker));
     for (const list of Object.values(LISTS)) catalog[list].sort(order);
     catalog.warnings.sort(collator.compare);
-    catalog.redGroups = grouped(catalog.abilities.filter(row=>row.zone==="red"));
+    catalog.redGroups = grouped(catalog.abilities.filter(row=>row.zone==="red" || row.custom));
     return catalog;
 }
 
@@ -120,10 +158,10 @@ export function distinctHeroCreationOptions(rows,preferredUuid) {
     const pages=new Map();
     const score=row=>(row.uuid===preferredUuid ? 4 : row.packId ? 2 : 0)+(row.page ? 1 : 0);
     const entries=rows.map(row=>{
-        const original=byUuid.get(row.originUuid);
+        const original=row.custom ? null : byUuid.get(row.originUuid);
         const sameName=original?.type===row.type && normalizeSearch(original.name)===normalizeSearch(row.name);
         const ref=sameName ? original : row;
-        const printed=ref.sourceKey ? JSON.stringify([ref.type,normalizeSearch(ref.name),ref.sourceKey,
+        const printed=!row.custom && ref.sourceKey ? JSON.stringify([ref.type,normalizeSearch(ref.name),ref.sourceKey,
             ref.type==="ability" ? normalizeSearch(ref.category) : ""]) : null;
         if (printed && ref.page) {
             const group=pages.get(printed) ?? new Set();
