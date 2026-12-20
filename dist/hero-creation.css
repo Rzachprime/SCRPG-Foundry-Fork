@@ -119,3 +119,23 @@
     border-radius:.1rem;
     font-weight:700;
 }
+
+.scrpg-power-dice-card {
+    --power-dice-ink: #29212a;
+    color: var(--power-dice-ink);
+    background: #fff6e3;
+    border: 1px solid #926049;
+    padding: .45rem;
+}
+.scrpg-power-dice-card :is(h4,p) { color: var(--power-dice-ink); }
+.scrpg-power-dice-options { display: flex; gap: .35rem; flex-wrap: wrap; }
+.scrpg-power-dice-options > span {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.2rem;
+    min-height: 2.15rem;
+    color: var(--power-dice-ink);
+    background: #fffdfa;
+    border: 1px solid #926049;
+}
+.scrpg-power-dice-options > span[draggable] { cursor: grab; }

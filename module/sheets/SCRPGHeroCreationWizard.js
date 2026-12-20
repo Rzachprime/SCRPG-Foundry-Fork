@@ -16,6 +16,7 @@ const NEXT = {backgrounds:"powerSources",powerSources:"archetypes",archetypes:"p
 const DIE_TYPES = Object.freeze(["d4","d6","d8","d10","d12"]);
 const WINDOW_TEMPLATE = "systems/scrpg/templates/apps/hero-creation.hbs";
 const PRINCIPLE_TEMPLATE = "systems/scrpg/templates/apps/hero-creation-principle.hbs";
+const POWER_DICE_TEMPLATE = "systems/scrpg/templates/chat/hero-creation-dice.hbs";
 const PROCEDURAL_NOTES = {
     backgrounds:"Choose the indicated Qualities, then drag each assignment die onto a Quality on your Hero sheet.",
     powerSources:"Use the dice from the chosen Background. Check the source’s guidance for which traits and abilities to add.",
@@ -54,6 +55,26 @@ export function heroCreationDragData(kind, value) {
         return value.uuid ? {type:"Item",uuid:value.uuid} : {type:"scrpgHeroTrait",name:value.name,traitType:value.traitType};
     }
     return null;
+}
+
+const boundDiceCards = new WeakSet();
+
+export function bindHeroCreationDiceCard(message, html) {
+    if (!message.isContentVisible) return;
+    const dice = diceList(message.getFlag("scrpg","powerSourceAssignmentDice"));
+    if (!dice.length) return;
+    const card = html?.querySelector?.(".scrpg-power-dice-card");
+    if (!card || !dice.length || boundDiceCards.has(card)) return;
+    boundDiceCards.add(card);
+    for (const die of card.querySelectorAll("[data-power-source-die-index]")) die.draggable=true;
+    card.addEventListener("dragstart",event=>{
+        const die=event.target.closest("[data-power-source-die-index]");
+        if (!die || !event.dataTransfer) return;
+        const value=heroCreationDragData("die",dice[Number(die.dataset.powerSourceDieIndex)]);
+        if (!value) return;
+        event.dataTransfer.effectAllowed="copy";
+        event.dataTransfer.setData("text/plain",JSON.stringify(value));
+    });
 }
 
 function eligibleRead(actor, user) {
@@ -124,6 +145,7 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
                 principle(){return this.choosePrinciple();},
                 abilities(){return this.addSelected();},
                 roll(event,target){return this.rollNext(target.dataset.creationRoll);},
+                postPowerDice(){return this.postPowerSourceDice();},
                 async refresh(){if(this.busy)return;this.catalog=null;return this.render();}
             }
         };
@@ -209,6 +231,7 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
                 usePowers:this.tab==="powerSources" || this.tab==="archetypes",
                 useQualities:this.tab!=="red" && this.tab!=="personalities",
                 assignmentDice:dieRows(this.assignmentDice(profile)),
+                powerDice:dieRows(this.powerSourceDiceProfile(profile)?.nextStepDice),
                 manualDice:dieRows(DIE_TYPES), traits, roll, initialRoll:this.tab==="backgrounds", problems:catalog.warnings ?? [], busy:this.busy,
                 result:this.feedback};
         }
@@ -226,11 +249,17 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             return [];
         }
 
+        powerSourceDiceProfile(profile) {
+            if (this.tab==="backgrounds") return profile;
+            if (this.tab==="powerSources") return this.appliedProfile("backgrounds");
+            return null;
+        }
+
         rollOptions(profile, mode) {
             if (mode==="background" && this.tab==="backgrounds") return {formula:"2d10",target:this.tab,label:"Background"};
             const next=NEXT[this.tab];
             const pool=diceList(nextDiceFor(profile));
-            if (next && pool.length) return {formula:rollFormula(pool), dice:dieRows(pool), target:next, label:byId(next).incoming};
+            if (next && next!=="powerSources" && pool.length) return {formula:rollFormula(pool), dice:dieRows(pool), target:next, label:byId(next).incoming};
             return null;
         }
 
@@ -396,6 +425,21 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
                 if (!Array.isArray(created)) throw Error("The selected abilities were not added.");
                 this.selected.clear();
                 return `Added ${created.length} ${created.length===1?"ability":"abilities"} to ${this.actor.name}.`;
+            });
+        }
+
+        async postPowerSourceDice() {
+            return this.perform(async()=>{
+                const source=this.powerSourceDiceProfile(this.profile);
+                const dice=diceList(source?.nextStepDice);
+                if (!dice.length) return "No Power Source assignment dice are listed for this Background.";
+                const content=await foundry.applications.handlebars.renderTemplate(POWER_DICE_TEMPLATE,{source:source.name,dice:dieRows(dice)});
+                if (!eligibleRead(this.actor,game.user)) return;
+                const message=await foundry.documents.ChatMessage.create({content,
+                    speaker:foundry.documents.ChatMessage.getSpeaker({actor:this.actor}),
+                    flags:{scrpg:{powerSourceAssignmentDice:dice}}});
+                if (!message) throw Error("The Power Source dice card could not be posted.");
+                return "Power Source dice posted. Drag a die from chat onto a Power or Quality rating.";
             });
         }
 

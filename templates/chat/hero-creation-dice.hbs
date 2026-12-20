@@ -1,0 +1,10 @@
+<section class="scrpg-power-dice-card SCRPG" aria-label="Power Source assignment dice">
+    <h4>Power Source Assignment Dice</h4>
+    {{#if source}}<p>From {{source}}</p>{{/if}}
+    <div class="scrpg-power-dice-options">
+        {{#each dice}}
+        <span data-power-source-die-index="{{@index}}" title="Drag {{label}} onto a Power or Quality rating" aria-label="{{label}}">{{scrpgDieLabel die true}}</span>
+        {{/each}}
+    </div>
+    <p>Drag each die onto a Power or Quality rating to assign it. No roll was made.</p>
+</section>

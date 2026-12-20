@@ -3,7 +3,26 @@ import {readFile,writeFile} from "node:fs/promises";
 import {createRequire} from "node:module";
 import {join} from "node:path";
 import {test} from "node:test";
-import {heroCreationDragData,openHeroCreationWizard} from "../module/sheets/SCRPGHeroCreationWizard.js";
+import {readHeroCreationDrag,applyCreationDrag} from "../module/hero-creation-drag.js";
+import {bindHeroCreationDiceCard,heroCreationDragData,openHeroCreationWizard} from "../module/sheets/SCRPGHeroCreationWizard.js";
+
+test("a visible assignment card drags an exact die into the existing Hero rating drop",async()=>{
+    let dragged, listener, changed;
+    const option={dataset:{powerSourceDieIndex:"1"}};
+    const card={querySelectorAll:()=>[option],addEventListener:(type,fn)=>listener=fn};
+    const message={isContentVisible:true,getFlag:()=>["d6","d10"]};
+    bindHeroCreationDiceCard(message,{querySelector:()=>card});
+    assert.equal(option.draggable,true);
+    listener({target:{closest:()=>option},dataTransfer:{setData:(mime,data)=>{assert.equal(mime,"text/plain");dragged=data;}}});
+    const data=readHeroCreationDrag({dataTransfer:{getData:()=>dragged}});
+    assert.deepEqual(data,{die:"d10"});
+    const sheet={isEditable:true,actor:{type:"hero",isOwner:true,items:new Map([["trait",{id:"trait",type:"power"}]])},
+        async _updateBookTraitDie(id,die){changed={id,die};}};
+    assert.equal(await applyCreationDrag(sheet,{closest:()=>({closest:()=>({dataset:{itemId:"trait"}})})},data),true);
+    assert.deepEqual(changed,{id:"trait",die:"d10"});
+    const concealed={querySelector:()=>assert.fail("Hidden dice card should not bind")};
+    bindHeroCreationDiceCard({isContentVisible:false},concealed);
+});
 
 function item(id,name,type, flags={}, system={}) {
     const uuid="Item."+id;
@@ -27,6 +46,7 @@ test("Hero creation window wires real catalog and native apply entry points with
     const load=f=>readFile(new URL("../"+f,import.meta.url),"utf8");
     const render=hb.compile(await load("templates/apps/hero-creation.hbs"));
     const choose=hb.compile(await load("templates/apps/hero-creation-principle.hbs"));
+    const diceCard=hb.compile(await load("templates/chat/hero-creation-dice.hbs"));
     const power=item("power","Strength","power",{category:"Athletic"},{dieType:"d4"});
     const quality=item("quality","History","quality",{category:"Information"},{dieType:"d4"});
     const baseline={source:"Sentinel Comics RPG Core Rulebook",page:51,referenceChartPage:48,rollIndex:18};
@@ -49,7 +69,7 @@ test("Hero creation window wires real catalog and native apply entry points with
             const result=docs.map(data=>({...data,id:"created"+(++counter),getFlag:()=>null}));
             this.items.push(...result);return result;
         }};
-    const updates=[],rolls=[];
+    const updates=[],rolls=[],posts=[];
     let counter=0, confirmed=false, popup="";
     globalThis.game={actors:new Map([[hero.id,hero]]),items:worldItems,packs:new Map(),user:{}};
     globalThis.ui={notifications:{warn(message){assert.fail(message);}}};
@@ -62,11 +82,11 @@ test("Hero creation window wires real catalog and native apply entry points with
     }
     globalThis.foundry={applications:{api:{ApplicationV2:App,HandlebarsApplicationMixin:Base=>Base,
         DialogV2:{async confirm(){return confirmed;},async input({content}) {popup=content;return {uuid:principle.uuid,slot:"2"};}}},
-        handlebars:{async renderTemplate(_path,data){return choose(data);}}},
+        handlebars:{async renderTemplate(path,data){return path.endsWith("hero-creation-dice.hbs")?diceCard(data):choose(data);}}},
         dice:{Roll:class {constructor(formula){this.formula=formula;}
             async evaluate(){this.total=18;this.dice=[{results:[{result:10},{result:8}]}];return this;}
             async toMessage({speaker,flavor}){rolls.push({formula:this.formula,speaker,flavor});}}},
-        documents:{ChatMessage:{getSpeaker:()=>({actor:hero.id})}},utils:{escapeHTML:s=>s}};
+        documents:{ChatMessage:{getSpeaker:()=>({actor:hero.id}),async create(data){posts.push(data);return data;}}},utils:{escapeHTML:s=>s}};
     try {
         const app=await openHeroCreationWizard(hero,{source:background});
         assert.equal(app.context.profile.name,"Traveler");
@@ -77,6 +97,8 @@ test("Hero creation window wires real catalog and native apply entry points with
         assert.match(html,/data-creation-trait-key="Item.quality"/);
         assert.match(html,/class="hero-create-source-label">Traveler - Core Rulebook page 51<\/span>/);
         assert.match(html,/<summary>Manual Dice<\/summary>/);
+        assert.match(html,/Post Power Source Dice to Chat/);
+        assert.doesNotMatch(html,/Optional Roll: Power Source/);
         assert.doesNotMatch(html,/Manual die chips/);
         await app.applyProfile();
         assert.equal(updates[0]["system.background"],"Traveler");
@@ -91,6 +113,14 @@ test("Hero creation window wires real catalog and native apply entry points with
         await app.rollNext("background");
         assert.equal(updates.length,before);
         assert.equal(rolls[0].formula,"2d10");
+        await app.postPowerSourceDice();
+        assert.equal(rolls.length,1);
+        assert.equal(updates.length,before);
+        assert.deepEqual(posts[0].flags.scrpg.powerSourceAssignmentDice,["d10","d10"]);
+        assert.match(posts[0].content,/data-power-source-die-index="0"[\s\S]*data-power-source-die-index="1"/);
+        await app.switchTab("powerSources");
+        await app.postPowerSourceDice();
+        assert.deepEqual(posts[1].flags.scrpg.powerSourceAssignmentDice,["d10","d10"]);
         assert.match(rolls[0].flavor,/Traveler/);
         const personalityApp=await openHeroCreationWizard(hero,{source:personality});
         assert.equal(personalityApp,app);

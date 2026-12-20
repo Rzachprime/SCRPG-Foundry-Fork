@@ -136,6 +136,13 @@
         <p>Use either die or the total to look up a Core Background. No choice is applied.</p>
       </section>
       {{/if}}
+      {{#if powerDice.length}}
+      <section class="hero-create-panel" aria-label="Power Source assignment dice">
+        <h2>Power Source Assignment Dice</h2>
+        <button type="button" data-action="postPowerDice" {{#if busy}}disabled{{/if}}>Post Power Source Dice to Chat</button>
+        <p>Drag the dice from chat onto the Power or Quality ratings you choose. These dice are not rolled.</p>
+      </section>
+      {{/if}}
       {{#if roll}}
       <section class="hero-create-panel hero-create-roll">
         <h2>Optional Roll: {{roll.label}}</h2>
