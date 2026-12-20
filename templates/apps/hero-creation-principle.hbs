@@ -1,0 +1,15 @@
+<div class="hero-create-principle-dialog">
+  <p>Select a {{category}} Principle for {{title}}.</p>
+  <label>Principle
+    <select name="uuid" required>
+      {{#each choices}}<option value="{{uuid}}">{{name}}{{#if ref}} ({{ref}}){{/if}}</option>{{/each}}
+    </select>
+  </label>
+  <label>Sheet slot
+    <select name="slot" required>
+      <option value="1" {{#unless defaultSecond}}selected{{/unless}}>First Principle</option>
+      <option value="2" {{#if defaultSecond}}selected{{/if}}>Second Principle</option>
+    </select>
+  </label>
+  <p>Select writes the chosen slot. It does not add a separate ability to the sheet.</p>
+</div>

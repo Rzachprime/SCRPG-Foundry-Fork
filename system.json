@@ -41,6 +41,7 @@
         "dist/token-art.css",
         "dist/hero-layouts.css",
         "dist/hero-sidekicks.css",
+        "dist/hero-creation.css",
         "dist/hero-bursts.css",
         "dist/hero-book-lettering.css",
         "dist/hero-book-combat-lettering.css",

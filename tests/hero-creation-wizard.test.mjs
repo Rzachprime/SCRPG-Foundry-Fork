@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import {readFile,writeFile} from "node:fs/promises";
+import {createRequire} from "node:module";
+import {join} from "node:path";
+import {test} from "node:test";
+import {heroCreationDragData,openHeroCreationWizard} from "../module/sheets/SCRPGHeroCreationWizard.js";
+
+function item(id,name,type, flags={}, system={}) {
+    const uuid="Item."+id;
+    return {id,uuid,name,type,flags:{scrpg:flags},system,documentName:"Item",testUserPermission:()=>true,
+        toObject:()=>({_id:id,name,type,flags:{scrpg:flags},system:{...system}})};
+}
+
+test("native Items and typed trait and die chips use the agreed Foundry drag contract",()=>{
+    assert.deepEqual(heroCreationDragData("trait",{name:"Strength",traitType:"power",uuid:"Item.power"}),{type:"Item",uuid:"Item.power"});
+    assert.deepEqual(heroCreationDragData("trait",{name:"Custom",traitType:"quality"}),{type:"scrpgHeroTrait",name:"Custom",traitType:"quality"});
+    assert.deepEqual(heroCreationDragData("die","d8"),{type:"scrpgHeroDie",die:"d8"});
+    assert.equal(heroCreationDragData("die","d100"),null);
+    assert.equal(heroCreationDragData("trait",{name:"Bad",traitType:"actor"}),null);
+});
+
+test("Hero creation window wires real catalog and native apply entry points with optional-only rolls", {
+    skip:!process.env.FOUNDRY_APP_ROOT
+},async()=>{
+    const hb=createRequire(join(process.env.FOUNDRY_APP_ROOT,"package.json"))("handlebars").create();
+    hb.registerHelper("scrpgDieLabel",d=>d);
+    const load=f=>readFile(new URL("../"+f,import.meta.url),"utf8");
+    const render=hb.compile(await load("templates/apps/hero-creation.hbs"));
+    const choose=hb.compile(await load("templates/apps/hero-creation-principle.hbs"));
+    const power=item("power","Strength","power",{category:"Athletic"},{dieType:"d4"});
+    const quality=item("quality","History","quality",{category:"Information"},{dieType:"d4"});
+    const baseline={source:"Sentinel Comics RPG Core Rulebook",referenceChartPage:48,rollIndex:18};
+    const background=item("bg","Traveler","backgrounds",{...baseline,eligibility:"History or any Information quality",
+        assignmentDice:["d8","d10"],nextStepDice:["d10","d10"],principleCategory:"Responsibility"});
+    const archetype=item("arch","Guardian","archetypes",{...baseline,referenceChartPage:72});
+    const personality=item("pers","Curious","personality",{...baseline,referenceChartPage:100,customQualityDie:"d8"},
+        {statusDie:{green:"d6",yellow:"d8",red:"d10"},out:"<p>Assist.</p>"});
+    const principle=item("pr","Principle of Responsibility","principles",{category:"Responsibility"},{roleplaying:"<p>Protect.</p>"});
+    const unrelated=item("other","Unrelated Principle","principles",{category:"Expertise"});
+    const red1=item("red1","Rally","ability",{category:"Athletic",audience:"hero"},{aux:"red",type:"A",gameText:"<p>First effect.</p>"});
+    const red2=item("red2","Rally","ability",{category:"Mental",audience:"hero"},{aux:"red",type:"A",gameText:"<p>Second effect.</p>"});
+    const source=item("src","Training","powerSources",{...baseline,referenceChartPage:56,nextStepDice:["d10","d6"],abilityIds:[red1.id]});
+    const worldItems=new Map([power,quality,background,archetype,personality,principle,unrelated,red1,red2,source].map(i=>[i.id,i]));
+    const hero={id:"OwnedHero",name:"Preview Hero",type:"hero",isOwner:true,canUserModify:()=>true,
+        system:{personality:"Former",statusDie:{green:"d4",yellow:"d4",red:"d4"}},items:[],
+        async update(data){updates.push(data);for(const [k,v] of Object.entries(data)) this.system[k.split(".").at(-1)]=v;},
+        async createEmbeddedDocuments(type,docs) {
+            assert.equal(type,"Item");
+            const result=docs.map(data=>({...data,id:"created"+(++counter),getFlag:()=>null}));
+            this.items.push(...result);return result;
+        }};
+    const updates=[],rolls=[];
+    let counter=0, confirmed=false, popup="";
+    globalThis.game={actors:new Map([[hero.id,hero]]),items:worldItems,packs:new Map(),user:{}};
+    globalThis.ui={notifications:{warn(message){assert.fail(message);}}};
+    globalThis.fromUuid=async uuid=>worldItems.get(uuid.split(".").at(-1));
+    class App {
+        constructor(config){this.config=config;this.rendered=true;}
+        _prepareContext(){return {};}
+        async render(){this.context=await this._prepareContext({});return this;}
+        _onClose(){}
+    }
+    globalThis.foundry={applications:{api:{ApplicationV2:App,HandlebarsApplicationMixin:Base=>Base,
+        DialogV2:{async confirm(){return confirmed;},async input({content}) {popup=content;return {uuid:principle.uuid,slot:"2"};}}},
+        handlebars:{async renderTemplate(_path,data){return choose(data);}}},
+        dice:{Roll:class {constructor(formula){this.formula=formula;}
+            async evaluate(){this.total=18;this.dice=[{results:[{result:10},{result:8}]}];return this;}
+            async toMessage({speaker,flavor}){rolls.push({formula:this.formula,speaker,flavor});}}},
+        documents:{ChatMessage:{getSpeaker:()=>({actor:hero.id})}},utils:{escapeHTML:s=>s}};
+    try {
+        const app=await openHeroCreationWizard(hero,{source:background});
+        assert.equal(app.context.profile.name,"Traveler");
+        assert.equal(updates.length,0);
+        const html=render(app.context);
+        assert.match(html,/Choose a Responsibility Principle/);
+        assert.match(html,/data-creation-drag="die" data-creation-drag-key="d8"/);
+        assert.match(html,/data-creation-trait-key="Item.quality"/);
+        assert.match(html,/Core Rulebook/);
+        await app.applyProfile();
+        assert.equal(updates[0]["system.background"],"Traveler");
+        await app.choosePrinciple();
+        assert.match(popup,/Principle of Responsibility/);
+        assert.doesNotMatch(popup,/Unrelated Principle/);
+        assert.equal(updates[1]["system.secondPrinciple.name"],principle.name);
+        await app.addTrait(quality.uuid);
+        await app.addTrait(quality.uuid);
+        assert.equal(hero.items.filter(i=>i.name==="History").length,2);
+        const before=updates.length;
+        await app.rollNext("background");
+        assert.equal(updates.length,before);
+        assert.equal(rolls[0].formula,"2d10");
+        assert.match(rolls[0].flavor,/Traveler/);
+        const personalityApp=await openHeroCreationWizard(hero,{source:personality});
+        assert.equal(personalityApp,app);
+        assert.match(render(app.context),/Backstory Quality/);
+        await app.applyProfile();
+        assert.equal(updates.length,before);
+        confirmed=true;
+        await app.applyProfile();
+        assert.equal(hero.system.personality,"Curious");
+        assert.equal(hero.items.filter(i=>i.name==="Backstory Quality").length,1);
+        await app.switchTab("red");
+        const redHtml=render(app.context);
+        assert.match(redHtml,/Red Abilities by Category/);
+        assert.match(redHtml,/Athletic/);
+        assert.match(redHtml,/Mental/);
+        assert.doesNotMatch(redHtml,/First effect|Second effect/);
+        app.selected.add(red1.uuid);
+        app.selected.add(red2.uuid);
+        await app.addSelected();
+        assert.equal(hero.items.filter(i=>i.name==="Rally").length,2);
+        const archetypeApp=await openHeroCreationWizard(hero,{source:archetype});
+        assert.equal(archetypeApp.context.roll.label,"Personality");
+        assert.equal(archetypeApp.context.roll.formula,"1d10 + 1d10");
+        if(process.env.SCRPG_HERO_CREATION_PREVIEW) {
+            const css=await load("dist/hero-creation.css");
+            await writeFile(process.env.SCRPG_HERO_CREATION_PREVIEW,`<!doctype html><meta charset="utf-8"><style>body{background:#352733;font:15px system-ui}main{margin:auto;max-width:940px}button,input{font:inherit}${css}</style><main class="scrpg-hero-creation">${html}</main>`);
+        }
+    } finally {for(const key of ["game","ui","foundry","fromUuid"]) delete globalThis[key];}
+});
