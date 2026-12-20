@@ -61,7 +61,7 @@ test("Campaign Manager stores blocks in the actual Foundry data model", {skip:!r
     assert.deepEqual(new Model({}, {strict:true}).toObject(),{blocks:[]});
 });
 
-test("the native page registers and GM-only blocks are not prepared for player views", async()=>{
+function captureCampaignSheet() {
     const hooks=new Map(), registrations=[];
     globalThis.Hooks={on:(key,fn)=>hooks.set(key,fn)};
     globalThis.CONFIG={JournalEntryPage:{dataModels:{},typeLabels:{}}};
@@ -75,7 +75,12 @@ test("the native page registers and GM-only blocks are not prepared for player v
     };
     registerCampaignJournal();
     assert.deepEqual(registrations[0][3].types,[CAMPAIGN_PAGE_TYPE]);
-    const sheet=new registrations[0][2]();
+    return {Sheet:registrations[0][2],hooks};
+}
+
+test("the native page registers and GM-only blocks are not prepared for player views", async()=>{
+    const {Sheet,hooks}=captureCampaignSheet();
+    const sheet=new Sheet();
     sheet.page={isOwner:true,system:{blocks:[{key:"private",body:"GM only"}]}};
     const context={};
     await sheet._prepareContentContext(context);
@@ -141,14 +146,21 @@ test("Campaign Manager retains black ink in Foundry's light and dark journal the
     const core=pathToFileURL(process.env.SCRPG_FOUNDRY_CSS).href;
     const styles=JSON.parse(await readFile(new URL("../system.json",import.meta.url),"utf8")).styles;
     const css=styles.map(file=>new URL("../"+file,import.meta.url).href);
+    const {Sheet}=captureCampaignSheet();
+    const {root:replaceRoot=false}=Sheet.VIEW_PARTS.content;
     const documentMarkup='<!doctype html><meta charset="utf-8">'+[core,...css]
         .map(href=>'<link rel="stylesheet" href="'+href+'">').join("")+
         '<body class="theme-dark">'+["dark","light"].map(theme=>
             '<main class="application sheet journal-entry themed theme-'+theme+'"><div class="window-content">'+
-            [false,true].map(editBlocks=>'<article class="journal-entry-page">'+
-                render({...context,editBlocks})+'</article>').join("")+'</div></main>').join("")+
+            [false,true].map(editBlocks=>'<article class="journal-entry-page" data-mode="'+(editBlocks?"edit":"view")+'"><div class="journal-page-shell">'+
+                render({...context,editBlocks})+'</div></article>').join("")+'</div></main>').join("")+
         '<output id="test-result">RUNNING</output><script>'+
-        'window.addEventListener("load",()=>{const fail=[];for(const elt of document.querySelectorAll('+
+        'window.addEventListener("load",()=>{const fail=[];'+
+        // Native Foundry copies the children of a root part into the page sheet; the outer journal may remove the sheet class.
+        'for(const shell of document.querySelectorAll("[data-mode=view] .journal-page-shell")){'+
+        (replaceRoot?'shell.replaceChildren(...shell.firstElementChild.children);':'')+
+        'shell.removeAttribute("class");if(!shell.querySelector(":scope > .scrpg-campaign-page")) fail.push("Lost the read-only styling wrapper");}'+
+        'for(const elt of document.querySelectorAll('+
         '".scrpg-campaign-page :is(p,h2,h3,h4,label,input,textarea,select,button,a,.campaign-prose)")){'+
         'const style=getComputedStyle(elt);if([style.color,style.webkitTextFillColor].some(c=>c!=="rgb(0, 0, 0)")) fail.push(elt.tagName+":"+style.color+"/"+style.webkitTextFillColor);'+
         'if(elt.matches("input,textarea,button,select") && style.backgroundColor!=="rgb(255, 253, 248)") '+

@@ -134,7 +134,9 @@ export function registerCampaignJournal() {
             content:{template:campaignTemplate,classes:["scrollable"],scrollable:[""]},
             footer:Base.EDIT_PARTS.footer
         };
-        static VIEW_PARTS = {content:{template:campaignTemplate,root:true}};
+        // Foundry copies only the children of a root part in journal view mode.
+        // Keep the styled section as a nested part so its classes survive embedding.
+        static VIEW_PARTS = {content:{template:campaignTemplate}};
 
         get canManage() { return Boolean(game.user.isGM && this.page.isOwner); }
 
