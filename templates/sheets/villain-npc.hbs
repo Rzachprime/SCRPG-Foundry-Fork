@@ -151,7 +151,20 @@
 
     <div class="villain-combat-overview">
       <section class="npc-section villain-combat-panel villain-combat-pool" aria-label="Dice pool">
-        <h3 class="villain-caption">Dice Pool</h3>
+        <header class="villain-basic-head">
+          <h3 class="villain-caption">Dice Pool</h3>
+          {{#if editable}}
+          <div class="villain-basic-actions" role="group" aria-label="Basic Actions">
+            <span>Basic Actions</span>
+            {{#each poolActions}}
+            <button type="button" data-npc-action="basic-action" data-basic-action="{{name}}"
+              aria-label="{{name}}" title="{{name}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}">
+              <img src="systems/scrpg/dist/art/actions/{{icon}}.svg" alt="" width="16" height="16" />
+            </button>
+            {{/each}}
+          </div>
+          {{/if}}
+        </header>
         <ul>
           {{#each pool}}
           <li><b>{{role}}</b><span>{{name}}</span><span aria-label="{{die}}">{{#if die}}{{scrpgDieLabel die true}}{{else}}–{{/if}}</span></li>

@@ -326,6 +326,9 @@ export class SCRPGVillainSheet extends NPCSheet {
             statusSlots,
             manualDice: dice.map(d => ({ ...d, selected: d.value === (sys.manualStatusDie ?? "d4") })),
             pool: villainPool(this.actor, status),
+            poolActions: BASIC_ACTIONS.map(action => ({
+                name:action, icon:action.toLowerCase(), selected:action === this._villainBasicAction
+            })),
             canRollPool: Boolean(data.editable && status.die),
             currentVital: sys.ascendingDamage ? Math.max(0, sys.wounds.max - sys.wounds.value) : sys.wounds.value,
             bonuses: mods.filter(i => i.value >= 0),
@@ -485,6 +488,12 @@ export class SCRPGVillainSheet extends NPCSheet {
         if (action === "villain-die") return this.setVillainTraitDie(bookItemId, bookDie);
         if (action === "health-die") return this.setVillainStatusDie(bookZone, bookDie);
         if (action === "status-source") return this.setVillainStatusSource(statusSource);
+        if (action === "basic-action") {
+            const chosen = button.dataset.basicAction;
+            if (!BASIC_ACTIONS.includes(chosen)) return;
+            this._villainBasicAction = this._villainBasicAction === chosen ? undefined : chosen;
+            return this.render(false);
+        }
         if (action === "damage-mode") return this.actor.update({"system.ascendingDamage": !this.actor.system.ascendingDamage});
         if (action === "create-mod") return this.createVillainMod(button);
         if (action === "select-mod") return this.selectVillainMod(itemId);
@@ -507,7 +516,8 @@ export class SCRPGVillainSheet extends NPCSheet {
             return TaskCheck(this.actor, {
                 formula: villainRollFormula(...pool.map(entry => entry.die)),
                 names: pool.map(entry => entry.name),
-                flavor: foundry.utils.escapeHTML(label(ability?.name ?? "Villain pool"))
+                flavor: foundry.utils.escapeHTML(label(ability?.name
+                    ?? (this._villainBasicAction ? "Basic Action: " + this._villainBasicAction : "Villain pool")))
             });
         }
         return super.handleNPCAction(action, button);

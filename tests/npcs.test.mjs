@@ -305,10 +305,14 @@ test("highlighted Villain traits set one die per category and both roll entry po
     const {SCRPGVillainSheet} = await import("../module/sheets/SCRPGNPCSheets.js");
     const sheet = new SCRPGVillainSheet();
     sheet.actor = actor;
+    sheet.render = () => {};
     const run = (action,dataset={}) => sheet.handleNPCAction(action,{dataset});
     await run("select-trait",{itemId:"Flight"});
     await run("select-trait",{itemId:"Command"});
     assert.deepEqual((await sheet.getData()).pool.map(d=>d.die),["d10","d8","d12"]);
+    await run("basic-action",{basicAction:"Attack"});
+    await run("basic-action",{basicAction:"Hinder"});
+    assert.deepEqual((await sheet.getData()).poolActions.filter(action=>action.selected).map(action=>action.name),["Hinder"]);
     await run("pool");
     await run("select-trait",{itemId:"Force"});
     await run("select-trait",{itemId:"Open"});
@@ -321,6 +325,7 @@ test("highlighted Villain traits set one die per category and both roll entry po
     await run("status-source",{statusSource:"archetype"});
     await run("pool");
     assert.deepEqual(rolls,["{d10,d8,d12}","{d12,d8,d10}","{d12,d8,d6}","{d12,d8,d10}"]);
+    assert.equal(chat[0].flavor,"Basic Action: Hinder");
     assert.equal(chat[1].flavor,"Strike");
     actor.system.statusSource="";
     actor.system.statusRowId="manual";
@@ -424,6 +429,7 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
         healthStatusRows:[{name:"Green",zone:"green",dieType:"d12"},{name:"Yellow",zone:"yellow",dieType:"d8",active:true},
             {name:"Red",zone:"red",dieType:"d4"}],
         pool:[{role:"Power",name:"Flight",die:"d10"},{role:"Quality",name:"Command",die:"d8"},{role:"Status",name:"Two mirrors active",die:"d8"}],
+        poolActions:["Attack","Boost","Hinder","Defend","Overcome"].map(name=>({name,icon:name.toLowerCase(),selected:name==="Attack"})),
         activeStatusDie: "d8", hasHealthRanges: true,
         healthBands: [{zone:"Green",label:"50–35"}, {zone:"Yellow",label:"34–16",active:true}, {zone:"Red",label:"15–1"}],
         dossierFields: [
@@ -467,6 +473,8 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.match(combat, /Powers[\s\S]*Qualities[\s\S]*Status Descriptions[\s\S]*Status Dice[\s\S]*Dice Pool[\s\S]*Current Health[\s\S]*Bonuses &amp; Penalties[\s\S]*Abilities/);
     assert.match(combat, /data-die="d10"/);
     assert.match(combat, /actions\/attack\.svg/);
+    assert.match(combat, /data-basic-action="Attack"\s+aria-label="Attack" title="Attack" aria-pressed="true"/);
+    assert.equal([...combat.matchAll(/data-basic-action=/g)].length,5);
     assert.match(combat, /data-npc-action="select-trait" data-item-id="one" aria-pressed="true"/);
     assert.match(combat, /data-npc-action="select-trait" data-item-id="mirrors" aria-pressed="true"/);
     assert.equal([...combat.matchAll(/data-book-item-id="mirrors"/g)].length,5);
