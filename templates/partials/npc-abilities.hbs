@@ -5,7 +5,7 @@
     <li class="{{#unless ../referenceOnly}}item {{/unless}}npc-row" data-item-id="{{id}}">
       <div class="npc-entry">
         <strong>{{name}}</strong> {{#if kind}}<small>{{kind}}{{#if category}} · {{category}}{{/if}}{{#if page}} · p. {{page}}{{/if}}</small>{{/if}}
-        <div class="npc-rules">{{{enrichedEffect}}}</div>
+        <div class="npc-rules SCRPG" data-scrpg-inline-dice>{{{enrichedEffect}}}</div>
       </div>
       <div class="npc-buttons">
         {{#if ../canRoll}}{{#if ../roll}}{{#if (eq kind "A")}}<button type="button" data-npc-action="{{../roll}}" data-item-id="{{id}}">Roll dice</button>{{/if}}{{/if}}{{/if}}

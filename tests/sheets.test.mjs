@@ -245,7 +245,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     }
     assert.match(layoutMarkup.book, /class="scrpg-book-trait-name set-power"[^>]*>Light Control<\/button>/);
     assert.doesNotMatch(layoutMarkup.book, /<a\b[^>]*class="[^"]*set-power/);
-    assert.doesNotMatch(layoutMarkup.beta, /scrpg-book-die-picker|scrpg-book-ability-blank|data-scrpg-inline-dice/);
+    assert.doesNotMatch(layoutMarkup.beta, /scrpg-book-die-picker|scrpg-book-ability-blank/);
     const actionKinds = ["attack","defend","overcome","hinder","boost","recover"];
     for (const action of actionKinds) {
         const label = action[0].toUpperCase() + action.slice(1);

@@ -60,7 +60,7 @@
         {{#if @root.editable}}{{#if bindable}}<button type="button" data-npc-action="rebind-ability" data-item-id="{{id}}">Rebind Traits</button>{{/if}}{{/if}}
         {{#if @root.editable}}{{#if @root.canRollPool}}{{#if (eq kind "A")}}<button type="button" class="villain-roll" data-npc-action="ability-pool" data-item-id="{{id}}" aria-label="Roll {{name}}">Roll dice</button>{{/if}}{{/if}}{{/if}}
       </div>
-      <div class="npc-rules">{{{enrichedEffect}}}</div>
+      <div class="npc-rules SCRPG" data-scrpg-inline-dice>{{{enrichedEffect}}}</div>
       {{#if ../editable}}<button class="villain-remove" type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">×</button>{{/if}}
     </td>
   </tr>

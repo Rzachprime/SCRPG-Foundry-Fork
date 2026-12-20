@@ -83,7 +83,7 @@
                 </div>
             </div>
             <div class="ability-item-child">
-                <div{{#if (eq @root.heroSheetLayout "book")}} data-scrpg-inline-dice{{/if}}>{{{system.gameText}}}</div>
+                <div data-scrpg-inline-dice>{{{system.gameText}}}</div>
             </div>
             <div class="ability-item-child">
                 {{#if (eq @root.actor.type "hero")}}{{#if @root.editable}}{{#if (eq system.type "A")}}

@@ -1,5 +1,6 @@
 import { describeAbilityBindings, rebindOwnedAbility } from "../ability-bindings.js";
 import { decorateInlineDice } from "./inline-dice.js";
+import { wireAbilityEditor } from "./ability-editor.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -86,7 +87,7 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
             });
         }
         const textField = {power:"description", quality:"description", ability:"gameText"}[this.item.type];
-        if (textField && game.settings.get("scrpg", "heroSheetLayout") === "book") {
+        if (textField && (this.item.type === "ability" || game.settings.get("scrpg", "heroSheetLayout") === "book")) {
             const editor = element.querySelector(`prose-mirror[name="system.${textField}"]`);
             const decorate = () => {
                 const view = editor?.querySelector(".editor-content");
@@ -94,6 +95,9 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
             };
             if (editor?.classList.contains("inactive")) decorate();
             editor?.addEventListener("close", decorate);
+            if (this.item.type === "ability") {
+                wireAbilityEditor(editor, element.querySelector("[data-ability-tag-toolbar]"), () => this.isEditable && this.item.isOwner);
+            }
         }
         element.querySelector("[data-rebind-ability]")?.addEventListener("click",()=>{
             if (!this.isEditable || this._rebindingAbility) return;
