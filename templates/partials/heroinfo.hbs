@@ -127,6 +127,7 @@
                     <td>
                         <h4>{{localize "SCRPG.charInfo.personality"}}</h4>
                         <input name="system.personality" type="text" value="{{actor.system.personality}}">
+                        {{#if editable}}<button type="button" data-hero-creation-open="personalities">Browse Personalities</button>{{/if}}
                     </td>
                     {{/if}}
                 </tr>

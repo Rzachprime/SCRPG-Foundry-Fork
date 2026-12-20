@@ -1,6 +1,6 @@
 {{!-- Summary is a native keyboard-operable disclosure; options have text and a decorative glyph. --}}
 {{#if allowEdit}}
-<details class="scrpg-book-die-picker{{#if zone}} scrpg-book-die-{{zone}}{{/if}}"{{#if zone}} data-book-status="{{zone}}"{{/if}}>
+<details class="scrpg-book-die-picker{{#if zone}} scrpg-book-die-{{zone}}{{/if}}"{{#if zone}} data-book-status="{{zone}}"{{/if}}{{#if itemId}} data-hero-creation-trait-die{{/if}}>
     <summary class="scrpg-book-die-trigger" aria-label="{{localize "SCRPG.heroSheet.chooseDie"}}: {{label}}, {{rating}}" title="{{localize "SCRPG.heroSheet.chooseDie"}}: {{label}}">
         <span aria-hidden="true">{{scrpgDieLabel rating true}}</span>
     </summary>

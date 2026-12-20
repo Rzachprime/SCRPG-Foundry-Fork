@@ -23,6 +23,9 @@
         {{!-- Hero Tab Content --}}
         {{#if (eq actor.type "hero")}}
         <div class="tab info" data-group="primary" data-tab="info">
+            {{#if editable}}<div class="scrpg-hero-creation-toolbar">
+                <button type="button" data-hero-creation-open="backgrounds"><i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> Hero Creation</button>
+            </div>{{/if}}
             {{#if (eq heroSheetLayout "book")}}
             {{> "systems/scrpg/templates/partials/book-hero-info.hbs"}}
             {{else}}
@@ -50,7 +53,7 @@
                     <img src="{{actor.img}}" alt="{{actor.name}}" />
                 </figure>
                 {{/if}}
-                <div class="scrpg-combat-dice">
+                <div class="scrpg-combat-dice" data-hero-trait-surface>
                     {{> "systems/scrpg/templates/partials/powerquality.hbs"}}
                     {{#unless heroSheetStyled}}
                         {{#ifSetting "mod"}}

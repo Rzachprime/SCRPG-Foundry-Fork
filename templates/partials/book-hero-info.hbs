@@ -50,7 +50,10 @@
             </div>
             <div class="scrpg-book-front-row">
                 {{> scrpgBookField title="SCRPG.charInfo.archetype" path="system.archetype" value=actor.system.archetype}}
-                {{> scrpgBookField title="SCRPG.charInfo.personality" path="system.personality" value=actor.system.personality}}
+                <div>
+                  {{> scrpgBookField title="SCRPG.charInfo.personality" path="system.personality" value=actor.system.personality}}
+                  {{#if editable}}<button type="button" data-hero-creation-open="personalities">Browse Personalities</button>{{/if}}
+                </div>
             </div>
         </section>
     </div>

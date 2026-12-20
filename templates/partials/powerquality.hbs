@@ -168,21 +168,21 @@
             {{#if (eq actor.system.dividedPsyche true)}}
             {{#if (eq actor.system.civilianMode true)}}
             <td class="top-align">
-                <div class="quality-list item-list">
+                <div class="quality-list item-list" data-hero-creation-trait-type="quality">
                     {{!-- Displays all qualities --}}
                     {{!-- Qualities can be clicked to set them to the main roll --}}
                     {{#each actor.quality as |quality id|}}
                     <a class="quality-item item set-power {{#if (eq quality.system.selected 'power')}}quality-item-selected{{/if}}"
                         title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{quality._id}}">
                         <div class="name">{{name}}</div>
-                        <div class="center">{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
+                        <div class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
                     </a>
                     {{/each}}
                 </div>
             </td>
             {{else}}
             <td class="top-align">
-                <div class="power-list item-list">
+                <div class="power-list item-list" data-hero-creation-trait-type="power">
                     {{!-- Displays all powers --}}
                     {{!-- Powers can be clicked to set them to the main roll --}}
                     {{#each actor.power as |power id|}}
@@ -190,7 +190,7 @@
                     <a class="power-item item set-power {{#if (eq power.system.selected 'power')}}power-item-selected{{/if}}"
                         title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{power._id}}">
                         <div class="name">{{name}}</div>
-                        <div class="center">{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
+                        <div class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
                     </a>
                     {{/if}}
                     {{/each}}
@@ -199,7 +199,7 @@
             {{/if}}
             {{else}}
             <td class="top-align">
-                <div class="power-list item-list">
+                <div class="power-list item-list" data-hero-creation-trait-type="power">
                     {{!-- Displays all powers --}}
                     {{!-- Powers can be clicked to set them to the main roll --}}
                     {{#each actor.power as |power id|}}
@@ -207,7 +207,7 @@
                     <a class="power-item item set-power {{#if (eq power.system.selected 'power')}}power-item-selected{{/if}}"
                         title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{power._id}}">
                         <div class="name">{{name}}</div>
-                        <div class="center">{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
+                        <div class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
                     </a>
                     {{/if}}
                     {{/each}}
@@ -220,7 +220,7 @@
             {{#if (eq actor.system.dividedPsyche true)}}
             {{#if (eq actor.system.poweredMode true)}}
             <td class="top-align">
-                <div class="power-list item-list">
+                <div class="power-list item-list" data-hero-creation-trait-type="power">
                     {{!-- Displays all powers --}}
                     {{!-- Powers can be clicked to set them to the main roll --}}
                     {{#each actor.power as |power id|}}
@@ -228,7 +228,7 @@
                     <a class="power-item item set-quality  {{#if (eq power.system.selected 'quality')}}power-item-selected{{/if}}"
                         title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{power._id}}">
                         <div class="name">{{name}}</div>
-                        <div class="center">{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
+                        <div class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
                     </a>
                     {{/if}}
                     {{/each}}
@@ -236,14 +236,14 @@
             </td>
             {{else}}
             <td class="top-align">
-                <div class="quality-list item-list">
+                <div class="quality-list item-list" data-hero-creation-trait-type="quality">
                     {{!-- Displays all qualities --}}
                     {{!-- Qualities can be clicked to set them to the main roll --}}
                     {{#each actor.quality as |quality id|}}
                     <a class="quality-item item set-quality {{#if (eq quality.system.selected 'quality')}}quality-item-selected{{/if}}"
                         title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{quality._id}}">
                         <div class="name">{{name}}</div>
-                        <div class="center">{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
+                        <div class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
                     </a>
                     {{/each}}
                 </div>
@@ -251,14 +251,14 @@
             {{/if}}
             {{else}}
             <td class="top-align">
-                <div class="quality-list item-list">
+                <div class="quality-list item-list" data-hero-creation-trait-type="quality">
                     {{!-- Displays all qualities --}}
                     {{!-- Qualities can be clicked to set them to the main roll --}}
                     {{#each actor.quality as |quality id|}}
                     <a class="quality-item item set-quality  {{#if (eq quality.system.selected 'quality')}}quality-item-selected{{/if}}"
                         title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{quality._id}}">
                         <div class="name">{{name}}</div>
-                        <div class="center">{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
+                        <div class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
                     </a>
                     {{/each}}
                 </div>

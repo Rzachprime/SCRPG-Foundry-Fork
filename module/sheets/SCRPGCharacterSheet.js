@@ -11,6 +11,8 @@ import * as scene from "../scene.js";
 import { decorateInlineDice } from "./inline-dice.js";
 import { heroMinionItemFromDrop } from "../npcs/hero-minion-drop.js";
 import { heroSidekickData, bindHeroSidekicks } from "../npcs/hero-sidekick-controls.js";
+import { bindHeroCreationSheet, heroCreationWritable } from "../hero-creation-drag.js";
+import { openHeroCreationWizard } from "./SCRPGHeroCreationWizard.js";
 import { attachSummonForm, canAttachForm } from "../npcs/summon-forms.js";
 import { LINKABLE_MINION_TYPES, SUMMON_LINK_FLAG, normalizeSummonLinks, worldMinionId,
     addSummonLink, assignSummonAbility, removeSummonLink } from "../npcs/summon-links.js";
@@ -404,6 +406,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
 
     activateListeners(html) {
         bindHeroSidekicks(this,html);
+        bindHeroCreationSheet(this,html,openHeroCreationWizard);
         html.find("[data-collection-field]").on("change", this._onCollectionChange.bind(this));
         html.find("[data-collection-nav]").on("click", this._onCollectionPage.bind(this));
         if (this.actor.type==="scene") {
@@ -1538,6 +1541,13 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         const linkedRow = this.actor.type === "hero" && itemData.type === "minionForm"
             ? event.target?.closest?.("[data-linked-summon-form-target]") : null;
         if (linkedRow) return this._assignLinkedSummonForm(linkedRow,item);
+
+        if (this.actor.type === "hero" && ["backgrounds","powerSources","archetypes","personality"].includes(itemData.type)) {
+            if (!heroCreationWritable(this) || item.testUserPermission?.(game.user,"OBSERVER")===false) return false;
+            const initialTab=itemData.type==="personality" ? "personalities" : itemData.type;
+            await openHeroCreationWizard(this.actor,{source:item,initialTab});
+            return false;
+        }
 
         switch (itemData.type) {
             case "principles":
