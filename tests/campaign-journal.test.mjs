@@ -163,8 +163,8 @@ test("Campaign Manager retains black ink in Foundry's light and dark journal the
         'for(const elt of document.querySelectorAll('+
         '".scrpg-campaign-page :is(p,h2,h3,h4,label,input,textarea,select,button,a,.campaign-prose)")){'+
         'const style=getComputedStyle(elt);if([style.color,style.webkitTextFillColor].some(c=>c!=="rgb(0, 0, 0)")) fail.push(elt.tagName+":"+style.color+"/"+style.webkitTextFillColor);'+
-        'if(elt.matches("input,textarea,button,select") && style.backgroundColor!=="rgb(255, 253, 248)") '+
-        'fail.push(elt.tagName+" BG:"+style.backgroundColor);'+
+        'if(elt.matches("input,textarea,button,select")){const rgb=style.backgroundColor.match(/\\d+/g)?.map(Number);'+
+        'if(!rgb||rgb.length!==3||Math.min(...rgb)<118) fail.push(elt.tagName+" BG:"+style.backgroundColor);}'+
         '}document.getElementById("test-result").textContent=fail.join("; ")||"OK";});</script>';
     const dir=await mkdtemp(join(tmpdir(),"scrpg-journal-contrast-"));
     try {

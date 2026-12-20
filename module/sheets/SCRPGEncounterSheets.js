@@ -1,5 +1,6 @@
 import {addEncounterLink,encounterGroups,planningLinks} from "../encounter-planning.js";
 import {createPrivateCampaignJournal} from "./SCRPGCampaignJournalSheet.js";
+import {withChallengeSheet} from "./challenge-sheet.js";
 
 const warn = error => ui.notifications.warn(error.message ?? error);
 const dialog = () => foundry.applications.api.DialogV2;
@@ -91,7 +92,7 @@ async function useRosterControl(sheet,control) {
     }
 }
 
-export class SCRPGPlanningSheet extends foundry.appv1.sheets.ActorSheet {
+class PlanningSheetBase extends foundry.appv1.sheets.ActorSheet {
     static get defaultOptions() {
         return foundry.utils.mergeObject(super.defaultOptions,{
             classes:["scrpg-planning","sheet","actor"],width:780,height:730,submitOnChange:true,closeOnSubmit:false
@@ -102,7 +103,7 @@ export class SCRPGPlanningSheet extends foundry.appv1.sheets.ActorSheet {
         const data=await super.getData(options);
         const system=this.actor.system;
         return {...data,plan:system,editable:this.isEditable,gm:game.user.isGM,
-            challengeComplete:this.actor.type==="challenge" && system.successes>=system.requiredSuccesses,
+
             roster:this.actor.type==="adventure" ? await planningRoster(this.actor) : []};
     }
     activateListeners(html) {
@@ -111,15 +112,7 @@ export class SCRPGPlanningSheet extends foundry.appv1.sheets.ActorSheet {
         html.find("[data-adventure-pages]").on("click",()=>{
             void this.openAdventurePages().catch(warn);
         });
-        html.find("[data-success-delta]").on("click",evt=>{
-            if (!this.isEditable || this.actor.type!=="challenge" || this._counting) return;
-            const delta=Number(evt.currentTarget.dataset.successDelta);
-            if (![1,-1].includes(delta)) return;
-            const successes=Math.max(0,this.actor.system.successes+delta);
-            this._counting=true;
-            void this.actor.update({"system.successes":successes})
-                .catch(warn).finally(()=>{this._counting=false;});
-        });
+
     }
     async openAdventurePages() {
         if (this.actor.type!=="adventure" || !game.user.isGM || !this.actor.isOwner || this._openingAdventure) return;
@@ -137,3 +130,5 @@ export class SCRPGPlanningSheet extends foundry.appv1.sheets.ActorSheet {
         } finally { this._openingAdventure=false; }
     }
 }
+
+export class SCRPGPlanningSheet extends withChallengeSheet(PlanningSheetBase) {}

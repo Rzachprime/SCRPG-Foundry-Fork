@@ -1,0 +1,14 @@
+<div class="scrpg-challenge-row-editor">
+  <label>Kind
+    <select name="kind">
+      {{#each kinds}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </label>
+  <label>Label
+    <input type="text" name="label" maxlength="120" value="{{label}}" placeholder="Use the default label">
+  </label>
+  <label>Number of checkboxes
+    <input type="number" name="count" min="1" max="{{maxMarks}}" step="1" value="{{#if count}}{{count}}{{else}}1{{/if}}" required>
+  </label>
+  <p>OR dividers do not use checkboxes. Timer boxes are marked separately from successes.</p>
+</div>

@@ -1778,7 +1778,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     async _onResetInitiative(event) {
         event.preventDefault()
         let element = event.currentTarget;
-        let itemsId = this.actor.items.filter(it => it.type == element.dataset.type).map(m => m._id);
+        let itemsId = this.actor.items.filter(it => it.type == element.dataset.type).map(m => m.id);
         if (itemsId.length) await this.actor.updateEmbeddedDocuments("Item",itemsId.map(_id=>({_id,"system.acted":false})));
         await this.actor.update({"system.activeInitiativeId":"","system.advancedDoomsdayIds":[]});
     }

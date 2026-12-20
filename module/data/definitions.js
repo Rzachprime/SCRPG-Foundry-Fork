@@ -241,7 +241,8 @@ export const MODEL_DEFAULTS = {
             "trigger": "",
             "twists": "",
             "nextChallengeUuid": "",
-            "visualization": ""
+            "visualization": "",
+            "twistLog": []
         },
         "twist": {
             "category": "scene",

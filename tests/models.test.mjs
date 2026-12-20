@@ -59,9 +59,10 @@ test("real Foundry models preserve the defaults for all 25 Actor and Item types"
                 expected.dossier = {biography:"", motivations:"", lairs:"", typicalMinions:"", tactics:"", appearance:"", connections:""};
             }
             if (doc === "Actor" && type === "scene") Object.assign(expected,{
-                difficulty:"easy",heroCount:4,description:"",encounterLinks:[],activeInitiativeId:""
+                difficulty:"easy",heroCount:4,description:"",encounterLinks:[],activeInitiativeId:"",advancedDoomsdayIds:[],twistLog:[]
             });
             if (doc === "Actor" && type === "minionGroup") Object.assign(expected, {encounterMode:"", memberCards:[], encounterCount:0, encounterOnePerHero:false});
+            if (doc === "Item" && type === "initiativeActor") expected.challengeUuid = "";
             assert.deepEqual(source, expected, type);
             count++;
         }

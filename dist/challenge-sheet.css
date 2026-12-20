@@ -1,0 +1,165 @@
+.scrpg-challenge-book {
+  --challenge-ink: #30283a;
+  --challenge-line: #847593;
+  --challenge-purple: #3e2b56;
+  --challenge-tint: #ded7e9;
+  --challenge-paper: #f6f4f7;
+  --challenge-plain: #fff;
+  --challenge-accent: #593c72;
+  --challenge-timer: #936151;
+  color: var(--challenge-ink);
+  background: var(--challenge-paper);
+  display: grid;
+  gap: .7rem;
+  padding: .85rem;
+  align-content: start;
+  overflow: auto;
+}
+.scrpg-challenge-book :is(p, h2, dl, figure) { margin: 0; }
+.scrpg-challenge-book :is(label, button, textarea, input, select, a, h2, strong, small) { color: inherit; }
+.scrpg-challenge-book :is(input, textarea, select, button) { min-width: 0; }
+.scrpg-challenge-book :is(input, textarea, select, button):focus-visible { outline: 2px solid var(--challenge-accent); outline-offset: 2px; }
+.scrpg-challenge-header {
+  background: radial-gradient(circle at 1px 1px,#ffffff38 .7px,transparent 1px) 0 0 / 5px 5px,
+    linear-gradient(115deg, #695681, var(--challenge-purple) 68%);
+  color: #fff;
+  border: 2px solid var(--challenge-ink);
+  padding: .65rem .85rem .75rem;
+  display: grid;
+  gap: .85rem;
+  grid-template-columns: minmax(0, 1.5fr) minmax(12rem, 1fr);
+  align-items: end;
+  box-shadow: 2px 3px #32214142;
+}
+.scrpg-challenge-header label { display: grid; gap: .25rem; }
+.scrpg-challenge-header span {
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  font-weight: 800;
+  font-size: .8rem;
+  color: #f4e9ff;
+}
+.scrpg-challenge-header input, .scrpg-challenge-header select {
+  background: var(--challenge-paper);
+  color: var(--challenge-ink);
+  border: 1px solid var(--challenge-line);
+  border-radius: 0;
+}
+.scrpg-challenge-header input { font-family: "SCRPG Bangers", Impact, sans-serif; font-size: 1.65rem; height: auto; padding: .18rem .38rem; }
+.scrpg-challenge-book .scrpg-challenge-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; border-bottom: 2px solid var(--challenge-line); }
+.scrpg-challenge-book :is(.scrpg-challenge-navigation, .scrpg-challenge-actions) button,
+.scrpg-challenge-book .scrpg-challenge-link > button {
+  background: var(--challenge-tint);
+  border: 1px solid var(--challenge-line);
+  width: auto;
+  padding: .08rem .55rem;
+  min-height: 1.9rem;
+  color: var(--challenge-ink);
+}
+.scrpg-challenge-book .scrpg-challenge-navigation button[aria-pressed="true"] { background: var(--challenge-purple); color: #fff; }
+.scrpg-challenge-book .scrpg-challenge-panel {
+  display: grid;
+  align-content: start;
+  gap: .32rem;
+  min-width: 0;
+  background: var(--challenge-plain);
+  border: 1px solid var(--challenge-line);
+  padding: .55rem;
+}
+.scrpg-challenge-book .scrpg-challenge-label,
+.scrpg-challenge-book .scrpg-challenge-panel h2 {
+  font-weight: 900;
+  font-size: 1rem;
+  line-height: 1.25;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  border: 0;
+}
+.scrpg-challenge-book .scrpg-challenge-panel textarea {
+  background: var(--challenge-paper);
+  padding: .35rem;
+  color: var(--challenge-ink);
+  border: 1px solid var(--challenge-line);
+  resize: vertical;
+  width: 100%;
+  min-height: 2.5rem;
+}
+.scrpg-challenge-resolution h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+  background: var(--challenge-tint);
+  padding: .4rem;
+}
+.scrpg-challenge-resolution .scrpg-challenge-state {
+  font-size: .75rem;
+  padding: .2rem .45rem;
+  color: #fff;
+  background: var(--challenge-purple);
+  border-radius: .2rem;
+}
+.scrpg-challenge-rows { list-style: none; padding: 0; margin: 0; }
+.scrpg-challenge-row {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, .9fr) minmax(0, 1.6fr) auto;
+  gap: .4rem;
+  padding: .45rem .12rem;
+  align-items: center;
+  border-bottom: 1px solid var(--challenge-tint);
+}
+.scrpg-challenge-row-label { overflow-wrap: anywhere; }
+.scrpg-challenge-row-label small { display: block; }
+.scrpg-challenge-book .scrpg-challenge-row-tools { display: flex; gap: .17rem; flex-wrap: wrap; justify-content: end; }
+.scrpg-challenge-book .scrpg-challenge-row-tools button,
+.scrpg-challenge-book .scrpg-challenge-marks button {
+  background: var(--challenge-plain);
+  border: 1px solid var(--challenge-line);
+  border-radius: .15rem;
+  line-height: 1;
+  padding: 0;
+  width: 1.55rem;
+  height: 1.55rem;
+  display: inline-grid;
+  place-items: center;
+}
+.scrpg-challenge-book .scrpg-challenge-marks { display: flex; flex-wrap: wrap; gap: .24rem; }
+.scrpg-challenge-book .scrpg-challenge-marks button[aria-pressed="true"] { background: var(--challenge-purple); color: #fff; }
+.scrpg-challenge-book .scrpg-challenge-marks button:disabled { opacity: 1; cursor: default; }
+.scrpg-challenge-book .scrpg-challenge-timer .scrpg-challenge-marks button { border-color: var(--challenge-timer); }
+.scrpg-challenge-book .scrpg-challenge-timer .scrpg-challenge-marks button[aria-pressed="true"] { background: var(--challenge-timer); }
+.scrpg-challenge-divider { background: var(--challenge-tint); }
+.scrpg-challenge-book .scrpg-challenge-or { grid-column: 1 / 3; text-align: center; font-weight: 900; overflow-wrap: anywhere; }
+.scrpg-challenge-actions { display: flex; flex-wrap: wrap; gap: .32rem; }
+.scrpg-challenge-results { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .45rem; }
+.scrpg-challenge-book [data-challenge-drop] { border-style: dashed; padding: .55rem; }
+.scrpg-challenge-book .scrpg-challenge-device { border-left: .25rem solid var(--challenge-accent); padding-left: .45rem; }
+.scrpg-challenge-book .scrpg-challenge-guidelines dl { display: grid; gap: .35rem; }
+.scrpg-challenge-book .scrpg-challenge-guidelines dt { font-weight: 800; }
+.scrpg-challenge-book .scrpg-challenge-guidelines dt small { font-weight: 500; }
+.scrpg-challenge-book .scrpg-challenge-guidelines dd { margin: 0 0 .35rem; }
+.scrpg-challenge-book .scrpg-challenge-guidelines img { max-height: 20rem; object-fit: contain; display: block; }
+.scrpg-challenge-row-editor { display: grid; gap: .65rem; }
+.scrpg-challenge-row-editor label { display: grid; gap: .2rem; }
+@container (max-width: 520px) {
+  .scrpg-challenge-header, .scrpg-challenge-results { grid-template-columns: 1fr; }
+  .scrpg-challenge-row { grid-template-columns: minmax(0,1fr) auto; }
+  .scrpg-challenge-row .scrpg-challenge-marks { grid-row: 2; grid-column: 1 / -1; }
+  .scrpg-challenge-row .scrpg-challenge-or { grid-column: 1; }
+}
+.scrpg-planning.window-app .window-content:has(.scrpg-challenge-book) { container-type: inline-size; }
+.scrpg-challenge-book .scrpg-challenge-row-complete { background: #e5e2e8; color: #3a3344; }
+.scrpg-challenge-book .scrpg-challenge-row-complete .scrpg-challenge-marks button[aria-pressed="true"] {
+  background: #6a6372;
+  border-color: #6a6372;
+  color: #fff;
+}
+.scrpg-challenge-book .scrpg-challenge-link-toggle { display: flex; align-items: center; gap: .3rem; }
+.scrpg-challenge-book .scrpg-challenge-impact { width: 100%; margin: .4rem 0; border-collapse: collapse; }
+.scrpg-challenge-book .scrpg-challenge-impact :is(th, td) {
+  border: 1px solid var(--challenge-line);
+  padding: .25rem .4rem;
+  color: var(--challenge-ink);
+  background: var(--challenge-paper);
+}
+.scrpg-challenge-book .scrpg-challenge-impact th { background: var(--challenge-tint); }

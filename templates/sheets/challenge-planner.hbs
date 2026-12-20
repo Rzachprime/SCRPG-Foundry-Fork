@@ -1,19 +1,118 @@
-<form class="scrpg-plan-sheet scrpg-challenge-plan" data-difficulty="{{plan.difficulty}}" autocomplete="off">
-  <header class="scrpg-plan-masthead">
-    <div><span>CHALLENGE ACTOR</span><input name="name" value="{{actor.name}}" aria-label="Challenge name" /></div>
-    {{> "systems/scrpg/templates/partials/planning-difficulty.hbs" value=plan.difficulty}}
+<form class="scrpg-challenge-book" autocomplete="off">
+  <header class="scrpg-challenge-header">
+    <label class="scrpg-challenge-title">
+      <span>Challenge</span>
+      <input name="name" value="{{actor.name}}" aria-label="Challenge name" {{#unless editable}}readonly{{/unless}}>
+    </label>
+    <label class="scrpg-challenge-type">
+      <span>Challenge Type</span>
+      <select name="system.challengeType" {{#unless editable}}disabled{{/unless}}>
+        {{#each choices}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
   </header>
-  <label class="scrpg-plan-panel"><span class="scrpg-plan-caption">Objective</span><input name="system.objective" value="{{plan.objective}}" /></label>
-  <section class="scrpg-plan-panel">
-    <h3 class="scrpg-plan-caption">Progress</h3>
-    <div class="scrpg-challenge-progress">
-      <label>Successes Needed <input name="system.requiredSuccesses" type="number" min="1" step="1" value="{{plan.requiredSuccesses}}" /></label>
-      <label>Successes So Far <input name="system.successes" type="number" min="0" step="1" value="{{plan.successes}}" /></label>
-      {{#if editable}}<button type="button" data-success-delta="-1" aria-label="Remove one success">−</button><button type="button" data-success-delta="1" aria-label="Record one success">+</button>{{/if}}
-      <strong>{{#if challengeComplete}}Complete{{else}}In Progress{{/if}}</strong>
+
+  <nav class="scrpg-challenge-navigation" aria-label="Challenge pages">
+    <button type="button" data-challenge-action="challenge" aria-pressed="{{#if onGuidelines}}false{{else}}true{{/if}}">Challenge</button>
+    <button type="button" data-challenge-action="guidelines" aria-pressed="{{#if onGuidelines}}true{{else}}false{{/if}}">Guidelines &amp; Art</button>
+  </nav>
+
+  {{#if onGuidelines}}
+  <section class="scrpg-challenge-panel scrpg-challenge-guidelines">
+    <h2>Design Guidelines</h2>
+    <dl>
+      <dt>Easy and Complex</dt>
+      <dd>Use one meaningful success when a single decisive action can settle the problem. Use a sequence of successes when several distinct actions are needed. Give each step a reason to matter.</dd>
+      <dt>Advanced &amp; Timed <small>Core Rulebook p. 191</small></dt>
+      <dd>Add a timer to create pressure. Give the heroes a way to learn what is at stake. Decide when to mark the timer and what happens if it fills, and give the group more room to act when the consequences are severe. Ordinary timers are marked by the GM.
+        <table class="scrpg-challenge-impact">
+          <thead><tr><th>What is at risk?</th><th>Suggested Timer</th></tr></thead>
+          <tbody>
+            <tr><td>Limited civilian impact or danger to heroes</td><td>1–2 turns</td></tr>
+            <tr><td>Major civilian impact or danger to heroes</td><td>At a change in scene status (for example, Yellow to Red)</td></tr>
+            <tr><td>Catastrophic local impact</td><td>Use the Doomsday Device guidelines</td></tr>
+          </tbody>
+        </table></dd>
+      <dt>Linked Challenges <small>Core Rulebook p. 197</small></dt>
+      <dd>Follow one challenge with another when the outcome changes the situation. Give failure its own continuation instead of stopping the story. Account for the advance of the scene tracker and any strain on the heroes.</dd>
+      <dt>Doomsday Devices <small>Core Rulebook pp. 197–199</small></dt>
+      <dd>Write down what changes if the device triggers. Give the heroes a real chance to stop it. Drop the device onto the Scene’s Initiative tracker to give it a turn. An unresolved device advances the scene tracker one space on its turn.</dd>
+    </dl>
+    <h2>Challenge Art</h2>
+    {{#if plan.visualization}}<figure><img src="{{plan.visualization}}" alt="Artwork for {{actor.name}}"></figure>{{/if}}
+    {{#if editable}}
+    <div class="scrpg-challenge-actions">
+      <button type="button" data-challenge-action="choose-art"><i class="fa-solid fa-image" aria-hidden="true"></i> Choose Artwork</button>
+      {{#if plan.visualization}}<button type="button" data-challenge-action="clear-art">Remove Artwork</button>{{/if}}
     </div>
+    {{/if}}
   </section>
-  <label class="scrpg-plan-panel"><span class="scrpg-plan-caption">Description</span><textarea name="system.description" rows="5">{{plan.description}}</textarea></label>
-  <label class="scrpg-plan-panel"><span class="scrpg-plan-caption">Complication or Timer</span><textarea name="system.complication" rows="3">{{plan.complication}}</textarea></label>
-  <label class="scrpg-plan-panel"><span class="scrpg-plan-caption">Consequences</span><textarea name="system.consequences" rows="3">{{plan.consequences}}</textarea></label>
+  {{else}}
+  <label class="scrpg-challenge-panel"><span class="scrpg-challenge-label">Description</span><textarea name="system.description" rows="3" {{#unless editable}}readonly{{/unless}}>{{plan.description}}</textarea></label>
+  <label class="scrpg-challenge-panel"><span class="scrpg-challenge-label">Objective</span><textarea name="system.objective" rows="2" {{#unless editable}}readonly{{/unless}}>{{plan.objective}}</textarea></label>
+
+  <section class="scrpg-challenge-panel scrpg-challenge-resolution" aria-label="Resolution">
+    <h2><span>Resolution</span><span class="scrpg-challenge-state">{{resolutionState}}</span></h2>
+    <ol class="scrpg-challenge-rows">
+    {{#each rows}}
+      <li class="scrpg-challenge-row {{#if divider}}scrpg-challenge-divider{{/if}} {{#if timer}}scrpg-challenge-timer{{/if}} {{#if complete}}scrpg-challenge-row-complete{{/if}}">
+        {{#if divider}}
+        <span class="scrpg-challenge-or">{{#if label}}{{label}}{{else}}OR{{/if}}</span>
+        {{else}}
+        <div class="scrpg-challenge-row-label"><strong>{{title}}</strong>{{#if timer}}<small>Timer</small>{{/if}}{{#if complete}}<small>Complete</small>{{/if}}</div>
+        <div class="scrpg-challenge-marks" role="group" aria-label="{{title}}: {{checked}} of {{count}}">
+          {{#each marks}}
+          <button type="button" data-challenge-action="mark" data-challenge-id="{{../id}}" data-challenge-mark="{{number}}"
+                  aria-label="{{../title}} {{number}} of {{../count}}" title="{{../title}} {{number}} of {{../count}}"
+                  aria-pressed="{{marked}}" {{#unless @root.editable}}disabled{{/unless}}>
+            {{#if marked}}<i class="fa-solid fa-check" aria-hidden="true"></i>{{/if}}
+          </button>
+          {{/each}}
+        </div>
+        {{/if}}
+        {{#if @root.editable}}
+        <span class="scrpg-challenge-row-tools">
+          <button type="button" data-challenge-action="edit" data-challenge-id="{{id}}" aria-label="Edit {{title}}" title="Edit row"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+          {{#if canMoveUp}}<button type="button" data-challenge-action="up" data-challenge-id="{{id}}" aria-label="Move {{title}} up" title="Move up"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>{{/if}}
+          {{#if canMoveDown}}<button type="button" data-challenge-action="down" data-challenge-id="{{id}}" aria-label="Move {{title}} down" title="Move down"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>{{/if}}
+          {{#if canRemove}}<button type="button" data-challenge-action="remove" data-challenge-id="{{id}}" aria-label="Remove {{title}}" title="Remove row"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>{{/if}}
+        </span>
+        {{/if}}
+      </li>
+    {{/each}}
+    </ol>
+    {{#if editable}}
+    <div class="scrpg-challenge-actions"><button type="button" data-challenge-action="add" {{#if maxRows}}disabled{{/if}}><i class="fa-solid fa-plus" aria-hidden="true"></i> Add Resolution Row</button></div>
+    {{/if}}
+    {{#if doomsday}}<p class="scrpg-challenge-device">Drop this Challenge onto Scene Initiative to give the device a turn. On its turn, an unresolved device advances the scene tracker one space.</p>{{/if}}
+  </section>
+
+  <div class="scrpg-challenge-results">
+    <label class="scrpg-challenge-panel"><span class="scrpg-challenge-label">Outcome</span><textarea name="system.outcome" rows="3" {{#unless editable}}readonly{{/unless}}>{{plan.outcome}}</textarea></label>
+    <label class="scrpg-challenge-panel"><span class="scrpg-challenge-label">Trigger</span><textarea name="system.trigger" rows="3" {{#unless editable}}readonly{{/unless}}>{{plan.trigger}}</textarea></label>
+    <label class="scrpg-challenge-panel"><span class="scrpg-challenge-label">Twists</span><textarea name="system.twists" rows="3" {{#unless editable}}readonly{{/unless}}>{{plan.twists}}</textarea></label>
+  </div>
+
+  <section class="scrpg-challenge-panel" data-scrpg-twist-log hidden></section>
+
+  <section class="scrpg-challenge-panel scrpg-challenge-link" {{#if editable}}{{#if linkSetup}}data-challenge-drop{{/if}}{{/if}}>
+    <h2>Next Challenge</h2>
+    {{#if editable}}<label class="scrpg-challenge-link-toggle"><input type="checkbox" data-challenge-link-toggle {{#if linkSetup}}checked{{/if}}> Set up a linked Challenge</label>{{/if}}
+    {{#if nextName}}
+      <div class="scrpg-challenge-actions">
+        <button type="button" data-challenge-action="open-next"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i> {{nextName}}</button>
+        {{#if editable}}
+          {{#if challengeComplete}}<button type="button" data-challenge-action="handoff">Continue to Next Challenge</button>{{/if}}
+          <button type="button" data-challenge-action="clear-next">Unlink</button>
+        {{/if}}
+      </div>
+      {{#if editable}}{{#if linkSetup}}<p>Drop another Challenge here to replace this link.</p>{{/if}}{{/if}}
+    {{else if hasNext}}
+      <p>The linked Challenge is unavailable.</p>
+      {{#if editable}}<button type="button" data-challenge-action="clear-next">Unlink</button>{{/if}}
+    {{else}}
+      <p>{{#if editable}}{{#if linkSetup}}Drop a Challenge Actor here to link it.{{else}}No linked Challenge.{{/if}}{{else}}No linked Challenge.{{/if}}</p>
+    {{/if}}
+  </section>
+  {{/if}}
 </form>

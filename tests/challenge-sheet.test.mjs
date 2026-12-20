@@ -1,0 +1,132 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {join} from "node:path";
+import {readFile,writeFile} from "node:fs/promises";
+import {
+    challengeRows, cleanChallengeRow, isChallengeResolved, challengeResolutionState,
+    toggleChallengeMark, editChallengeRow, moveOrRemoveChallengeRow, challengeRowUpdate,
+    effectiveChallengeType, validChallengeTarget
+} from "../module/challenge-resolution.js";
+import {withChallengeSheet} from "../module/sheets/challenge-sheet.js";
+
+const row = (id,kind,count,checked=0,label="") => ({id,kind,count,checked,label});
+const actor = (uuid, type="challenge", permitted=true) => ({uuid, type, documentName:"Actor", testUserPermission:()=>permitted});
+
+test("legacy successes remain playable as an editable row and old difficulty maps without data loss", () => {
+    const legacy={requiredSuccesses:4,successes:3,difficulty:"difficult"};
+    const rows=challengeRows(legacy);
+    assert.deepEqual(rows,[row("legacy-success","success",4,3)]);
+    assert.equal(effectiveChallengeType(legacy),"advanced");
+    assert.equal(effectiveChallengeType({challengeType:"linked",difficulty:"easy"}),"linked");
+    assert.equal(isChallengeResolved(legacy),false);
+    const patch=challengeRowUpdate(toggleChallengeMark(rows,rows[0].id,4));
+    assert.equal(patch["system.successes"],4);
+    assert.equal(isChallengeResolved({resolutionRows:patch["system.resolutionRows"]}),true);
+});
+
+test("alternative routes require all their own success rows, never a timer or empty branch", () => {
+    const rows=[row("empty","or",0),row("a","success",2,2),row("b","success",1,0),
+        row("or","or",0),row("timer","timer",2,2),row("c","success",1,0)];
+    const model={resolutionRows:rows};
+    assert.equal(isChallengeResolved(model),false);
+    assert.equal(challengeResolutionState(model),"Timer Complete");
+    assert.equal(isChallengeResolved({resolutionRows:toggleChallengeMark(rows,"b",1)}),true);
+    assert.equal(isChallengeResolved({resolutionRows:toggleChallengeMark(rows,"c",1)}),true);
+    assert.equal(isChallengeResolved({resolutionRows:[row("only","timer",1,1)]}),false);
+    assert.equal(challengeResolutionState({resolutionRows:toggleChallengeMark(rows,"c",1)}),"Complete");
+});
+
+test("rows can be relabeled, removed, moved, and resized while preserving sane progress", () => {
+    const rows=[row("a","success",3,2),row("b","timer",2,1)];
+    assert.equal(toggleChallengeMark(rows,"b",3),null);
+    assert.deepEqual(toggleChallengeMark(rows,"a",2)[0],row("a","success",3,1));
+    assert.deepEqual(editChallengeRow(rows,"a",{kind:"success",label:" Plan ",count:1})[0],
+        row("a","success",1,1,"Plan"));
+    assert.deepEqual(editChallengeRow(rows,"a",{kind:"or",count:7})[0],row("a","or",0,0));
+    assert.deepEqual(moveOrRemoveChallengeRow(rows,"b","up"),[rows[1],rows[0]]);
+    assert.deepEqual(moveOrRemoveChallengeRow(rows,"a","remove"),[rows[1]]);
+    assert.equal(moveOrRemoveChallengeRow([rows[1]],"b","remove"),null);
+    assert.equal(cleanChallengeRow(row("a","timer",1000,800)).checked,24);
+});
+
+test("the actual sheet adapter links only a visible Challenge and handoff does not mutate either Actor", async () => {
+    const owned={...actor("Actor.owner"), name:"Owner", isOwner:true,
+        system:{challengeType:"linked",resolutionRows:[row("a","success",2)],nextChallengeUuid:""}};
+    const next={...actor("Actor.next"), name:"Next", sheet:{render(){ opens++; }}};
+    let opens=0, closes=0;
+    const changed=[];
+    owned.update=async patch=>{
+        changed.push(patch);
+        for(const [key,value] of Object.entries(patch)) owned.system[key.split(".").at(-1)]=value;
+    };
+    globalThis.game={user:{isGM:true}};
+    globalThis.fromUuid=async id=>id===next.uuid ? next : actor(id,"villain");
+    try {
+        const Sheet=withChallengeSheet(class {
+            actor=owned;
+            isEditable=true;
+            async close(){closes++;}
+            get template(){return "base";}
+            async getData(){return {actor:owned,plan:owned.system};}
+        });
+        const sheet=new Sheet();
+        assert.match(sheet.template,/challenge-planner/);
+        await assert.rejects(()=>sheet._linkDroppedChallenge({type:"Actor",uuid:"Actor.villain"}),/accessible Challenge/);
+        assert.equal(validChallengeTarget(owned,{...next,isToken:true},game.user),false);
+        assert.equal(validChallengeTarget(owned,actor("Actor.hidden","challenge",false),game.user),false);
+        await sheet._linkDroppedChallenge({type:"Actor",uuid:next.uuid});
+        assert.equal(owned.system.nextChallengeUuid,next.uuid);
+        assert.equal((await sheet.getData()).nextName,"Next");
+        await sheet._runChallengeAction({dataset:{challengeAction:"handoff"}});
+        assert.equal(opens,0);
+        await sheet._runChallengeAction({dataset:{challengeAction:"mark",challengeId:"a",challengeMark:"2"}});
+        assert.equal((await sheet.getData()).resolutionState,"Complete");
+        await sheet._runChallengeAction({dataset:{challengeAction:"handoff"}});
+        assert.equal(opens,1);
+        assert.equal(closes,1);
+        assert.equal(changed.length,2);
+        sheet.isEditable=false;
+        await sheet._runChallengeAction({dataset:{challengeAction:"clear-next"}});
+        assert.equal(owned.system.nextChallengeUuid,next.uuid);
+    } finally {delete globalThis.game;delete globalThis.fromUuid;}
+});
+
+test("the native Handlebars templates render the two pages, editable marks, guidance and row editor", {
+    skip: !process.env.FOUNDRY_APP_ROOT
+}, async () => {
+    const hb=createRequire(join(process.env.FOUNDRY_APP_ROOT,"package.json"))("handlebars").create();
+    const load = async file => readFile(new URL("../"+file,import.meta.url),"utf8");
+    const world={...actor("Actor.demo"), name:"Stabilize the Rift", isOwner:true,
+        system:{challengeType:"doomsday",resolutionRows:[row("a","success",2,1,"Seal the gap"),
+          row("x","or",0),row("b","success",3,0,"Move the anchor"),row("t","timer",4,2,"Pulse Builds")],
+          visualization:"icons/svg/hazard.svg", objective:"Restore the ward.\nKeep civilians clear.", description:"Unstable energy.",outcome:"The ward holds."}};
+    globalThis.game={user:{isGM:true}};
+    try {
+        const Sheet=withChallengeSheet(class {
+            actor=world;isEditable=true;
+            async getData(){return {actor:world,plan:world.system};}
+        });
+        const sheet=new Sheet(),render=hb.compile(await load("templates/sheets/challenge-planner.hbs"));
+        const context=await sheet.getData();
+        const overview=render({...context,linkSetup:true});
+        assert.match(overview,/Restore the ward\.\nKeep civilians clear\./);
+        assert.equal([...overview.matchAll(/data-challenge-action="mark"/g)].length,9);
+        assert.match(overview,/aria-pressed="true"/);
+        assert.match(overview,/>OR<\/span>/);
+        assert.match(overview,/data-challenge-drop/);
+        assert.match(overview,/advances the scene tracker one space/);
+        const guidance=render({...context,onGuidelines:true});
+        assert.match(guidance,/pp\. 197–199/);
+        assert.match(guidance,/icons\/svg\/hazard\.svg/);
+        assert.doesNotMatch(guidance,/name="system.objective"/);
+        const readonly=render({...context,editable:false});
+        assert.doesNotMatch(readonly,/data-challenge-drop|data-challenge-action="edit"/);
+        const modal=hb.compile(await load("templates/apps/challenge-row-editor.hbs"))({maxMarks:24});
+        assert.match(modal,/name="count".*max="24"/);
+        if (process.env.SCRPG_CHALLENGE_PREVIEW) {
+            const css=await load("dist/challenge-sheet.css");
+            await writeFile(process.env.SCRPG_CHALLENGE_PREVIEW,`<!doctype html><meta charset="utf-8"><style>body{padding:20px;background:#30283a;font:15px system-ui}main{max-width:780px;margin:0 auto;container-type:inline-size}input,textarea,select,button{font:inherit;box-sizing:border-box} ${css}</style><main>${overview}</main>`);
+        }
+    } finally {delete globalThis.game;}
+});
