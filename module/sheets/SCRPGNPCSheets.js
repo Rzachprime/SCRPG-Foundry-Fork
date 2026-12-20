@@ -404,14 +404,38 @@ export class SCRPGVillainSheet extends NPCSheet {
         return this.actor.update({"system.wounds.max": wounds.max, "system.wounds.value": wounds.value});
     }
 
-    async addVillainStatus(die = "d4", open = false) {
+    async addVillainStatus(die = "d4", name = "New Status", description = "") {
         if (!this.isEditable || !this.actor.isOwner || !dice.some(d => d.value === die)) return;
         const first = !this.actor.items.some(item => item.type === "villainStatus");
         const [row] = await this.actor.createEmbeddedDocuments("Item", [{
-            type: "villainStatus", name: "New Status", system: { dieType: die, selected: false }
+            type: "villainStatus", name, system: { dieType: die, description, selected: false }
         }]);
-        if (row?.id && first) await this.actor.update({ "system.statusSource": "archetype", "system.statusRowId": row.id });
-        if (open) row?.sheet?.render(true);
+        if (row?.id && first) return this.actor.update({ "system.statusSource": "archetype", "system.statusRowId": row.id });
+    }
+
+    async openVillainStatusEditor(id) {
+        if (!this.isEditable || !this.actor.isOwner) return;
+        const row = id ? this.actor.items.get(id) : null;
+        if (id && row?.type !== "villainStatus") return;
+        const escape = foundry.utils.escapeHTML;
+        const plain = villainStatusText(row?.system.description);
+        const options = dice.map(d => '<option value="' + d.value + '"' +
+            ((row?.system.dieType ?? "d4") === d.value ? " selected" : "") + ">" + d.label + "</option>").join("");
+        const draft = await foundry.applications.api.DialogV2.input({
+            window:{title:id ? "Edit Status" : "Add Status"},
+            content:'<div class="villain-status-editor"><label>Name<input name="name" maxlength="180" required value="' +
+                escape(row?.name ?? "") + '"></label><label>Description<textarea name="description" rows="5">' +
+                escape(plain) + '</textarea></label><label>Status die<select name="die">' + options + '</select></label></div>',
+            ok:{label:"Save Status"}
+        });
+        if (!draft || !this.isEditable || !this.actor.isOwner) return;
+        const name = String(draft.name ?? "").trim();
+        if (!name || !dice.some(d => d.value === draft.die)) return notify("Enter a name and choose a Status die.");
+        const text = String(draft.description ?? "").trim();
+        const description = row && text === plain ? row.system.description
+            : text ? "<p>" + escape(text).replace(/\r?\n/g,"<br>") + "</p>" : "";
+        if (!row) return this.addVillainStatus(draft.die,name,description);
+        return row.update({name,"system.description":description,"system.dieType":draft.die});
     }
 
     showStatusPeek(button) {
@@ -512,7 +536,7 @@ export class SCRPGVillainSheet extends NPCSheet {
         }
         if (!this.isEditable || !this.actor.isOwner) return;
         const { itemId, bookItemId, bookDie, bookZone, statusSource } = button.dataset;
-        if (action === "add-status") return this.addVillainStatus("d4", true);
+        if (action === "add-status" || action === "edit-status") return this.openVillainStatusEditor(itemId);
         if (action === "select-trait") return this.selectVillainTrait(itemId, button);
         if (action === "villain-die") return this.setVillainTraitDie(bookItemId, bookDie);
         if (action === "health-die") return this.setVillainStatusDie(bookZone, bookDie);

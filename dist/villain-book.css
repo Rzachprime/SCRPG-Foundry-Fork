@@ -253,3 +253,7 @@
 }
 .scrpg-npc .villain-sheet .villain-basic-actions button[aria-pressed="true"] { background:#ffe6a0; border-color:#973629; }
 .villain-sheet .villain-basic-actions img { border:0; display:block; }
+
+.villain-status-editor { display:grid; gap:.48rem; }
+.villain-status-editor label { display:grid; gap:.17rem; }
+.villain-status-editor textarea { resize:vertical; min-height:4rem; }

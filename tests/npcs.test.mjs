@@ -342,8 +342,14 @@ test("Health mode tracks the current band and preserves independent Status dice"
     sheet.actor = actor;
     const run = (action,dataset={}) => sheet.handleNPCAction(action,{dataset});
     assert.deepEqual((await sheet.getData()).statusSlots,[{id:"",name:"",dieType:"d4",pickerLabel:"New Status"}]);
+    globalThis.foundry.applications.api = {DialogV2:{input:async()=>null}};
     await run("add-status");
+    assert.equal(actor.items.length,0);
+    globalThis.foundry.applications.api.DialogV2.input = async () => ({name:"Two mirrors",description:"",die:"d4"});
     await run("add-status");
+    globalThis.foundry.applications.api.DialogV2.input = async () => ({name:"No mirrors",description:"Line one\nLine two",die:"d4"});
+    await run("add-status");
+    assert.equal(actor.items.get("new1").system.description,"<p>Line one<br>Line two</p>");
     await run("villain-die",{bookItemId:"new1",bookDie:"d10"});
     await run("select-trait",{itemId:"new1"});
     await run("status-source",{statusSource:"health"});
@@ -479,6 +485,7 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.match(combat, /data-npc-action="select-trait" data-item-id="mirrors" aria-pressed="true"/);
     assert.equal([...combat.matchAll(/data-book-item-id="mirrors"/g)].length,5);
     assert.match(combat, /data-villain-status-peek popover="auto"><strong>Fewer than two mirrors active<\/strong><p>Use this when/);
+    assert.match(combat, /data-npc-action="edit-status" data-item-id="fewer"/);
     const manualCombat = renderVillain({...villainData, villainPage:"back", statusSource:"manual",
         pool:[...villainData.pool.slice(0,2),{role:"Status",name:"Manual",die:"d8"}],
         statusModes:villainData.statusModes.map(mode=>({...mode,active:mode.value==="manual"}))});
