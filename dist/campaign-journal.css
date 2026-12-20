@@ -75,3 +75,40 @@
     padding: .18rem; margin: 0 0 .35rem; cursor: zoom-in;
 }
 .scrpg-excerpt-open-image img { display: block; width: 100%; max-height: 13rem; object-fit: contain; }
+
+/* Foundry renders page metadata and form buttons outside the journal body. */
+.scrpg-campaign-window :is(.scrpg-campaign-editor-header,.scrpg-campaign-editor-footer) {
+    --campaign-editor-ink: #202020;
+    color: var(--campaign-editor-ink);
+    color-scheme: only light;
+}
+.scrpg-campaign-window :is(.scrpg-campaign-editor-header,.scrpg-campaign-editor-footer)
+    :is(label,input,select,option,button,i,span) {
+    color: var(--campaign-editor-ink) !important;
+    -webkit-text-fill-color: currentColor;
+}
+.scrpg-campaign-window .scrpg-campaign-editor-header :is(input:not([type="checkbox"]),select),
+.scrpg-campaign-window .scrpg-campaign-editor-footer button {
+    background: #fffdf8;
+    border: 1px solid #ac9082;
+}
+.scrpg-campaign-window .scrpg-campaign-editor-header input.title::placeholder {
+    color: #414141;
+    opacity: 1;
+}
+.scrpg-campaign-window .scrpg-campaign-editor-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: .45rem;
+    flex: none;
+    padding: .4rem 0;
+}
+.scrpg-campaign-window .scrpg-campaign-editor-footer button {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 5.25rem;
+    padding-inline: .75rem;
+}
+.scrpg-campaign-window .scrpg-campaign-editor-footer button:not(:disabled):hover { background: #ffe5ac; }
+.scrpg-campaign-window :is(.scrpg-campaign-editor-header,.scrpg-campaign-editor-footer)
+    :is(input,select,button):focus-visible { outline: 2px solid #79328d; outline-offset: 2px; }

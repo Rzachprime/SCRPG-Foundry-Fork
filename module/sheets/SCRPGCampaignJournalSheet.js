@@ -105,13 +105,17 @@ export function registerCampaignJournal() {
     class SCRPGCampaignJournalSheet extends Base {
         static DEFAULT_OPTIONS = {
             classes:["scrpg-campaign-window"], position:{width:970,height:760},
-            form:{submitOnChange:false}
+            form:{submitOnChange:false},
+            actions:{closeCampaignEditor:async function() {
+                try { await this.closeCampaignEditor(); }
+                catch (error) { notify(error.message); }
+            }}
         };
 
         static EDIT_PARTS = {
-            header:Base.EDIT_PARTS.header,
+            header:{...Base.EDIT_PARTS.header,classes:[...(Base.EDIT_PARTS.header.classes ?? []),"scrpg-campaign-editor-header"]},
             content:{template:campaignTemplate,classes:["scrollable"],scrollable:[""]},
-            footer:Base.EDIT_PARTS.footer
+            footer:{...Base.EDIT_PARTS.footer,classes:[...(Base.EDIT_PARTS.footer.classes ?? []),"scrpg-campaign-editor-footer"]}
         };
         // Foundry copies only the children of a root part in journal view mode.
         // Keep the styled section as a nested part so its classes survive embedding.
@@ -128,6 +132,29 @@ export function registerCampaignJournal() {
                 key:block.key, heading:block.heading, body:block.body, markup:blockMarkup(block.body),
                 groups:await campaignLinkGroups(block.links,fromUuid,game.users)
             }))) : [];
+        }
+
+        _prepareFooterContext(context) {
+            context.buttons = [
+                {type:"submit",label:"Save",icon:"fa-solid fa-floppy-disk"},
+                {type:"button",label:"Close",action:"closeCampaignEditor"}
+            ];
+        }
+
+        async closeCampaignEditor() {
+            if (!this.canManage || this.isView) return;
+            const fields = this.element.querySelectorAll(".scrpg-campaign-editor-header input,.scrpg-campaign-editor-header select,[data-block-heading],[data-block-body]");
+            const dirty = Array.from(fields).some(field => {
+                if (field.type === "checkbox") return field.checked !== field.defaultChecked;
+                if (field.tagName === "SELECT") {
+                    const options = Array.from(field.options);
+                    return field.value !== ([...options].reverse().find(option=>option.defaultSelected) ?? options[0])?.value;
+                }
+                return field.value !== field.defaultValue;
+            });
+            if (dirty && !await dialog().confirm({window:{title:"Close without saving?"},
+                content:"<p>Unsaved changes to this page will be discarded.</p>",rejectClose:false})) return;
+            return this.close();
         }
 
         _prepareSubmitData(event, form, formData, updateData) {

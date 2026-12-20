@@ -70,7 +70,7 @@ function captureCampaignSheet() {
     globalThis.foundry={
         abstract:{TypeDataModel:class{}},data:{fields:{}},
         documents:{JournalEntryPage:class{}}, applications:{
-            sheets:{journal:{JournalEntryPageHandlebarsSheet:class{static EDIT_PARTS={header:{},footer:{}};}}},
+            sheets:{journal:{JournalEntryPageHandlebarsSheet:class{static EDIT_PARTS={header:{template:"templates/journal/parts/page-header.hbs"},footer:{template:"templates/journal/parts/page-footer.hbs",classes:["journal-footer","flexrow"]}};}}},
             apps:{DocumentSheetConfig:{registerSheet:(...args)=>registrations.push(args)}}}
     };
     registerCampaignJournal();
@@ -95,6 +95,34 @@ test("the native page registers and GM-only blocks are not prepared for player v
     const draft={dataset:{blockKey:"one"},querySelector:key=>({value:key==="[data-block-heading]"?"Draft title":"Draft notes"})};
     assert.deepEqual(sheet.readBlocks({querySelectorAll:()=>[draft]}),
         [{key:"one",heading:"Draft title",body:"Draft notes",links:["Actor.Saved"]}]);
+});
+
+test("Campaign editor Save submits and Close protects an unsaved draft", async()=>{
+    const {Sheet}=captureCampaignSheet();
+    const sheet=new Sheet();
+    game.user.isGM=true;
+    sheet.page={isOwner:true};
+    const context={};
+    sheet._prepareFooterContext(context);
+    assert.deepEqual(context.buttons.map(({type,label,action})=>[type,label,action]),[
+        ["submit","Save",undefined],["button","Close","closeCampaignEditor"]
+    ]);
+    let closes=0, prompts=0, confirm=false;
+    foundry.applications.api={DialogV2:{confirm:async()=>{prompts++;return confirm;}}};
+    const note={tagName:"TEXTAREA",value:"Draft",defaultValue:"Saved"};
+    const heading={tagName:"SELECT",value:"1",options:[{value:"1",defaultSelected:false},{value:"2",defaultSelected:false}]};
+    sheet.element={querySelectorAll:()=>[note,heading]};
+    sheet.close=()=>{closes++;};
+    await Sheet.DEFAULT_OPTIONS.actions.closeCampaignEditor.call(sheet);
+    assert.equal(closes,0);
+    assert.equal(prompts,1);
+    confirm=true;
+    await sheet.closeCampaignEditor();
+    assert.equal(closes,1);
+    note.value=note.defaultValue;
+    await sheet.closeCampaignEditor();
+    assert.equal(closes,2);
+    assert.equal(prompts,2);
 });
 
 test("actual Handlebars Campaign Manager template renders one category per block and excludes GM data from player markup",{skip:!root},async()=>{
@@ -148,12 +176,25 @@ test("Campaign Manager retains black ink in Foundry's light and dark journal the
     const css=styles.map(file=>new URL("../"+file,import.meta.url).href);
     const {Sheet}=captureCampaignSheet();
     const {root:replaceRoot=false}=Sheet.VIEW_PARTS.content;
+    const hb=require("handlebars").create();
+    hb.registerHelper("localize",s=>s);
+    hb.registerHelper("object",options=>options.hash);
+    hb.registerHelper("concat",(...args)=>args.slice(0,-1).join(""));
+    hb.registerHelper("formInput",(field,{hash})=>new hb.SafeString(field==="select"
+        ? '<select><option>Level 1</option></select>'
+        : field==="show" ? '<input type="checkbox" checked>' : '<input class="title" value="Opening">'));
+    const [header,footer]=await Promise.all(["header","footer"].map(async key=>{
+        const part=Sheet.EDIT_PARTS[key];
+        const markup=hb.compile(await readFile(join(root,part.template),"utf8"))(key==="header"
+            ? {fields:{name:"title",title:{fields:{level:"select",show:"show"}}}} : {buttons:[{type:"submit",label:"Save"},{type:"button",label:"Close",action:"closeCampaignEditor"}]});
+        return markup.replace(/class="/,'class="'+part.classes.join(" ")+' ');
+    }));
     const documentMarkup='<!doctype html><meta charset="utf-8">'+[core,...css]
         .map(href=>'<link rel="stylesheet" href="'+href+'">').join("")+
         '<body class="theme-dark">'+["dark","light"].map(theme=>
-            '<main class="application sheet journal-entry themed theme-'+theme+'"><div class="window-content">'+
+            '<main class="application sheet journal-entry scrpg-campaign-window themed theme-'+theme+'"><div class="window-content">'+header+
             [false,true].map(editBlocks=>'<article class="journal-entry-page" data-mode="'+(editBlocks?"edit":"view")+'"><div class="journal-page-shell">'+
-                render({...context,editBlocks})+'</div></article>').join("")+'</div></main>').join("")+
+                render({...context,editBlocks})+'</div></article>').join("")+footer+'</div></main>').join("")+
         '<output id="test-result">RUNNING</output><script>'+
         'window.addEventListener("load",()=>{const fail=[];'+
         // Native Foundry copies the children of a root part into the page sheet; the outer journal may remove the sheet class.
@@ -165,6 +206,11 @@ test("Campaign Manager retains black ink in Foundry's light and dark journal the
         'const style=getComputedStyle(elt);if([style.color,style.webkitTextFillColor].some(c=>c!=="rgb(0, 0, 0)")) fail.push(elt.tagName+":"+style.color+"/"+style.webkitTextFillColor);'+
         'if(elt.matches("input,textarea,button,select")){const rgb=style.backgroundColor.match(/\\d+/g)?.map(Number);'+
         'if(!rgb||rgb.length!==3||Math.min(...rgb)<118) fail.push(elt.tagName+" BG:"+style.backgroundColor);}'+
+        '}for(const elt of document.querySelectorAll(".scrpg-campaign-editor-header :is(label,select,input),.scrpg-campaign-editor-footer button")){'+
+        'if(getComputedStyle(elt).color!=="rgb(32, 32, 32)") fail.push("Editor ink "+elt.tagName+":"+getComputedStyle(elt).color);'+
+        '}for(const footer of document.querySelectorAll(".scrpg-campaign-editor-footer")){'+
+        'const [save,close]=footer.querySelectorAll("button");const a=save.getBoundingClientRect(),b=close.getBoundingClientRect(),f=footer.getBoundingClientRect();'+
+        'if(save.type!=="submit"||close.type!=="button"||a.width>f.width/2||a.right>=b.left||Math.abs(f.right-b.right)>4) fail.push("Footer not compact and aligned");'+
         '}document.getElementById("test-result").textContent=fail.join("; ")||"OK";});</script>';
     const dir=await mkdtemp(join(tmpdir(),"scrpg-journal-contrast-"));
     try {
