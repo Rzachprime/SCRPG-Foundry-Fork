@@ -1,10 +1,11 @@
 {{#if (or (not zone) (eq zone "green"))}}
 {{!-- Green health range --}}
 <div class="health-box scrpg-health-range green-border green-status-background">
-    <input class="max-update" name="system.wounds.max" type="text"
-        value="{{actor.system.wounds.max}}" data-dtype="Number" aria-label="{{localize "SCRPG.heroSheet.maximumHealth"}}">
-
-    - {{actor.system.health.greenLow}}
+    <span class="scrpg-health-range-values">
+        <input class="max-update" name="system.wounds.max" type="text"
+            value="{{actor.system.wounds.max}}" data-dtype="Number" aria-label="{{localize "SCRPG.heroSheet.maximumHealth"}}">
+        <span class="scrpg-range-separator">–</span><span>{{actor.system.health.greenLow}}</span>
+    </span>
 </div>
 {{/if}}
 {{#if (or (not zone) (eq zone "yellow"))}}

@@ -150,7 +150,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         }
     }
     assert.match(layoutMarkup.book, /scrpg-hero-book/);
-    assert.match(layoutMarkup.book, /scrpg-tier-title[\s\S]+scrpg-combat-mods/);
+    assert.match(layoutMarkup.book, /scrpg-combat-mods[\s\S]+scrpg-abilities-heading[\s\S]+scrpg-tier-title/);
     assert.equal((layoutMarkup.book.match(/scrpg-book-die-column-title/g) ?? []).length, 2);
     assert.equal((layoutMarkup.book.match(/class="scrpg-book-traits"/g) ?? []).length, 1);
     assert.equal((layoutMarkup.book.match(/class="scrpg-book-identity-paper"/g) ?? []).length, 5);
@@ -221,6 +221,13 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         const label = action[0].toUpperCase() + action.slice(1);
         assert.match(layoutMarkup.book, new RegExp(`data-action-kind="${action}"[\\s\\S]{0,125}src="systems/scrpg/dist/art/actions/${action}\\.svg" alt="${label}"`));
     }
+    const basic = layoutMarkup.book.match(/<div class="scrpg-hero-effect-actions"[\s\S]*?<\/div>/)?.[0];
+    assert.deepEqual([...basic.matchAll(/data-hero-effect-roll="([^"]+)" title="([^"]+)" aria-label="([^"]+)"/g)]
+        .map(([,action,title,label])=>[action,title,label]),
+        ["Attack","Boost","Hinder","Defend","Overcome"].map(action=>[action,action,action]));
+    assert.equal([...basic.matchAll(/dist\/art\/actions\//g)].length,5);
+    assert.match(layoutMarkup.book,/scrpg-health-range-values[\s\S]+name="system\.wounds\.max"[\s\S]*scrpg-range-separator/);
+    assert.ok(layoutMarkup.book.indexOf("scrpg-combat-mods")<layoutMarkup.book.indexOf("scrpg-abilities-heading"));
     const guiding = layoutMarkup.book.match(/data-item-id="GuidingFlare0001"[\s\S]+?(?=<div class="ability-item item"|<div class="scrpg-book-ability-blank")/)?.[0];
     assert.equal((guiding?.match(/data-action-kind=/g) ?? []).length, 4);
     for (const oldLayout of ["beta","classic"]) {

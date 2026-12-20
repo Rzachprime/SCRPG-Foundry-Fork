@@ -1,3 +1,4 @@
+import { BASIC_ACTIONS } from "../npcs/rules.js";
 import { planningRoster, bindEncounterRoster } from "./SCRPGEncounterSheets.js";
 import { planningDifficulty, sceneQuickReference, sceneTurnTransition } from "../encounter-planning.js";
 import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
@@ -70,6 +71,8 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         }
 
         if (this.actor.type == "hero") {
+            const legacyIcons = {Attack:"hand-rock",Boost:"angle-double-up",Hinder:"angle-double-down",Defend:"shield-alt",Overcome:"share"};
+            data.heroBasicActions = BASIC_ACTIONS.map(name=>({name,key:name.toLowerCase(),legacyIcon:legacyIcons[name]}));
             const layout = game.settings.get("scrpg", "heroSheetLayout");
             data.heroSheetLayout = ["book", "beta", "classic"].includes(layout) ? layout : "book";
             data.heroSheetStyled = data.heroSheetLayout !== "classic";
@@ -597,7 +600,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         if (!this.isEditable || !this.actor.isOwner || this.actor.type !== "hero") return;
         const button = event.currentTarget;
         const basicAction = button.dataset.heroEffectRoll;
-        if (["Attack","Boost","Hinder"].includes(basicAction)) {
+        if (BASIC_ACTIONS.includes(basicAction)) {
             return dice.TaskCheck(this.actor,{basicAction,flavor:"Basic Action: " + basicAction});
         }
         const item = this.actor.items.get(button.closest(".item")?.dataset.itemId);

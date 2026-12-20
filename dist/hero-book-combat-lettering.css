@@ -27,17 +27,30 @@
     letter-spacing: .02em;
 }
 
-.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-combat-abilities > .section-name-ability {
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-abilities-heading {
+    isolation: isolate;
+    position: relative;
+    z-index: 1;
+    align-items: flex-end;
+    margin: .34rem 0 0;
+    padding: 0 0 0 1.46rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-abilities-heading > .section-name-ability {
     position: relative;
     z-index: 1;
     box-sizing: border-box;
-    min-width: 8rem;
-    max-width: 55%;
-    margin: 0 0 0 2.15rem;
+    width: max-content;
+    min-width: 7.25rem;
+    margin: 0 0 -.42rem;
     padding: .28rem .7rem;
-    transform: translateY(53%);
     border: 1px solid #381e16;
     box-shadow: 2px 2px 0 #45281c;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-abilities-heading .scrpg-hero-effect-actions {
+    margin: 0 0 .13rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-main-abilities > .green-abilities:first-child {
+    margin-top: 0;
 }
 
 .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .ability-title {
@@ -57,8 +70,8 @@
 }
 
 @container scrpg-hero (max-width: 649px) {
-    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-combat-abilities > .section-name-ability {
-        margin-inline-start: 35%;
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-abilities-heading {
+        padding-inline-start: .38rem;
     }
 }
 
@@ -78,9 +91,24 @@
         inline-size: min(100%, calc(var(--scrpg-book-burst-unit, 2.75rem) * 2.06));
     }
 
-    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-health-ranges .scrpg-health-range .max-update {
-        inline-size: 3ch;
-        text-align: end;
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-health-ranges .scrpg-health-range-values {
+        display: inline-flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: .17em;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-health-ranges .scrpg-health-range-values .max-update {
+        field-sizing: content;
+        inline-size: auto;
+        min-inline-size: 1ch;
+        max-inline-size: 4.2ch;
+        padding: 0;
+        height: auto;
+        line-height: inherit;
+        text-align: center;
+        color: inherit;
     }
 
     .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities :is(.scrpg-health-range, .scrpg-current-burst)::before,
@@ -217,4 +245,35 @@
         text-align: start;
     }
     .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .combined-roll .make-roll { justify-self: end; }
+}
+
+/* Reserve room for the ability-roll and chat buttons without spilling outside the table. */
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-combat-abilities .ability-table:has(.scrpg-effect-roll) :is(.ability-title,.ability-item) {
+    grid-template-columns: 2.4rem minmax(3rem,1.15fr) 2.55rem minmax(0,3fr) 3.05rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-combat-abilities .ability-item-child:last-child:has(.scrpg-effect-roll) {
+    gap: .12rem;
+    padding-inline: .1rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-combat-abilities :is(.scrpg-effect-roll,.roll-item).scrpg-book-ability-control,
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-combat-abilities .scrpg-effect-roll {
+    width: 1.32rem;
+    min-width: 1.32rem;
+    height: 1.32rem;
+    padding: .08rem;
+}
+@container scrpg-hero (min-width: 890px) {
+    .SCRPG.sheet.actor .scrpg-hero-book .scrpg-combat-mods .mods .mod-dialogue {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: .12rem .3rem;
+    }
+    .SCRPG.sheet.actor .scrpg-hero-book .scrpg-combat-mods .mods .mod-buttons {
+        grid-template-columns: repeat(8,auto);
+        gap: .08rem;
+    }
+    .SCRPG.sheet.actor .scrpg-hero-book .scrpg-combat-mods .mods .mod-buttons-child {
+        width: 1.38rem;
+        height: 1.38rem;
+    }
 }

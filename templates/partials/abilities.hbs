@@ -79,18 +79,25 @@
 {{/if}}
 
 {{!- Displays the regular green, yellow and red abilities --}}
-<h3 class="section-name section-name-ability">{{localize "SCRPG.abilities.abilities"}}</h3>
-<div class="ability-list">
-
-    {{#if (eq actor.type "hero")}}
-    {{#if @root.editable}}
-    <div class="scrpg-hero-effect-actions" role="group" aria-label="Basic effect rolls">
-      <span>Basic Actions</span>
-      <button type="button" data-hero-effect-roll="Attack">Attack</button>
-      <button type="button" data-hero-effect-roll="Boost">Boost</button>
-      <button type="button" data-hero-effect-roll="Hinder">Hinder</button>
+<header class="scrpg-abilities-heading">
+    <h3 class="section-name section-name-ability">{{localize "SCRPG.abilities.abilities"}}</h3>
+    {{#if (eq actor.type "hero")}}{{#if @root.editable}}
+    <div class="scrpg-hero-effect-actions" role="group" aria-label="Basic Actions">
+        <span>Basic Actions</span>
+        {{#each @root.heroBasicActions}}
+        <button type="button" data-hero-effect-roll="{{name}}" title="{{name}}" aria-label="{{name}}">
+            {{#if (eq @root.heroSheetLayout "book")}}
+                <img src="systems/scrpg/dist/art/actions/{{key}}.svg" alt="" width="16" height="16" />
+            {{else}}
+                <i class="fas fa-{{legacyIcon}}" aria-hidden="true"></i>
+            {{/if}}
+        </button>
+        {{/each}}
     </div>
-    {{/if}}
+    {{/if}}{{/if}}
+</header>
+<div class="ability-list scrpg-main-abilities">
+    {{#if (eq actor.type "hero")}}
     {{> "systems/scrpg/templates/partials/abilitiestable.hbs" mode="green"}}
     {{> "systems/scrpg/templates/partials/abilitiestable.hbs" mode="yellow"}}
     {{> "systems/scrpg/templates/partials/abilitiestable.hbs" mode="red"}}

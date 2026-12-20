@@ -58,6 +58,13 @@
                         {{/ifSetting}}
                     {{/unless}}
                 </div>
+                {{#if (eq heroSheetLayout "book")}}
+                    {{#ifSetting "mod"}}
+                    <div class="scrpg-combat-mods">
+                        {{> "systems/scrpg/templates/partials/mod.hbs"}}
+                    </div>
+                    {{/ifSetting}}
+                {{/if}}
                 <div class="scrpg-combat-abilities">
                     {{#if (eq heroSheetLayout "beta")}}
                     <div class="scrpg-health-summary">
@@ -90,7 +97,7 @@
                     <p>{{localize "SCRPG.heroSheet.principlesHint"}}</p>
                 </aside>
                 {{/if}}
-                {{#if heroSheetStyled}}
+                {{#if (eq heroSheetLayout "beta")}}
                     {{#ifSetting "mod"}}
                     <div class="scrpg-combat-mods">
                         {{> "systems/scrpg/templates/partials/mod.hbs"}}
