@@ -1,5 +1,6 @@
 import {sceneStatusUpdate} from "./scene.js";
 import {activeCompactDamageActor,npcDamageState,queueNpcDamage} from "./npcs/damage-inbox.js";
+import {bindCombatEffectEditor,combatEffectDraftView,damagePartLabel,damagePartsFromFields,validDamagePart} from "./combat-effect-parts.js";
 
 export const EFFECT_MIME = "application/x-scrpg-combat-effect";
 const kinds = {damage:"Damage",boost:"Boost",hinder:"Hinder"};
@@ -35,12 +36,25 @@ export function validateCombatEffect(value) {
         exclusive:value.kind!=="damage" && value.exclusive===true};
 }
 
+const validOrigin=value=>typeof value==="string" && /^[\w-]{1,80}$/.test(value);
+function originFor(message) {
+    const source=message.getFlag("scrpg","combatEffectRoll");
+    return validOrigin(source) ? source : message.id;
+}
+
+function secondaryDamagePart(message,effect) {
+    if (effect.kind!=="damage") return "";
+    const part=message.getFlag("scrpg","combatDamagePart")?.part;
+    return validDamagePart(part) && part!=="primary" ? part : "";
+}
+
 export function combatDamageCard(message) {
     if (!message?.isContentVisible || !/^[\w-]{1,80}$/.test(message.id ?? "")) return null;
     const effect=validateCombatEffect(message.getFlag("scrpg","combatEffect"));
     if (effect?.kind!=="damage") return null;
-    const origin=message.getFlag("scrpg","combatEffectRoll");
-    return {key:/^[\w-]{1,80}$/.test(origin ?? "") ? origin : message.id,amount:effect.amount,label:effect.label};
+    const origin=originFor(message);
+    const part=secondaryDamagePart(message,effect);
+    return {key:part ? origin.slice(0,79-part.length)+"-"+part : origin,amount:effect.amount,label:effect.label};
 }
 
 export async function applyTargetChatEffect(actor,message) {
@@ -62,8 +76,8 @@ export async function applyChatEffect(actor, message) {
     const effect = validateCombatEffect(message.getFlag("scrpg","combatEffect"));
     if (!effect) return {reason:"unavailable"};
     const receipts = actor.getFlag("scrpg","appliedCombatEffects") ?? [];
-    const source = message.getFlag("scrpg","combatEffectRoll");
-    const key = (/^[a-zA-Z0-9_-]+$/.test(source ?? "") ? source : message.id) + ":" + effect.kind;
+    const part=secondaryDamagePart(message,effect);
+    const key=originFor(message)+":"+effect.kind+(part ? ":"+part : "");
     if (receipts.includes(key) || actor.items.some(item=>item.getFlag("scrpg","combatEffectSource")===key)) {
         return {reason:"already"};
     }
@@ -100,32 +114,44 @@ function describe(effect) {
         : kinds[effect.kind] + " " + (effect.kind === "boost" ? "+" : "−") + effect.amount;
 }
 
-async function produceEffect(message,draft) {
-    if (!message.isContentVisible || !(message.isAuthor || game.user.isGM)) return;
-    if (!Array.isArray(draft.kinds) || !Array.isArray(draft.ranked)) return;
-    const allowed = draft.kinds.filter(kind=>typeof kind === "string" && Object.hasOwn(kinds,kind));
-    if (!allowed.length || draft.ranked.length!==3 || !draft.ranked.every(n=>Number.isInteger(n) && n>=1 && n<=12)) return;
-    const options = allowed.map(kind=>'<option value="'+kind+'">'+kinds[kind]+'</option>').join("");
-    const example = draft.ranked.map((n,i)=>["Max","Mid","Min"][i]+" "+n).join(" · ");
-    const result = await foundry.applications.api.DialogV2.input({
-        window:{title:"Post a combat effect"},ok:{label:"Post Effect"},
-        content:'<div class="scrpg-combat-effect-editor"><p>'+example+'</p>'+
-            '<p>Enter the final effect from the ability. For damage, account for Defend and reactions before posting.</p>'+
-            '<label>Effect<select name="kind">'+options+'</select></label>'+
-            '<label>Final amount <input name="amount" type="number" min="1" max="10000" step="1" required /></label>'+
-            '<label>Name <input name="label" maxlength="100" /></label>'+
-            '<label><input name="persistent" type="checkbox" /> Persistent (modifiers)</label>'+
-            '<label><input name="exclusive" type="checkbox" /> Exclusive (modifiers)</label></div>'
+export async function produceEffect(message,draft) {
+    const canPost=()=>message.isContentVisible && (message.isAuthor || game.user.isGM);
+    if (!canPost()) return;
+    const data=combatEffectDraftView(draft,kinds,validateCombatEffect(message.getFlag("scrpg","combatEffect")));
+    if (!data) return;
+    const content=await foundry.applications.handlebars.renderTemplate("systems/scrpg/templates/chat/combat-effect-editor.hbs",data);
+    const result=await foundry.applications.api.DialogV2.input({
+        window:{title:"Post a combat effect"},content,rejectClose:false,
+        position:{width:530},ok:{label:"Post Effect"},render:(_event,dialog)=>bindCombatEffectEditor(dialog.element)
     });
-    if (!result || !allowed.includes(result.kind)) return;
-    const effect=validateCombatEffect({...result,label:result.label || draft.label});
-    if (!effect) return ui.notifications.warn("Enter a valid final amount.");
-    const line=document.createElement("p");
-    line.textContent=effect.label;
-    return foundry.documents.ChatMessage.create({
-        content:line.outerHTML, speaker:message.speaker, whisper:[...message.whisper], blind:message.blind,
-        flags:{scrpg:{combatEffect:effect,combatEffectRoll:message.id}}
-    });
+    if (!result || !canPost() || !data.kinds.some(option=>option.value===result.kind)) return;
+    const label=String(result.label || draft.label || kinds[result.kind]).trim().slice(0,100) || kinds[result.kind];
+    const origin=originFor(message);
+    const docs=[];
+    function card(effect,part) {
+        const line=document.createElement("p");
+        line.textContent=effect.label;
+        if (part) {
+            const detail=document.createElement("small");
+            detail.textContent=(part.part ? damagePartLabel(part.part)+": " : "")+part.ranks.map(rank=>rank[0].toUpperCase()+rank.slice(1)).join(" + ");
+            line.append(document.createElement("br"),detail);
+        }
+        docs.push({content:line.outerHTML,speaker:message.speaker,whisper:[...message.whisper],blind:message.blind,
+            flags:{scrpg:{combatEffect:effect,combatEffectRoll:origin,...(part ? {combatDamagePart:part} : {})}}});
+    }
+    if (result.kind==="damage") {
+        const parts=damagePartsFromFields(result);
+        if (!parts?.length) return ui.notifications.warn("Choose dice and a valid final amount for each enabled attack.");
+        for (const {part,ranks,amount} of parts) {
+            if (amount) card(validateCombatEffect({kind:"damage",amount,label}),{part,ranks});
+        }
+        if (!docs.length) return ui.notifications.info("All selected attacks were reduced to zero. No damage cards were posted.");
+    } else {
+        const effect=validateCombatEffect({...result,label});
+        if (!effect) return ui.notifications.warn("Enter a valid final amount.");
+        card(effect);
+    }
+    return docs.length===1 ? foundry.documents.ChatMessage.create(docs[0]) : foundry.documents.ChatMessage.createDocuments(docs);
 }
 
 export function targetEffectActors(tokens, gm = false, kind = "") {
@@ -140,7 +166,7 @@ function reportEffect(result, actor) {
         const suffix=result.kind==="damage" ? " ("+result.health+" Health left)" : "";
         return ui.notifications.info(describe(result)+" applied to "+actor.name+suffix+".");
     }
-    const warnings={already:"This card was already applied to this character.",out:"This character has no Health left.",
+    const warnings={already:"This damage part or effect was already applied to this character.",out:"This character has no Health left.",
         busy:"Another effect is being applied. Try again.","pending-damage":"Resolve or clear the target\u2019s pending damage first.",
         staged:"Damage is queued. Open the target\u2019s Combat page to resolve it.",unavailable:"This effect is unavailable.", "not-owner":"You do not control this character."};
     return ui.notifications.warn(warnings[result.reason]);

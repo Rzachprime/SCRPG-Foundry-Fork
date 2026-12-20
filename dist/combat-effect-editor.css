@@ -1,0 +1,83 @@
+.scrpg-combat-effect-editor {
+    --effect-paper:#fff9ed;
+    --effect-ink:#2f2531;
+    --effect-accent:#70263d;
+    --effect-border:#a4766d;
+    display:grid;
+    gap:.5rem;
+    min-width:0;
+    padding:.55rem;
+    background:var(--effect-paper);
+    color:var(--effect-ink);
+}
+.scrpg-combat-effect-editor [hidden] { display:none !important; }
+.scrpg-combat-effect-editor :is(p,fieldset) { margin:0; }
+.scrpg-combat-effect-editor p { line-height:1.3; }
+.scrpg-effect-help { padding-inline-start:.4rem;border-inline-start:.2rem solid var(--effect-accent); }
+.scrpg-effect-summary, .scrpg-effect-ranks, .scrpg-effect-modifier-options { display:flex;flex-wrap:wrap;gap:.25rem .6rem; }
+.scrpg-effect-summary span {
+    padding:.2rem .36rem;
+    border:1px solid var(--effect-border);
+    border-radius:.12rem;
+    background:#f6e4dc;
+}
+.scrpg-effect-field { display:grid;gap:.18rem;min-width:0;font-weight:600; }
+.scrpg-combat-effect-editor :is(input[type=number], input[type=text], select) {
+    min-width:0;
+    width:100%;
+    background:#fffdf8;
+    color:var(--effect-ink);
+    border:1px solid var(--effect-border);
+    box-sizing:border-box;
+}
+.scrpg-effect-parts, .scrpg-effect-modifier, .scrpg-effect-multiple { display:grid;gap:.35rem; }
+.scrpg-effect-part {
+    min-inline-size:0;
+    display:grid;
+    gap:.25rem;
+    padding:.35rem .45rem .45rem;
+    border:1px solid var(--effect-border);
+    background:#fffdf8;
+}
+.scrpg-effect-part legend {
+    color:var(--effect-accent);
+    padding:0 .24rem;
+    font-weight:800;
+}
+.scrpg-effect-part-fields {
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    align-items:end;
+    gap:.35rem .65rem;
+}
+.scrpg-effect-part-fields > .scrpg-effect-field { flex:1 0 min(100%,7rem);max-width:8.5rem; }
+.scrpg-effect-rank, .scrpg-effect-check {
+    display:inline-flex;
+    align-items:center;
+    gap:.24rem;
+    width:auto;
+    white-space:normal;
+}
+.scrpg-effect-rank {
+    min-height:2rem;
+    padding:.12rem .28rem;
+    border:1px solid var(--effect-border);
+    border-radius:.1rem;
+    font-size:.92rem;
+}
+.scrpg-effect-rank:has(:checked) {
+    border-color:var(--effect-accent);
+    background:#f4d8de;
+}
+.scrpg-combat-effect-editor :is(.scrpg-effect-rank,.scrpg-effect-check) input {
+    margin:0;
+    flex:none;
+    width:1.05rem;
+    height:1.05rem;
+    accent-color:var(--effect-accent);
+}
+.scrpg-combat-effect-editor :is(input,select):focus-visible {
+    outline:2px solid #46368a;
+    outline-offset:1px;
+}

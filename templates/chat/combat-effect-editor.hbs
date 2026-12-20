@@ -1,0 +1,84 @@
+<div class="scrpg-combat-effect-editor">
+    <p class="scrpg-effect-help">Posting a card does not change a target. For Damage, enter the final amount after Defend and reactions.</p>
+    <div class="scrpg-effect-summary" aria-label="Rolled results">
+        {{#each ranks}}<span><strong>{{label}}</strong> {{amount}}</span>{{/each}}
+    </div>
+    <label class="scrpg-effect-field">Effect
+        <select name="kind" data-effect-kind>
+            {{#each kinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+    </label>
+    <label class="scrpg-effect-field">Name (optional)
+        <input type="text" name="label" maxlength="100" value="{{label}}">
+    </label>
+
+    <div class="scrpg-effect-parts" data-effect-damage {{#unless (eq kind "damage")}}hidden{{/unless}}>
+        <label class="scrpg-effect-field">Damage layout
+            <select name="attackMode" data-effect-attack-mode {{#unless (eq kind "damage")}}disabled{{/unless}}>
+                <option value="single" {{#unless (eq attackMode "multiple")}}selected{{/unless}}>Single Attack</option>
+                <option value="multiple" {{#if (eq attackMode "multiple")}}selected{{/if}}>Multiple Attacks</option>
+            </select>
+        </label>
+        <div class="scrpg-effect-part scrpg-effect-single" data-effect-single {{#if (eq attackMode "multiple")}}hidden{{/if}}>
+            <p>Choose the dice your Ability combines into one attack. Adjust the final amount as needed.</p>
+            <div class="scrpg-effect-part-fields">
+                <div class="scrpg-effect-ranks" role="group" aria-label="Dice included in the attack">
+                    {{#each ranks}}
+                    <label class="scrpg-effect-rank">
+                        <input type="checkbox" name="single{{label}}" data-effect-single-rank data-effect-value="{{amount}}"
+                            {{#if (eq value "mid")}}checked{{/if}} {{#if (eq @root.kind "damage")}}{{#if (eq @root.attackMode "multiple")}}disabled{{/if}}{{else}}disabled{{/if}}>
+                        <span><strong>{{label}}</strong> {{amount}}</span>
+                    </label>
+                    {{/each}}
+                </div>
+                <label class="scrpg-effect-field">Final amount
+                    <input type="number" min="0" max="10000" step="1" name="singleAmount" value="{{singleAmount}}" data-effect-single-amount
+                        {{#if (eq kind "damage")}}{{#if (eq attackMode "multiple")}}disabled{{else}}required{{/if}}{{else}}disabled{{/if}}>
+                </label>
+            </div>
+        </div>
+        <div class="scrpg-effect-multiple" data-effect-multiple {{#unless (eq attackMode "multiple")}}hidden{{/unless}}>
+        <p>Choose the die named by the Ability for each attack. You can edit the final damage before posting.</p>
+        {{#each damageParts}}
+        <fieldset class="scrpg-effect-part" data-effect-part="{{key}}">
+            <legend>{{label}}</legend>
+            {{#unless primary}}
+            <label class="scrpg-effect-check">
+                <input type="checkbox" name="{{key}}Enabled" data-effect-enable {{#if enabled}}checked{{/if}}
+                    {{#if (eq @root.kind "damage")}}{{#unless (eq @root.attackMode "multiple")}}disabled{{/unless}}{{else}}disabled{{/if}}>
+                Include {{label}}
+            </label>
+            {{/unless}}
+            <div class="scrpg-effect-part-fields" data-effect-part-fields {{#unless enabled}}hidden{{/unless}}>
+                <div class="scrpg-effect-ranks" role="group" aria-label="{{label}} die result">
+                    {{#each ranks}}
+                    <label class="scrpg-effect-rank">
+                        <input type="radio" name="{{../key}}Rank" value="{{value}}" data-effect-rank data-effect-value="{{amount}}"
+                            {{#if selected}}checked{{/if}} {{#unless ../enabled}}disabled{{else}}{{#if (eq @root.kind "damage")}}{{#unless (eq @root.attackMode "multiple")}}disabled{{/unless}}{{else}}disabled{{/if}}{{/unless}}>
+                        <span><strong>{{label}}</strong> {{amount}}</span>
+                    </label>
+                    {{/each}}
+                </div>
+                <label class="scrpg-effect-field">Final amount
+                    <input type="number" min="0" max="10000" step="1" name="{{key}}Amount" value="{{amount}}" data-effect-part-amount
+                        {{#if enabled}}{{#if (eq @root.kind "damage")}}{{#if (eq @root.attackMode "multiple")}}required{{else}}disabled{{/if}}{{else}}disabled{{/if}}{{else}}disabled{{/if}}>
+                </label>
+            </div>
+        </fieldset>
+        {{/each}}
+        </div>
+    </div>
+
+    <div class="scrpg-effect-modifier" data-effect-modifier {{#if (eq kind "damage")}}hidden{{/if}}>
+        <label class="scrpg-effect-field">Final amount
+            <input type="number" min="1" max="99" step="1" name="amount" value="{{modifierAmount}}"
+                {{#if (eq kind "damage")}}disabled{{else}}required{{/if}}>
+        </label>
+        <div class="scrpg-effect-modifier-options">
+            <label class="scrpg-effect-check"><input name="persistent" type="checkbox"
+                {{#if persistent}}checked{{/if}} {{#if (eq kind "damage")}}disabled{{/if}}> Persistent</label>
+            <label class="scrpg-effect-check"><input name="exclusive" type="checkbox"
+                {{#if exclusive}}checked{{/if}} {{#if (eq kind "damage")}}disabled{{/if}}> Exclusive</label>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,95 @@
+export const DAMAGE_PARTS=Object.freeze([
+    {key:"primary",label:"Primary",rank:"mid",primary:true,enabled:true},
+    {key:"secondary",label:"Secondary",rank:"min",primary:false,enabled:false},
+    {key:"tertiary",label:"Tertiary",rank:"max",primary:false,enabled:false}
+]);
+const slots=new Set(DAMAGE_PARTS.map(part=>part.key));
+export const validDamagePart=part=>slots.has(part);
+export const damagePartLabel=part=>DAMAGE_PARTS.find(option=>option.key===part)?.label ?? "";
+
+const diceRanks=Object.freeze([
+    {value:"max",label:"Max"},{value:"mid",label:"Mid"},{value:"min",label:"Min"}
+]);
+const damageAmount=value=>String(value ?? "").trim()==="" ? NaN : Number(value);
+const validAmount=amount=>Number.isSafeInteger(amount) && amount>=0 && amount<=10000;
+const slotChecked=value=>value===true || value==="on" || value==="true";
+
+export function combatEffectDraftView(draft,kindNames,current) {
+    if (!Array.isArray(draft?.kinds) || !Array.isArray(draft.ranked) ||
+        draft.ranked.length!==3 || !draft.ranked.every(n=>Number.isInteger(n) && n>=1 && n<=12)) return null;
+    const allowed=[...new Set(draft.kinds)].filter(kind=>typeof kind==="string" && Object.hasOwn(kindNames,kind));
+    if (!allowed.length) return null;
+    const kind=allowed.includes(current?.kind) ? current.kind : allowed[0];
+    const ranks=diceRanks.map((rank,index)=>({...rank,amount:draft.ranked[index]}));
+    return {kind,kinds:allowed.map(value=>({value,label:kindNames[value],selected:value===kind})),
+        ranks,attackMode:"single",singleAmount:kind==="damage" && current?.amount>0 ? current.amount : draft.ranked[1],
+        damageParts:DAMAGE_PARTS.map(part=>({...part,
+            amount:part.primary && kind==="damage" && current?.amount>0 ? current.amount : ranks.find(rank=>rank.value===part.rank).amount,
+            ranks:ranks.map(rank=>({...rank,selected:rank.value===part.rank}))})),
+        label:current?.label ?? draft.label ?? "",modifierAmount:kind!=="damage" ? current?.amount ?? 1 : 1,
+        persistent:current?.persistent===true,exclusive:current?.exclusive===true};
+}
+
+export function damagePartsFromFields(fields) {
+    if (fields?.attackMode==="single") {
+        const ranks=diceRanks.filter(rank=>slotChecked(fields["single"+rank.label])).map(rank=>rank.value);
+        const amount=damageAmount(fields.singleAmount);
+        return ranks.length && validAmount(amount) ? [{part:null,ranks,amount,kind:"damage"}] : null;
+    }
+    if (fields?.attackMode!=="multiple") return null;
+    const included=DAMAGE_PARTS.filter(part=>part.primary || slotChecked(fields?.[part.key+"Enabled"]));
+    const parts=[];
+    for (const {key} of included) {
+        const rank=fields?.[key+"Rank"];
+        const amount=damageAmount(fields?.[key+"Amount"]);
+        if (!diceRanks.some(option=>option.value===rank) || !validAmount(amount)) return null;
+        parts.push({part:key,ranks:[rank],amount,kind:"damage"});
+    }
+    return parts;
+}
+
+const bound=new WeakSet();
+export function bindCombatEffectEditor(element) {
+    const root=element?.querySelector(".scrpg-combat-effect-editor");
+    if (!root || bound.has(root)) return;
+    bound.add(root);
+    const choice=root.querySelector("[data-effect-kind]");
+    const damage=root.querySelector("[data-effect-damage]");
+    const modifier=root.querySelector("[data-effect-modifier]");
+    const mode=root.querySelector("[data-effect-attack-mode]");
+    const single=root.querySelector("[data-effect-single]");
+    const multiple=root.querySelector("[data-effect-multiple]");
+    const singleAmount=single.querySelector("[data-effect-single-amount]");
+    function setSection(section,active) {
+        section.hidden=!active;
+        section.querySelectorAll("input,select").forEach(field=>{field.disabled=!active;});
+    }
+    function sync() {
+        const isDamage=choice.value==="damage";
+        const separated=isDamage && mode.value==="multiple";
+        setSection(damage,isDamage);
+        setSection(modifier,!isDamage);
+        setSection(single,isDamage && !separated);
+        setSection(multiple,separated);
+        for (const part of multiple.querySelectorAll("[data-effect-part]")) {
+            const check=part.querySelector("[data-effect-enable]");
+            const active=separated && (!check || check.checked);
+            const controls=part.querySelector("[data-effect-part-fields]");
+            controls.hidden=!active;
+            controls.querySelectorAll("input,select").forEach(field=>{field.disabled=!active;});
+        }
+    }
+    root.addEventListener("change",event=>{
+        const field=event.target;
+        if (field===choice || field===mode || field.matches("[data-effect-enable]")) sync();
+        if (field.matches("[data-effect-single-rank]")) {
+            const selected=Array.from(single.querySelectorAll("[data-effect-single-rank]:checked"));
+            singleAmount.value=selected.length ? selected.reduce((sum,die)=>sum+Number(die.dataset.effectValue),0) : "";
+        }
+        if (field.matches("[data-effect-rank]") && field.checked) {
+            const amount=field.closest("[data-effect-part]").querySelector("[data-effect-part-amount]");
+            amount.value=field.dataset.effectValue;
+        }
+    });
+    sync();
+}
