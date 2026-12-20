@@ -1,3 +1,5 @@
+import {NPC_COMBAT_MODIFIER_DEFAULTS} from "../npcs/combat-modifiers.js";
+
 // Document defaults carried forward from the legacy template.json.
 // Keys intentionally match the persisted Hero, NPC, and Item fields.
 export const MODEL_DEFAULTS = {
@@ -232,6 +234,7 @@ export const MODEL_DEFAULTS = {
             }
         },
         "lieutenant": {
+            "combatModifiers": NPC_COMBAT_MODIFIER_DEFAULTS,
             "alias": "",
             "description": "",
             "dieType": "d8",
@@ -240,6 +243,7 @@ export const MODEL_DEFAULTS = {
             "saveModifier": 0
         },
         "singleMinion": {
+            "combatModifiers": NPC_COMBAT_MODIFIER_DEFAULTS,
             "alias": "",
             "description": "",
             "dieType": "d6",

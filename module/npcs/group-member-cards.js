@@ -1,4 +1,5 @@
 import {DIE_SIDES, GROUP_CAPACITY, dieSides, groupCounts, groupOccupancy, minionSave} from "./rules.js";
+import {npcCombatModifiers} from "./combat-modifiers.js";
 
 const ratings = DIE_SIDES.map(sides => "d" + sides);
 const asString = value => typeof value === "string" ? value.trim() : "";
@@ -10,7 +11,8 @@ export function createMemberCard(source, id) {
         name: asString(source.name),
         img: asString(source.prototypeToken?.texture?.src) || asString(source.img),
         die: "d" + dieSides(source.system?.dieType),
-        knockedOut: false
+        knockedOut: false,
+        combatModifiers: npcCombatModifiers()
     };
 }
 
@@ -31,7 +33,7 @@ export function reconcileMemberCards(cards, counts, defeated = 0) {
         if (knockedOut) defeated--;
         else remaining[entry.die]--;
         output.push({id, sourceUuid: asString(entry.sourceUuid), name: asString(entry.name),
-            img: asString(entry.img), die: entry.die, knockedOut});
+            img: asString(entry.img), die: entry.die, knockedOut, combatModifiers: npcCombatModifiers(entry.combatModifiers)});
     }
     return output;
 }
@@ -112,4 +114,35 @@ export function changeRosterSlot(cards, counts, defeated, slot, action, restoreD
         if (card) savedCards[index] = {...card, knockedOut: !wasKnockedOut};
     }
     return {cards: savedCards, counts: next, defeated: knockedOutCount};
+}
+
+function requireMemberCard(cards, cardId) {
+    if (!cardId) throw new Error("Choose a linked minion.");
+    const card = cards.find(entry => entry.id === cardId);
+    if (!card) throw new Error("That minion is no longer in the roster.");
+    return card;
+}
+
+export function changeRosterCombatModifiers(cards, counts, defeated, cardId, nextModifiers) {
+    const view = reconcileMemberCards(cards, counts, defeated);
+    requireMemberCard(view, cardId).combatModifiers = npcCombatModifiers(nextModifiers);
+    return view;
+}
+
+export function applyRosterMemberSave(cards, counts, defeated, cardId, damage, save) {
+    const next = groupCounts(counts);
+    const view = reconcileMemberCards(cards, next, defeated);
+    const card = requireMemberCard(view, cardId);
+    if (card.knockedOut) throw new Error("This minion is not active.");
+    const result = minionSave(card.die, damage, save);
+    if (result.changes.knockedOut) {
+        next[card.die]--;
+        card.knockedOut = true;
+        defeated = Number(defeated ?? 0) + 1;
+    } else if (result.changes.die) {
+        next[card.die]--;
+        card.die = result.changes.die;
+        next[card.die]++;
+    }
+    return {cards: view, counts: next, defeated: Number(defeated ?? 0), result};
 }

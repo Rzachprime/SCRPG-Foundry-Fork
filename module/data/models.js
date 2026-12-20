@@ -1,5 +1,6 @@
 import { MODEL_DEFAULTS, HTML_PATHS } from "./definitions.js";
 import { GROUP_CAPACITY } from "../npcs/rules.js";
+import { NPC_COMBAT_MODIFIER_DEFAULTS, NPC_COMBAT_MODIFIER_LIMIT } from "../npcs/combat-modifiers.js";
 
 const blockedKey = key => ["__proto__", "constructor", "prototype"].includes(key) || key.startsWith("-=");
 const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -71,7 +72,8 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
         const path = base ? base + "." + key : key;
         const options = {required: true, nullable: false, initial};
         if (path === "memberCards") {
-            const card = {id: "", sourceUuid: "", name: "", img: "", die: "d6", knockedOut: false};
+            const card = {id: "", sourceUuid: "", name: "", img: "", die: "d6", knockedOut: false,
+                combatModifiers: NPC_COMBAT_MODIFIER_DEFAULTS};
             return [key, new fields.ArrayField(new fields.SchemaField(fieldsFor(fields, card, htmlPaths)), options)];
         }
         if (record(initial)) return [key, new fields.SchemaField(fieldsFor(fields, initial, htmlPaths, path))];
@@ -79,7 +81,9 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
         if (initial === null) return [key, new fields.AnyField({...options, nullable: true, serializable: true})];
         if (typeof initial === "boolean") return [key, new fields.BooleanField(options)];
         if (typeof initial === "number") {
-            const constraints = ["heroPoints.unspent", "encounterCount"].includes(path) ? {min: 0, integer: true} : {};
+            const constraints = path.startsWith("combatModifiers.")
+                ? {min: 0, max: NPC_COMBAT_MODIFIER_LIMIT, integer: true}
+                : ["heroPoints.unspent", "encounterCount"].includes(path) ? {min: 0, integer: true} : {};
             return [key, new fields.NumberField({...options, ...constraints})];
         }
         if (typeof initial !== "string") throw new TypeError("Unsupported SCRPG model default: " + path);
