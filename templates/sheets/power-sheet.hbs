@@ -1,6 +1,6 @@
 {{!-- Sheet for displaying power --}}
 
-<form class="{{cssClass}}" autocomplete="off">
+<form class="{{cssClass}}{{#if bookItemStyles}} scrpg-book-item{{/if}}" autocomplete="off">
 
     <header class="power-title sheet-header">
         <h3 class="box-border white-abilities"><input name="name" type="text" value="{{item.name}}"
@@ -30,9 +30,13 @@
                 <tr>
                     {{!-- Dropdown menu for selecting die type --}}
                     <td>
-                        <select name="system.dieType">
-                            {{selectOptions config.dieTypes selected=item.system.dieType localize=true}}
-                        </select>
+                        {{#if bookItemStyles}}
+                            {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=item.system.dieType label=item.name allowEdit=bookItemCanEdit}}
+                        {{else}}
+                            <select name="system.dieType">
+                                {{selectOptions config.dieTypes selected=item.system.dieType localize=true}}
+                            </select>
+                        {{/if}}
                     </td>
                     {{!-- Description input --}}
                     <td>

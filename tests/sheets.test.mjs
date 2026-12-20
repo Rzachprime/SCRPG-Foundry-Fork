@@ -98,10 +98,10 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         fixtureItem("power", "Flight", {dieType:"d8", aux:"green1"}),
         fixtureItem("quality", "Engineering", {dieType:"d8", selected:"quality"}),
         fixtureItem("quality", "Situational Awareness", {dieType:"d10"}),
-        fixtureItem("ability", "Bright Shield", {aux:"green", type:"A", gameText:"Defend using Light Control. Use your Max die."}),
-        fixtureItem("ability", "Guiding Flare", {aux:"green", type:"A", gameText:"Boost an ally using Engineering. Use your Mid die."}),
-        fixtureItem("ability", "Overload", {aux:"yellow", type:"A", gameText:"Attack multiple targets using Light Control. Use your Min die."}),
-        fixtureItem("ability", "Last Light", {aux:"red", type:"R", gameText:"When a nearby ally is Attacked, Defend that ally using Light Control."})
+        fixtureItem("ability", "Bright Shield", {aux:"green", type:"A", icon:{defend:true}, gameText:"Defend using Light Control. Use your Max die or d6."}),
+        fixtureItem("ability", "Guiding Flare", {aux:"green", type:"A", icon:{boost:true}, gameText:"Boost an ally using Engineering. Use your Mid die."}),
+        fixtureItem("ability", "Overload", {aux:"yellow", type:"A", icon:{attack:true}, gameText:"Attack multiple targets using Light Control. Use your Min die."}),
+        fixtureItem("ability", "Last Light", {aux:"red", type:"R", icon:{defend:true}, gameText:"When a nearby ally is Attacked, Defend that ally using Light Control."})
     ];
     const portrait = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220"><path fill="#d8e5ed" d="M0 0h160v220H0z"/><path fill="#edbf48" d="M0 143L160 20v31L0 171z"/><circle cx="80" cy="62" r="32" fill="#234e73"/><path fill="#234e73" d="M18 218v-58q0-55 62-60 62 5 62 60v58z"/><path fill="#ffda73" d="M80 113l-21 39h17l-7 30 31-45H84z"/></svg>');
     const actor = {type:"hero", name:"Daybreak", img:portrait, limited:false, isOwner:true, system, items, getFlag:()=>[]};
@@ -110,12 +110,14 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     const html = render(context);
     assert.match(html, /name="system.wounds.value"[^>]*value="17"/);
     assert.match(html, /name="system.costume"/);
-    assert.match(html, /value="d10" selected/);
+    assert.match(html, /data-book-die="d10"[^>]*data-book-zone="green"[^>]*aria-[^>]*aria-pressed="true"/);
     assert.match(html, /value="yellow" selected/);
     assert.match(html, /value="green1"\s+selected[^>]*>Night Form/);
     assert.match(html, /data-tab="summons"/);
     const fields = markup => [...markup.matchAll(/<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"/g)]
-        .map(match => match[1]).sort();
+        .map(match => match[1]).concat(
+            [...markup.matchAll(/data-book-status="(green|yellow|red)"/g)].map(match => "system.statusDie." + match[1])
+        ).sort();
     const tabs = ["info", "powerabilities", "auxiliary", "summons", "minions"];
     const layoutMarkup = {};
     for (layout of ["book", "beta", "classic", "unknown"]) {
@@ -132,7 +134,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         }
         assert.equal(fields(next).filter(name => name.startsWith("system.backIssues.")).length, 6);
         for (const hook of ["make-roll", "set-power", "set-quality", "roll-status", "roll-out", "add-ability",
-            "status-die-update", "increase-health", "decrease-health", "max-update"]) {
+            "increase-health", "decrease-health", "max-update"]) {
             const count = markup => (markup.match(new RegExp(`\\b${hook}\\b`, "g")) ?? []).length;
             assert.ok(count(html) > 0, `fixture renders ${hook}`);
             assert.equal(count(next), count(html), `identical ${hook} hooks for ${layout}`);
@@ -140,6 +142,16 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     }
     assert.match(layoutMarkup.book, /scrpg-hero-book/);
     assert.match(layoutMarkup.book, /scrpg-tier-title[\s\S]+scrpg-combat-mods/);
+    assert.equal((layoutMarkup.book.match(/scrpg-book-die-column-title/g) ?? []).length, 2);
+    assert.equal((layoutMarkup.book.match(/scrpg-book-ability-blank/g) ?? []).length, 5);
+    for (const die of ["d4","d6","d8","d10","d12"]) {
+        assert.match(layoutMarkup.book, new RegExp(`data-book-die="${die}"[^>]*data-book-zone="green"`));
+    }
+    assert.match(layoutMarkup.book, /class="scrpg-book-trait-name set-power"[^>]*>Light Control<\/button>/);
+    assert.doesNotMatch(layoutMarkup.book, /<a\b[^>]*class="[^"]*set-power/);
+    assert.doesNotMatch(layoutMarkup.beta, /scrpg-book-die-picker|scrpg-book-ability-blank|data-scrpg-inline-dice/);
+    assert.match(layoutMarkup.beta, /value="d10" selected/);
+    assert.match(layoutMarkup.classic, /name="system.statusDie.green"/);
     assert.match(layoutMarkup.book, /type="checkbox" name="system.heroPoints.game.one"[^>]*checked/);
     assert.match(layoutMarkup.book, /type="checkbox" name="system.heroPoints.one.two"[^>]*checked/);
     assert.match(layoutMarkup.book, /name="system.heroPoints.unspent"[^>]*type="number"[^>]*value="4"/);
@@ -177,6 +189,45 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     const limited = render(await new CharacterSheet({...actor, limited:true, isOwner:false}).getData({}));
     assert.doesNotMatch(limited, /data-tab="(?:powerabilities|auxiliary|summons)"|scrpg-combat-portrait/);
     layout = "book";
+    const unowned = render(await new CharacterSheet({...actor, limited:false, isOwner:false}).getData({}));
+    assert.doesNotMatch(unowned, /data-book-die|scrpg-book-trait-name set-/);
+    assert.match(unowned, /scrpg-book-die-readonly/);
+    const dividedSystem = structuredClone(system);
+    Object.assign(dividedSystem, {dividedPsyche:true, dividedStatus:true, civilianMode:true, poweredMode:false});
+    dividedSystem.statusDie.civilianGreen = "d4";
+    const dividedContext = await new CharacterSheet({...actor,system:dividedSystem}).getData({});
+    assert.deepEqual(dividedContext.bookTraitColumns.map(column=>[column.slot,column.type]), [["power","quality"],["quality","quality"]]);
+    assert.doesNotMatch(render(dividedContext), /data-book-status=|data-book-zone=/);
+    assert.match(render(dividedContext), /scrpg-book-die-readonly scrpg-book-die-green" title="Green: d4"/);
+    const many = items.concat(Array.from({length:4}, (_,i) => fixtureItem("ability", `Green Extra ${i}`, {aux:"green"})));
+    const manyContext = await new CharacterSheet({...actor, items:many}).getData({});
+    assert.equal(manyContext.bookAbilityBlanks.green.length, 0);
+    assert.equal((render(manyContext).match(/data-item-id="GreenExtra/g) ?? []).length, 4);
+
+    const writes = [];
+    const recordUpdate = async update => writes.push(update);
+    const itemMap = new Map(items.map(item => [item._id, {...item,update:recordUpdate}]));
+    const owner = new CharacterSheet({...actor, type:"hero", items:itemMap, update:recordUpdate});
+    const choice = dataset => ({currentTarget:{dataset,closest:()=>null}});
+    await owner._onBookDieChoice(choice({bookDie:"d12",bookZone:"yellow"}));
+    assert.deepEqual(writes.pop(), {"system.statusDie.yellow":"d12","system.thirdDieName":"yellow","system.thirdDie":"d12"});
+    await owner._onBookDieChoice(choice({bookDie:"d4",bookZone:"green"}));
+    assert.deepEqual(writes.pop(), {"system.statusDie.green":"d4","system.thirdDieName":"yellow","system.thirdDie":"d8"});
+    await owner._onBookDieChoice(choice({bookDie:"d4",bookItemId:"LightControl"}));
+    assert.deepEqual(writes.splice(0), [{"system.dieType":"d4"},{"system.firstDie":"d4"}]);
+    await owner._onBookDieChoice(choice({bookDie:"d12",bookItemId:"Engineering"}));
+    assert.deepEqual(writes.splice(0), [{"system.dieType":"d12"},{"system.secondDie":"d12"}]);
+    await owner._onBookDieChoice(choice({bookDie:"d10",bookItemId:"Flight"}));
+    assert.deepEqual(writes.splice(0), [{"system.dieType":"d10"}]);
+    await owner._onBookDieChoice(choice({bookDie:"d20",bookZone:"yellow"}));
+    await owner._onBookDieChoice(choice({bookDie:"d4",bookZone:"civilianRed"}));
+    await owner._onBookDieChoice(choice({bookDie:"d4",bookItemId:"BrightShield"}));
+    const guest = new CharacterSheet({...actor,isOwner:false,items:itemMap,update:recordUpdate});
+    await guest._onBookDieChoice(choice({bookDie:"d4",bookZone:"green"}));
+    const dividedOwner = new CharacterSheet({...actor,system:dividedSystem,items:itemMap,update:recordUpdate});
+    await dividedOwner._onBookDieChoice(choice({bookDie:"d4",bookZone:"green"}));
+    assert.equal(writes.length, 0, "invalid target, unsupported die, divided status and guests write nothing");
+
     const bookLimited = render(await new CharacterSheet({...actor, limited:true, isOwner:false}).getData({}));
     assert.equal((bookLimited.match(/name="system.heroPoints.unspent"/g) ?? []).length, 1);
     assert.doesNotMatch(bookLimited, /data-tab="(?:powerabilities|auxiliary|summons)"/);
@@ -203,8 +254,9 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         const examples = [];
         for (layout of ["book", "beta", "classic"]) examples.push([layout, render(await new CharacterSheet(actor).getData({}))]);
         const awesome = pathToFileURL(join(root,"public","fonts","fontawesome","css","all.min.css")).href;
-        const css = `<link rel="stylesheet" href="${awesome}">` + ["dist/SCRPG.css", "dist/npc.css", "dist/hero-layouts.css", "dist/hero-bursts.css", "dist/hero-book-lettering.css", "dist/fonts/polymath/polymath.css"]
+        const css = `<link rel="stylesheet" href="${awesome}">` + ["dist/SCRPG.css", "dist/npc.css", "dist/hero-layouts.css", "dist/hero-bursts.css", "dist/hero-book-lettering.css", "dist/hero-book-combat-lettering.css", "dist/fonts/polymath/polymath.css"]
             .map(path => `<link rel="stylesheet" href="${pathToFileURL(resolve(path)).href}">`).join("");
+        const inlineDice = (await read("module/sheets/inline-dice.js")).replace("export function", "function");
         const preview = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
         <title>SCRPG Hero sheet visual fixture</title>${css}
         <style>
@@ -219,6 +271,8 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         ${examples.map(([key,markup]) => `<div class="SCRPG sheet actor layout" data-layout="${key}">${markup}</div>`).join("")}
         </div>
         <script>
+        ${inlineDice}
+        document.querySelectorAll("[data-scrpg-inline-dice]").forEach(decorateInlineDice);
         const params=new URLSearchParams(location.search);
         const picker=document.getElementById("layout");
         picker.value=params.get("layout") || "book";
@@ -242,8 +296,9 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
             if(tab==="powerabilities"){
                 const abilities=er(".scrpg-combat-abilities"), dice=er(".scrpg-combat-dice"), mods=er(".scrpg-combat-mods");
                 report.modsAfterAbilities = mods.y >= abilities.bottom - 1;
-                report.exactlyOneControl = ["system.wounds.value","system.wounds.max","system.statusDie.green"]
-                    .every(name=>view.querySelectorAll('[name="'+name+'"]').length===1);
+                report.exactlyOneControl = ["system.wounds.value","system.wounds.max"]
+                    .every(name=>view.querySelectorAll('[name="'+name+'"]').length===1)
+                    && view.querySelectorAll(picker.value==="book" ? '[data-book-status="green"]' : '[name="system.statusDie.green"]').length===1;
                 if(picker.value==="beta"){
                     const portrait=er(".scrpg-combat-portrait"), caption=er(".scrpg-combat-portrait figcaption"),
                         image=er(".scrpg-combat-portrait img"), health=er(".scrpg-health-summary"),

@@ -1,6 +1,7 @@
 import * as dice from "../dice.js";
 import * as status from "../status.js";
 import * as scene from "../scene.js";
+import { decorateInlineDice } from "./inline-dice.js";
 import { LINKABLE_MINION_TYPES, SUMMON_LINK_FLAG, normalizeSummonLinks, worldMinionId,
     addSummonLink, assignSummonAbility, removeSummonLink } from "../npcs/summon-links.js";
 
@@ -93,6 +94,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         //prepares items for actor
         if (this.actor.type == 'hero' || this.actor.type == 'villain') {
             this._prepareCharacterItems(data);
+            if (data.heroSheetLayout === "book") this._prepareBookCombat(data);
         } else if (this.actor.type == 'environment') {
             this._prepareEnvironmentItems(data);
         } else if (this.actor.type == 'scene') {
@@ -146,6 +148,29 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         actorData.minionForm = minionForms;
         actorData.mod = mods;
         actorData.villainStatus = villainstatus;
+    }
+
+    _prepareBookCombat(data) {
+        const {actor} = data;
+        const {dividedPsyche, civilianMode, poweredMode, mode, statusDie, dividedStatus} = actor.system;
+        data.bookCanEdit = this.isEditable && this.actor.isOwner;
+        const column = (slot, type) => ({
+            slot, type, mode,
+            title: type === "power" ? "SCRPG.powerquality.powers" : "SCRPG.powerquality.qualities",
+            traits: actor[type].filter(item => type === "quality" || item.system.aux === mode)
+        });
+        data.bookTraitColumns = [
+            column("power", dividedPsyche && civilianMode ? "quality" : "power"),
+            column("quality", dividedPsyche && poweredMode ? "power" : "quality")
+        ];
+        data.bookStatusDice = ["green", "yellow", "red"].map(zone => {
+            const key = dividedStatus && !poweredMode ? "civilian" + zone[0].toUpperCase() + zone.slice(1) : zone;
+            return {zone, label: "SCRPG.scene." + zone, rating: statusDie[key]};
+        });
+        const minimumRows = {green:4, yellow:3, red:2};
+        data.bookAbilityBlanks = Object.fromEntries(Object.entries(minimumRows).map(([zone, size]) => [
+            zone, Array.from({length: Math.max(0, size - actor.ability.filter(item => item.system.aux === zone).length)})
+        ]));
     }
 
     //Prepares all items associated with the environment sheets
@@ -253,7 +278,66 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         editor.open = true;
     }
 
+    _closeBookDiePicker(picker, {restoreFocus = false} = {}) {
+        if (!picker?.open) return;
+        picker.open = false;
+        if (restoreFocus) picker.querySelector("summary")?.focus();
+    }
+
+    async _updateBookStatusDie(zone, die) {
+        const system = this.actor.system;
+        if (system.dividedStatus || !["green", "yellow", "red"].includes(zone) || system.statusDie[zone] === die) return;
+        const statusDie = {...system.statusDie, [zone]: die};
+        const update = scene.sceneStatusUpdate({
+            wounds: system.wounds, health: system.health, statusDie,
+            dividedStatus: system.dividedStatus, civilianMode: system.civilianMode
+        }, system.scene);
+        delete update["system.scene"];
+        return this.actor.update({[`system.statusDie.${zone}`]: die, ...update});
+    }
+
+    async _updateBookTraitDie(id, die) {
+        const item = this.actor.items.get(id);
+        if (!item || !["power", "quality"].includes(item.type) || item.system.dieType === die) return;
+        await item.update({"system.dieType": die});
+        // If already selected, editing the rating must not toggle the roll slot
+        // or leave the combined roll reading the previous die.
+        const slot = {power: "first", quality: "second"}[item.system.selected];
+        if (slot) await this.actor.update({[`system.${slot}Die`]: die});
+    }
+
+    async _onBookDieChoice(event) {
+        if (this.actor.type !== "hero" || !this.isEditable || !this.actor.isOwner) return;
+        const {bookDie, bookZone, bookItemId} = event.currentTarget.dataset;
+        if (!Object.hasOwn(CONFIG.SCRPG.dieTypes, bookDie)) return;
+        this._closeBookDiePicker(event.currentTarget.closest("details"), {restoreFocus:true});
+        try {
+            if (bookZone) await this._updateBookStatusDie(bookZone, bookDie);
+            else if (bookItemId) await this._updateBookTraitDie(bookItemId, bookDie);
+        } catch (error) {
+            console.error("SCRPG | Die rating update failed", error);
+            ui.notifications.error(game.i18n.localize("SCRPG.heroSheet.dieUpdateFailed"));
+        }
+    }
+
     activateListeners(html) {
+        html.find("[data-scrpg-inline-dice]").each((_i, element) => decorateInlineDice(element));
+        html.on("click", "[data-book-die]", this._onBookDieChoice.bind(this));
+        html.on("click", ".scrpg-book-die-picker summary", event => {
+            const own = event.currentTarget.closest("details");
+            html.find(".scrpg-book-die-picker[open]").each((_i, picker) => {
+                if (picker !== own) this._closeBookDiePicker(picker);
+            });
+        });
+        html.on("focusout", ".scrpg-book-die-picker", event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) this._closeBookDiePicker(event.currentTarget);
+        });
+        html.on("keydown", ".scrpg-book-die-picker", event => {
+            if (event.key !== "Escape" || !event.currentTarget.open) return;
+            event.preventDefault();
+            event.stopPropagation();
+            this._closeBookDiePicker(event.currentTarget, {restoreFocus:true});
+        });
         html.on("click", ".scrpg-book-costume prose-mirror.inactive .editor-content", this._onBookCostumeClick.bind(this));
         html.find("[data-open-summon-link]").on("click", event => {
             const id = event.currentTarget.dataset.openSummonLink;

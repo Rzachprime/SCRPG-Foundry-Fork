@@ -55,6 +55,8 @@ see the change. This setting belongs to your Foundry user, not to the actor.
   The Hero page puts the portrait beside the identity fields and has a manual
   Unspent Hero Points box, independent of This Issue bubbles and rewards.
   The Powers page places Status Dice beside the Health Range bursts, with abilities below.
+  Select a Power or Quality by name for the combined roll; use its separate die icon
+  to change the rating. The outlined Status Dice open the same five-size picker.
 - **Modern Beta** places the name over the portrait, status and abilities in
   the middle, and powers and qualities on the right. A short Principles panel
   sits below; edit the full Principles on the Hero page. The panels stack on

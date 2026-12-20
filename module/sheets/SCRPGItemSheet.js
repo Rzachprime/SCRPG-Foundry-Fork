@@ -1,3 +1,5 @@
+import { decorateInlineDice } from "./inline-dice.js";
+
 /**
  * Loads all item sheets
  */
@@ -33,6 +35,9 @@ export default class SCRPGItemSheet extends foundry.appv1.sheets.ItemSheet {
         data.enrichedVillainStatusDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description ?? "");
 
         data.config = CONFIG.SCRPG;
+        data.bookItemStyles = ["power", "quality"].includes(this.item.type)
+            && game.settings.get("scrpg", "heroSheetLayout") === "book";
+        data.bookItemCanEdit = this.isEditable && this.item.isOwner;
 
         return data;
     }
@@ -41,7 +46,47 @@ export default class SCRPGItemSheet extends foundry.appv1.sheets.ItemSheet {
     /*  Event Listeners and Handlers
     /* -------------------------------------------- */
 
+    async _onBookItemDieChoice(event) {
+        if (!this.isEditable || !this.item.isOwner || !["power", "quality"].includes(this.item.type)) return;
+        const die = event.currentTarget.dataset.bookDie;
+        if (!Object.hasOwn(CONFIG.SCRPG.dieTypes, die)) return;
+        const picker = event.currentTarget.closest("details");
+        picker.open = false;
+        picker.querySelector("summary")?.focus();
+        if (this.item.system.dieType === die) return;
+        try {
+            await this.item.update({"system.dieType": die});
+            const slot = {power: "first", quality: "second"}[this.item.system.selected];
+            if (slot && this.item.actor?.type === "hero") {
+                await this.item.actor.update({[`system.${slot}Die`]: die});
+            }
+        } catch (error) {
+            console.error("SCRPG | Die rating update failed", error);
+            ui.notifications.error(game.i18n.localize("SCRPG.heroSheet.dieUpdateFailed"));
+        }
+    }
+
     activateListeners(html) {
+        html.on("click", "[data-book-die]", this._onBookItemDieChoice.bind(this));
+        html.on("keydown", ".scrpg-book-die-picker", event => {
+            if (event.key !== "Escape" || !event.currentTarget.open) return;
+            event.preventDefault();
+            event.stopPropagation();
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+        });
+        html.on("focusout", ".scrpg-book-die-picker", event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        });
+        const textField = { power: "description", quality: "description", ability: "gameText" }[this.item.type];
+        if (textField && game.settings.get("scrpg", "heroSheetLayout") === "book") {
+            const editor = `prose-mirror[name="system.${textField}"]`;
+            html.find(`${editor}.inactive .editor-content`).each((_index, view) => decorateInlineDice(view));
+            html.on("close", editor, event => {
+                const view = event.currentTarget.querySelector(".editor-content");
+                if (view) decorateInlineDice(view);
+            });
+        }
 
         //set ability attack icon
         html.find(".set-attack").click(this._onSetAttack.bind(this));

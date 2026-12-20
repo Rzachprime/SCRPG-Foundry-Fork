@@ -3,6 +3,9 @@
 {{!-- Individual rolls of power quality or status --}}
 
 
+{{#if (eq heroSheetLayout "book")}}
+{{> "systems/scrpg/templates/partials/book-roll-grid.hbs"}}
+{{else}}
 {{!-- Powers --}}
 <section class="powersqualities box-border">
     <table>
@@ -301,6 +304,8 @@
     </table>
 </section>
 
+{{/if}}
+
 {{!-- Standard Rolls --}}
 <section>
     <div class="combined-roll box-border">
@@ -318,7 +323,7 @@
             {{else}}
             {{actor.system.firstDieName}}
             {{/if}}
-            {{actor.system.firstDie}}</p>
+            {{scrpgDieLabel actor.system.firstDie (eq heroSheetLayout "book")}}</p>
         {{!-- Current selected quality and die type --}}
         <p><b>{{#if (eq actor.system.dividedPsyche true)}}
                 {{#if (eq actor.system.civilianMode true)}}
@@ -333,7 +338,7 @@
             {{else}}
             {{actor.system.secondDieName}}
             {{/if}}
-            {{actor.system.secondDie}}</p>
+            {{scrpgDieLabel actor.system.secondDie (eq heroSheetLayout "book")}}</p>
         {{!-- Current selected status and die type--}}
         <p><b> {{localize "SCRPG.powerquality.status"}}:</b>
             {{#if (eq actor.system.thirdDieName "N/A")}}{{localize "SCRPG.sheet.newItem"}}
@@ -343,7 +348,7 @@
             {{#if (eq actor.system.thirdDieName "red")}}{{localize "SCRPG.scene.red"}}{{/if}}
             {{#if (eq this.actor.type "villain")}}{{actor.system.thirdDieName}}{{/if}}
             {{/if}}
-            {{actor.system.thirdDie}}</p>
+            {{scrpgDieLabel actor.system.thirdDie (eq heroSheetLayout "book")}}</p>
         <a title='{{localize "SCRPG.button.rollMain"}}' class="make-roll">
             <i class="fas fa-dice"></i>
         </a>

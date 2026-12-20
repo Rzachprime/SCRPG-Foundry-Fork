@@ -1,0 +1,21 @@
+{{!-- Summary is a native keyboard-operable disclosure; options have text and a decorative glyph. --}}
+{{#if allowEdit}}
+<details class="scrpg-book-die-picker{{#if zone}} scrpg-book-die-{{zone}}{{/if}}"{{#if zone}} data-book-status="{{zone}}"{{/if}}>
+    <summary class="scrpg-book-die-trigger" aria-label="{{localize "SCRPG.heroSheet.chooseDie"}}: {{label}}, {{rating}}" title="{{localize "SCRPG.heroSheet.chooseDie"}}: {{label}}">
+        <span aria-hidden="true">{{scrpgDieLabel rating true}}</span>
+    </summary>
+    <div class="scrpg-book-die-options">
+        {{#each @root.config.dieTypes}}
+        <button type="button" class="scrpg-book-die-option" data-book-die="{{this}}"
+            {{#if ../itemId}}data-book-item-id="{{../itemId}}"{{/if}}
+            {{#if ../zone}}data-book-zone="{{../zone}}"{{/if}}
+            aria-label="{{../label}}: {{this}}" aria-pressed="{{#if (eq ../rating this)}}true{{else}}false{{/if}}">
+            <span aria-hidden="true">{{scrpgDieLabel this true}}</span><span>{{this}}</span>
+        </button>
+        {{/each}}
+    </div>
+</details>
+{{else}}
+<span class="scrpg-book-die-readonly{{#if zone}} scrpg-book-die-{{zone}}{{/if}}" title="{{label}}: {{rating}}">{{scrpgDieLabel rating true}}</span>
+{{/if}}
+

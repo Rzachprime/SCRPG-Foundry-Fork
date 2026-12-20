@@ -27,10 +27,13 @@
             <div class="ability-title-child">{{localize
                 "SCRPG.abilities.gameText"}}</div>
             <div class="ability-title-child">
+                {{#if (eq heroSheetLayout "book")}}
+                {{#if bookCanEdit}}<button type="button" class="add-ability scrpg-book-ability-control" data-type="ability"
+                    data-aux="{{mode}}" aria-label="{{localize "SCRPG.button.addNew"}}"><i class="fas fa-plus" aria-hidden="true"></i></button>{{/if}}
+                {{else}}
                 <a title='{{localize "SCRPG.button.addNew"}}' class="add-ability" data-type="ability"
-                    data-aux="{{mode}}">
-                    <i class=" fas fa-plus"></i>
-                </a>
+                    data-aux="{{mode}}"><i class="fas fa-plus"></i></a>
+                {{/if}}
             </div>
         </div>
         {{#each actor.ability as |ability id|}}
@@ -64,16 +67,28 @@
                 </div>
             </div>
             <div class="ability-item-child">
-                <div>{{{system.gameText}}}</div>
+                <div{{#if (eq @root.heroSheetLayout "book")}} data-scrpg-inline-dice{{/if}}>{{{system.gameText}}}</div>
             </div>
             <div class="ability-item-child">
                 {{!-- buttons for editing and deleting the ablity --}}
-                <a title='{{localize "SCRPG.button.displayAbility"}}' class="roll-item">
-                    <i class="fas fa-comment-alt"></i>
-                </a>
+                {{#if (eq @root.heroSheetLayout "book")}}
+                {{#if @root.bookCanEdit}}<button type="button" class="roll-item scrpg-book-ability-control"
+                    aria-label="{{localize "SCRPG.button.displayAbility"}}: {{name}}"><i class="fas fa-comment-alt" aria-hidden="true"></i></button>{{/if}}
+                {{else}}
+                <a title='{{localize "SCRPG.button.displayAbility"}}' class="roll-item"><i class="fas fa-comment-alt"></i></a>
+                {{/if}}
             </div>
         </div>
         {{/if}}
         {{/each}}
+        {{#if (eq heroSheetLayout "book")}}
+        {{#each (lookup bookAbilityBlanks mode)}}
+        <div class="scrpg-book-ability-blank" aria-hidden="true">
+            <div class="ability-item-child"></div><div class="ability-item-child"></div>
+            <div class="ability-item-child"></div><div class="ability-item-child"></div>
+            <div class="ability-item-child"></div>
+        </div>
+        {{/each}}
+        {{/if}}
     </div>
 </div>

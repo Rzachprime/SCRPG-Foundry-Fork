@@ -13,6 +13,8 @@ async function preloadHandlebarsTemplates() {
         "systems/scrpg/templates/partials/principles.hbs",
         "systems/scrpg/templates/partials/issuescollections.hbs",
         "systems/scrpg/templates/partials/powerquality.hbs",
+        "systems/scrpg/templates/partials/book-roll-grid.hbs",
+        "systems/scrpg/templates/partials/book-die-picker.hbs",
         "systems/scrpg/templates/partials/hero-status-dice.hbs",
         "systems/scrpg/templates/partials/hero-status-current.hbs",
         "systems/scrpg/templates/partials/hero-health-range.hbs",
