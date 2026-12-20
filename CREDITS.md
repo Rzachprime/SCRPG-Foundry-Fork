@@ -4,7 +4,8 @@
 
 - **Richard Troester (Rzachprime)**: primary fork maintainer and system design.
 - **Astra (OpenAI)**: primary development assistant for the fork.
-- The six Book-layout action icons in `dist/art/actions` are original SVG artwork made for the fork, not artwork taken from the published game or an icon library.
+- Defend, Overcome, Hinder, Boost, and Recover are original SVG artwork made for the fork.
+- Attack is adapted from [Wolverine claws by Delapouite](https://game-icons.net/1x1/delapouite/wolverine-claws.html) on Game-icons.net under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The fork removes the middle claw, adjusts the fist silhouette, and recolors the icon.
 
 ## Original Foundry system
 
