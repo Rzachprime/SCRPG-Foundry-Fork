@@ -11,6 +11,7 @@ import { boundAbilityPool, describeAbilityBindings, prepareDroppedAbility, rebin
 import { bindVillainCreationDrops } from "../hero-creation-drag.js";
 import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
 
+import { adjustedNpcSave, bindCompactNpcCombat, npcChips, npcChipTotal, npcCombatView, spentNpcChipPatch } from "../npcs/compact-combat.js";
 import { npcCombatModifiers, normalizeNpcCombatModifier, npcCombatModifierTotal, consumeNpcCombatModifiers } from "../npcs/combat-modifiers.js";
 
 const combatFields = Object.freeze({bonus: "Boost (next roll)", penalty: "Hinder (next roll)",
@@ -111,8 +112,10 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
         const productLabel = productLabels[this.actor.type];
         const abilities = this.traitRows("ability");
         // Powers on the single-die product cards are reference items only.
-        const productPowers = productLabel ? this.traitRows("power") : [];
-        for (const row of [...abilities, ...productPowers]) {
+        const productPowers = productLabel || this.actor.type==="summon" ? this.traitRows("power") : [];
+        const productQualities = ["singleMinion","lieutenant","minionGroup","summon"].includes(this.actor.type)
+            ? this.traitRows("quality") : [];
+        for (const row of [...abilities, ...productPowers, ...productQualities]) {
             row.enrichedEffect = await foundry.applications.ux.TextEditor.implementation.enrichHTML(row.effect ?? "");
         }
         return {
@@ -121,7 +124,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
             productLargeArt: ["lieutenant", "minionGroup"].includes(this.actor.type),
             productCount: 1, productAbilityLabel: abilities.length === 1 ? "Ability" : "Abilities",
             npcPortrait: this.actor.img, prototypeImage: this.actor.prototypeToken?.texture?.src,
-            dice, basicActions: BASIC_ACTIONS, abilities, productPowers,
+            dice, basicActions: BASIC_ACTIONS, abilities, productPowers, productQualities,
             savingDie: dice.map(d => ({ ...d, selected: d.value === system.dieType }))
         };
     }
@@ -639,7 +642,8 @@ class SingleDieNPCSheet extends NPCSheet {
             productBack: this.usesProductCombat && rememberedProductPage(this.actor) === "back",
             combatEditable: data.editable, combatCanRoll: data.editable && !this.inactive,
             combatModifiers: this.usesProductCombat ? combatFieldsFor(this.actor.system.combatModifiers) : undefined,
-            abilityRoll: "roll-ability"};
+            compactCombat:npcCombatView(this.actor,this.allowedActions,"self",this),
+            showCombatDegrade:this.actor.type==="lieutenant", abilityRoll: "roll-ability"};
     }
 
     async updateCombatModifier(field, value) {
@@ -659,37 +663,46 @@ class SingleDieNPCSheet extends NPCSheet {
             if (action === "roll-ability" && (ability?.type !== "ability" || ability.system.type !== "A")) return;
             if (!ability && !this.allowedActions.includes(name)) return;
             const modifiers = this.usesProductCombat ? npcCombatModifiers(this.actor.system.combatModifiers) : null;
-            const roll = await new foundry.dice.Roll(combatFormula("d" + dieSides(dieType), npcCombatModifierTotal(modifiers))).evaluate();
-            if (modifiers?.bonus || modifiers?.penalty) {
-                await this.actor.update({"system.combatModifiers": consumeNpcCombatModifiers(modifiers)});
-            }
+            const chips = npcChips(this.actor);
+            const bonus = npcCombatModifierTotal(modifiers) + npcChipTotal(chips,"action");
+            const roll = await new foundry.dice.Roll(combatFormula("d" + dieSides(dieType), bonus)).evaluate();
+            const patch=spentNpcChipPatch(this.actor,"self",chips,["action"]);
+            if (modifiers?.bonus || modifiers?.penalty) patch["system.combatModifiers"]=consumeNpcCombatModifiers(modifiers);
+            if (Object.keys(patch).length) await this.actor.update(patch);
             return roll.toMessage({ speaker: this.speaker(), flavor: foundry.utils.escapeHTML(name) });
         }
         if (action === "save") {
-            const damage = this.form.querySelector("[data-npc-combat-damage], [data-lieutenant-damage], [data-single-die-damage]").value;
-            let result = this.savePolicy(dieType, damage);
-            if (result.outcome === "no-damage") return;
-            let roll;
-            if (result.outcome === "roll-save") {
-                const mod = Number(this.actor.system.saveModifier ?? 0);
-                if (!Number.isSafeInteger(mod) || Math.abs(mod) > 999) throw new Error("Invalid save modifier.");
-                const twice = this.form.querySelector("[data-npc-combat-twice], [data-save-twice]").checked;
-                const formula = (twice ? "2" + dieType + "kh" : dieType)
-                    + (mod < 0 ? " - " + Math.abs(mod) : " + " + mod);
-                roll = await new foundry.dice.Roll(formula).evaluate();
-                result = this.savePolicy(dieType, damage, roll.total);
-            }
-            await this.applySave(result.changes);
-            const flavor = "Damage save (" + Number(damage) + "): " + result.outcome.replaceAll("-", " ")
-                + (result.changes.die ? " to " + result.changes.die : "");
-            if (roll) return roll.toMessage({ speaker: this.speaker(), flavor });
-            return foundry.documents.ChatMessage.create({ speaker: this.speaker(), content: flavor });
+            const incoming=this.form.querySelector("[data-npc-combat-damage], [data-lieutenant-damage], [data-single-die-damage]").value;
+            const twice=this.form.querySelector("[data-npc-combat-twice], [data-save-twice]").checked;
+            return this.resolveCompactDamage(incoming,twice);
         }
         return super.handleNPCAction(action, button);
     }
 
-    async applySave(changes) {
-        const updates = {};
+    async resolveCompactDamage(incoming, twice = false) {
+        if (!this.isEditable || !this.actor.isOwner || this.inactive || this._compactSaving) return false;
+        this._compactSaving=true;
+        try {
+            const {dieType}=this.actor.system;
+            const chips = npcChips(this.actor);
+            const {raw,damage,saveMod} = adjustedNpcSave(chips,incoming,this.actor.system.saveModifier);
+            if (raw === 0) return;
+            let result = this.savePolicy(dieType,damage);
+            let roll;
+            if (result.outcome === "roll-save") {
+                roll = await new foundry.dice.Roll(combatFormula(twice ? "2"+dieType+"kh" : dieType,saveMod)).evaluate();
+                result = this.savePolicy(dieType,damage,roll.total);
+            }
+            await this.applySave(result.changes,spentNpcChipPatch(this.actor,"self",chips,roll ? ["damage","save"] : ["damage"]));
+            const flavor = "Damage save (" + raw + " incoming → " + damage + "): " + result.outcome.replaceAll("-", " ")
+                + (result.changes.die ? " to " + result.changes.die : "");
+            if (roll) return roll.toMessage({ speaker: this.speaker(), flavor });
+            return foundry.documents.ChatMessage.create({ speaker: this.speaker(), content: flavor });
+        } finally { this._compactSaving=false; }
+    }
+
+    async applySave(changes, patch = {}) {
+        const updates = {...patch};
         if ("die" in changes) updates["system.dieType"] = changes.die;
         if ("knockedOut" in changes) updates["system.knockedOut"] = changes.knockedOut;
         if (Object.keys(updates).length) return this.actor.update(updates);
@@ -778,9 +791,9 @@ export class SCRPGSidekickSheet extends SingleDieNPCSheet {
         return super._updateObject(event, formData);
     }
 
-    async applySave(changes) {
-        if (changes.knockedOut) return this.actor.update({"system.knockedOut":true,"system.active":false});
-        return super.applySave(changes);
+    async applySave(changes, patch = {}) {
+        if (changes.knockedOut) return this.actor.update({...patch,"system.knockedOut":true,"system.active":false});
+        return super.applySave(changes,patch);
     }
 
     async handleNPCAction(action, button) {
@@ -891,12 +904,13 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         const source = await this.visibleMemberSource(slot);
         const abilities = [];
         const productPowers = [];
+        const productQualities = [];
         for (const item of source?.items ?? []) {
-            const power = item.type === "power";
-            if (!power && item.type !== "ability") continue;
-            const text = power ? item.system.description : item.system.gameText;
-            const rows = power ? productPowers : abilities;
-            rows.push({id:item.id,name: item.name, kind: power ? "Power" : item.system.type,
+            if (!["power","quality","ability"].includes(item.type)) continue;
+            const trait = item.type !== "ability";
+            const text = trait ? item.system.description : item.system.gameText;
+            const rows = item.type==="power" ? productPowers : item.type==="quality" ? productQualities : abilities;
+            rows.push({id:item.id,name: item.name, kind: trait ? (item.type==="power" ? "Power" : "Quality") : item.system.type,
                 enrichedEffect: await foundry.applications.ux.TextEditor.implementation.enrichHTML(text ?? "")});
         }
         const prototypeImage = source?.prototypeToken?.texture?.src || slot.card?.img;
@@ -908,13 +922,14 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             combatCanRoll: this.isEditable && this.actor.isOwner && Boolean(slot.card) && !slot.knockedOut,
             combatModifiers: slot.card ? combatFieldsFor(slot.card.combatModifiers) : undefined,
             basicActions: source ? minionAllowedActions(source.system.commandedAction) : this.allowedActions,
+            compactCombat:npcCombatView(this.actor,source ? minionAllowedActions(source.system.commandedAction) : this.allowedActions,slot.key,this),
             abilityRoll: "member-roll-ability",
             npcPortrait: source?.img || slot.card?.img, showProductToken: Boolean(prototypeImage),
             system: {dieType: slot.value || slot.card?.die, description: source?.system.description,
                 notes: source?.system.notes, alias: source?.system.alias},
             fallback: slot.card ? "The source actor is unavailable. You can still manage this roster entry."
                 : "This member came from a saved group count and has no linked Individual Minion actor.",
-            abilities, productPowers, productAbilityLabel: abilities.length === 1 ? "Ability" : "Abilities"};
+            abilities, productPowers, productQualities, productAbilityLabel: abilities.length === 1 ? "Ability" : "Abilities"};
     }
 
     async getData(options) {
@@ -1073,13 +1088,15 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             if (action === "member-roll-ability" ? !ability : !available.includes(payload.actionName)) return false;
             const {memberCards,counts,defeatedCount} = this.actor.system;
             const modifiers = npcCombatModifiers(slot.card.combatModifiers);
-            const formula = combatFormula("d" + dieSides(slot.value), npcCombatModifierTotal(modifiers));
+            const chips = npcChips(this.actor,slot.key);
+            const formula = combatFormula("d" + dieSides(slot.value), npcCombatModifierTotal(modifiers)+npcChipTotal(chips,"action"));
             const roll = await new foundry.dice.Roll(formula).evaluate();
+            const patch=spentNpcChipPatch(this.actor,slot.key,chips,["action"]);
             if (modifiers.bonus || modifiers.penalty) {
-                const cards = changeRosterCombatModifiers(memberCards, counts, defeatedCount,
+                patch["system.memberCards"] = changeRosterCombatModifiers(memberCards, counts, defeatedCount,
                     slot.card.id, consumeNpcCombatModifiers(modifiers));
-                await this.actor.update({"system.memberCards":cards});
             }
+            if (Object.keys(patch).length) await this.actor.update(patch);
             return roll.toMessage({speaker:this.speaker(),
                 flavor:foundry.utils.escapeHTML(slot.name + ": " + (ability?.name ?? payload.actionName))});
         });
@@ -1087,17 +1104,19 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
 
     async saveMember(slot, damage, twice, modifier) {
         const sys = this.actor.system;
-        const policy = minionSave(slot.value, damage);
-        if (policy.outcome === "no-damage") return;
-        const mod = Number(modifier ?? 0);
-        if (!Number.isSafeInteger(mod) || Math.abs(mod) > 999) throw new Error("Invalid save modifier.");
+        const chips=npcChips(this.actor,slot.key);
+        const adjusted=adjustedNpcSave(chips,damage,modifier);
+        if (adjusted.raw===0) return;
+        const policy = minionSave(slot.value,adjusted.damage);
         const roll = policy.outcome === "roll-save"
-            ? await new foundry.dice.Roll(combatFormula(twice ? "2" + slot.value + "kh" : slot.value,mod)).evaluate()
+            ? await new foundry.dice.Roll(combatFormula(twice ? "2" + slot.value + "kh" : slot.value,adjusted.saveMod)).evaluate()
             : null;
-        const next = applyRosterMemberSave(sys.memberCards,sys.counts,sys.defeatedCount,slot.card.id,damage,roll?.total);
-        await this.actor.update({"system.memberCards":next.cards,"system.counts":next.counts,
+        const next = applyRosterMemberSave(sys.memberCards,sys.counts,sys.defeatedCount,slot.card.id,adjusted.damage,roll?.total);
+        const patch=spentNpcChipPatch(this.actor,slot.key,chips,roll ? ["damage","save"] : ["damage"]);
+        if (adjusted.damage>0) Object.assign(patch,{"system.memberCards":next.cards,"system.counts":next.counts,
             "system.defeatedCount":next.defeated});
-        const flavor = foundry.utils.escapeHTML(slot.name + ": damage save (" + Number(damage) + "): "
+        if (Object.keys(patch).length) await this.actor.update(patch);
+        const flavor = foundry.utils.escapeHTML(slot.name + ": damage save (" + adjusted.raw + " incoming → " + adjusted.damage + "): "
             + next.result.outcome.replaceAll("-", " "));
         if (roll) return roll.toMessage({speaker:this.speaker(),flavor});
         return foundry.documents.ChatMessage.create({speaker:this.speaker(),content:flavor});

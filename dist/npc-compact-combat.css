@@ -1,0 +1,64 @@
+.scrpg-npc .npc-compact-actions {
+    display: grid;
+    gap: .42rem;
+    min-width: 0;
+    padding: .38rem;
+    color: #271c2b;
+    background: #fff8e9;
+    border: 1px solid #9a6971;
+}
+.scrpg-npc .npc-compact-actions :is(p,h4,ul) { margin: 0; }
+.scrpg-npc .npc-compact-actions button { width: auto; }
+.scrpg-npc .npc-compact-action-icons { display: flex; flex-wrap: wrap; gap: .28rem; }
+.scrpg-npc .npc-compact-action-icons button {
+    padding: .2rem;
+    width: 2.12rem;
+    height: 2.12rem;
+    display: grid;
+    place-items: center;
+    border: 1px solid #874656;
+    background: #f6dec6;
+}
+.scrpg-npc .npc-compact-action-icons button img { width: 1.55rem; height: 1.55rem; border: 0; }
+.scrpg-npc .npc-compact-chip-builder {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    align-items: end;
+    padding: .32rem;
+    border: 1px solid #b68872;
+    background: #fae8d4;
+}
+.scrpg-npc .npc-compact-chip-builder input[type="number"] { max-width: 4rem; }
+.scrpg-npc .npc-compact-chip-builder button { white-space: nowrap; }
+.scrpg-npc .npc-compact-trays { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9.5rem),1fr)); gap: .25rem; }
+.scrpg-npc .npc-compact-tray { min-width: 0; padding: .3rem; border: 1px dashed #9a6971; background: #fffef5; }
+.scrpg-npc .npc-compact-tray h4 { display: flex; gap: .2rem; flex-wrap: wrap; font-weight: 800; }
+.scrpg-npc .npc-compact-tray h4 small { color: #514155; }
+.scrpg-npc .npc-compact-tray ul { list-style: none; padding: 0; }
+.scrpg-npc .npc-compact-tray-empty { font-size: .72rem; }
+.scrpg-npc .npc-compact-chip {
+    display: flex;
+    gap: .18rem;
+    flex-wrap: wrap;
+    align-items: center;
+    border: 1px solid #496053;
+    background: #e3eed9;
+    padding: .17rem;
+    margin-top: .25rem;
+    min-width: 0;
+}
+.scrpg-npc .npc-compact-chip.is-hinder { background: #f4dada; border-color: #935b68; }
+.scrpg-npc .npc-compact-chip [draggable] { overflow-wrap: anywhere; cursor: grab; }
+.scrpg-npc .npc-compact-chip :is(select,button) { line-height: 1.05; min-width: 0; max-width: 100%; }
+.scrpg-npc .npc-compact-chip select { font-size: .72rem; height: 1.45rem; width: auto; }
+.scrpg-npc .npc-compact-chip button { width: 1.35rem; height: 1.35rem; padding: 0; }
+.scrpg-npc .npc-compact-save { border-top: 1px solid #b68872; padding-top: .35rem; }
+.scrpg-npc .npc-compact-save :is(.npc-grid,details,p) { margin-bottom: .3rem; }
+.scrpg-npc .npc-compact-save details summary { font-weight: 700; }
+.scrpg-npc .npc-compact-actions :is(button,input,select):focus-visible {
+    outline: 2px solid #463969;
+    outline-offset: 2px;
+}
+.scrpg-npc .scrpg-summon-product .scrpg-summon-setup .npc-grid > label { min-width: 0; overflow-wrap: anywhere; }
+.scrpg-npc .scrpg-summon-product .scrpg-summon-setup .npc-grid :is(select,input) { width: 100%; max-width: 100%; }

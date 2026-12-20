@@ -30,6 +30,7 @@
         "dist/SCRPG.css",
         "dist/npc.css",
         "dist/npc-product.css",
+    "dist/npc-compact-combat.css",
         "dist/summon-sheet.css",
         "dist/villain-book.css",
         "dist/campaign-journal.css",

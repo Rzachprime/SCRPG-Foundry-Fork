@@ -108,7 +108,7 @@ test("drag-and-drop creates independent embedded entries and preserves custom st
     lieutenant.actor = { type: "lieutenant", isOwner: false };
     assert.equal(await lieutenant._onDropItemCreate({ type: "ability" }), false);
     lieutenant.actor.isOwner = true;
-    assert.equal(await lieutenant._onDropItemCreate({ type: "quality" }), false);
+    assert.equal(await lieutenant._onDropItemCreate({ type: "villainStatus" }), false);
 });
 
 test("minions, lieutenants and groups copy Power/Ability drops and create either inline without changing their roll dice", async () => {
@@ -145,7 +145,7 @@ test("minions, lieutenants and groups copy Power/Ability drops and create either
             } };
         await sheet._onDropItemCreate([power, ability, { type: "quality" },
             { ...ability, flags: { scrpg: { audience: "hero" } } }]);
-        assert.deepEqual(writes.map(item => item.type), ["power", "ability"]);
+        assert.deepEqual(writes.map(item => item.type), ["power", "ability", "quality"]);
         assert.equal(writes[0]._id, undefined);
         assert.equal(writes[1]._id, undefined);
         assert.notEqual(writes[0].system, power.system);
@@ -155,8 +155,8 @@ test("minions, lieutenants and groups copy Power/Ability drops and create either
         for (const itemType of ["power", "ability", "quality"]) {
             await sheet.handleNPCAction("create", { dataset: { itemType } });
         }
-        assert.deepEqual(writes.map(item => item.type), ["power", "ability", "power", "ability"]);
-        assert.deepEqual(rendered.splice(0), [["power", true], ["ability", true]]);
+        assert.deepEqual(writes.map(item => item.type), ["power", "ability", "quality", "power", "ability", "quality"]);
+        assert.deepEqual(rendered.splice(0), [["power", true], ["ability", true], ["quality", true]]);
 
         const rollAction = type === "minionGroup" ? "group-ability" : "roll-ability";
         sheet.form = { querySelector: key => ({ value: key === "[data-active-tier]" ? "d6" : "1" }) };
@@ -173,11 +173,11 @@ test("minions, lieutenants and groups copy Power/Ability drops and create either
         sheet.actor.isOwner = false;
         assert.equal(await sheet._onDropItemCreate(ability), false);
         await sheet.handleNPCAction("create", { dataset: { itemType: "ability" } });
-        assert.equal(writes.length, 4);
+        assert.equal(writes.length, 6);
     }
     const summon = new SCRPGSummonSheet();
-    summon.actor = { type: "summon", isOwner: true };
-    assert.equal(await summon._onDropItemCreate(power), false);
+    summon.actor = { type: "summon", isOwner: true, createEmbeddedDocuments:async (_kind,rows)=>rows };
+    assert.equal((await summon._onDropItemCreate(power))[0].type,"power");
 });
 
 test("villain page controls remember the last page without changing the Actor", async () => {
@@ -422,7 +422,7 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
         ? new handlebars.SafeString(`<span class="scrpg-polymath-die" data-die="${die}">${die}</span>`)
         : die);
     const source = path => readFile(new URL("../templates/" + path, import.meta.url), "utf8");
-    for (const name of ["npc-abilities", "npc-portrait", "npc-product-overview", "book-die-picker"]) {
+    for (const name of ["npc-abilities", "npc-portrait", "npc-product-overview", "book-die-picker", "npc-compact-combat"]) {
         handlebars.registerPartial("systems/scrpg/templates/partials/" + name + ".hbs", await source("partials/" + name + ".hbs"));
     }
     const renderVillain = handlebars.compile(await source("sheets/villain-npc.hbs"));

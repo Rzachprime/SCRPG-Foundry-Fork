@@ -51,7 +51,7 @@ test("real Foundry models preserve the defaults for all 25 Actor and Item types"
                 expected.collectionPages = [];
                 expected.heroPoints = {...expected.heroPoints, unspent:0};
             }
-            if (doc === "Actor" && ["lieutenant", "singleMinion", "minionGroup"].includes(type)) expected.description = "";
+            if (doc === "Actor" && ["lieutenant", "singleMinion", "minionGroup", "summon"].includes(type)) expected.description = "";
             if (doc === "Actor" && ["lieutenant", "singleMinion"].includes(type)) expected.combatModifiers = npcCombatModifiers();
             if (doc === "Actor" && type === "villain") {
                 expected.statusSource = "";

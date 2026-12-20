@@ -319,6 +319,7 @@ export const MODEL_DEFAULTS = {
         },
         "summon": {
             "alias": "",
+            "description": "",
             "dieType": "d6",
             "knockedOut": false,
             "saveModifier": 0,

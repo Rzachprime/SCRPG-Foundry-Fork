@@ -1,0 +1,70 @@
+<section class="npc-compact-actions" aria-label="Actions and adjustments">
+    <div class="npc-compact-action-icons" role="group" aria-label="Basic actions">
+      {{#each compactCombat.actionIcons}}
+      <button type="button" data-npc-action="{{#if ../inlineMember}}member-roll-action{{else}}roll-action{{/if}}" data-action-name="{{name}}" title="{{name}}" aria-label="{{name}}">
+        <img src="systems/scrpg/dist/art/actions/{{key}}.svg" alt="" aria-hidden="true" />
+      </button>
+      {{/each}}
+    </div>
+    <div class="npc-compact-chip-builder">
+      <label>Chip amount <input type="number" min="1" max="99" step="1" value="1" data-scrpg-local data-npc-chip-amount></label>
+      <label class="npc-check"><input type="checkbox" data-scrpg-local data-npc-chip-persistent> Persistent</label>
+      <button type="button" data-npc-chip-action="boost">+ Boost</button>
+      <button type="button" data-npc-chip-action="hinder">− Hinder</button>
+    </div>
+    <p>Move a chip from Available to Actions, Save, or Damage. Drop chips or use their Move menus.</p>
+    <div class="npc-compact-trays">
+      {{#each compactCombat.chipTrays}}
+      <section data-npc-chip-tray="{{id}}" class="npc-compact-tray" aria-label="{{label}}">
+        <h4>{{label}} {{#unless (eq id "pool")}}<small>Net {{total}}</small>{{/unless}}</h4>
+        <ul>
+          {{#each chips}}
+          <li class="npc-compact-chip {{#if positive}}is-boost{{else}}is-hinder{{/if}}">
+            <span data-npc-chip-id="{{id}}" draggable="true" title="Drag {{label}} to another tray"><b>{{signed}}</b> {{label}}{{#if persistent}} <abbr title="Persistent">P</abbr>{{/if}}</span>
+            <select data-scrpg-local data-npc-chip-move="{{id}}" aria-label="Move {{label}}">
+              <option value="">Move…</option>
+              <option value="pool">Available</option>
+              <option value="action">Actions</option>
+              <option value="save">Save</option>
+              <option value="damage">Damage</option>
+            </select>
+            <button type="button" data-npc-chip-action="remove" data-npc-chip-id="{{id}}" aria-label="Remove {{label}}" title="Remove {{label}}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+          </li>
+          {{else}}<li class="npc-compact-tray-empty">Drop a Boost or Hinder here.</li>{{/each}}
+        </ul>
+      </section>
+      {{/each}}
+    </div>
+    <section class="npc-compact-save" aria-label="Damage Save">
+      <h4>Damage Save</h4>
+      <div class="npc-grid">
+        <label>Incoming damage<input type="number" min="0" max="10000" step="1" value="{{compactCombat.scratch}}" data-scrpg-local data-npc-combat-damage></label>
+        <label class="npc-check"><input type="checkbox" data-scrpg-local data-npc-combat-twice {{#if compactCombat.scratchTwice}}checked{{/if}}> Roll save twice, take higher (if allowed)</label>
+      </div>
+      <p>Save Boosts add to the roll. Damage Boosts reduce incoming damage; Hinders do the reverse.</p>
+      <details>
+        <summary>Manual modifiers</summary>
+        {{#if combatModifiers}}
+        <div class="npc-grid npc-combat-modifiers" role="group" aria-label="Manual action modifiers">
+          {{#each combatModifiers}}
+          <label>{{label}}<input type="number" value="{{value}}" min="0" max="999" step="1" data-scrpg-local data-npc-combat-mod="{{key}}"></label>
+          {{/each}}
+        </div>
+        {{/if}}
+        {{#if inlineMember}}
+        <label>Manual save modifier <input type="number" step="1" min="-999" max="999" value="{{compactCombat.scratchModifier}}" data-scrpg-local data-member-save-modifier></label>
+        {{else}}
+        <label>Manual save modifier <input name="system.saveModifier" type="number" min="-999" max="999" step="1" value="{{system.saveModifier}}"></label>
+        {{/if}}
+      </details>
+      <div class="npc-buttons">
+        {{#if inlineMember}}
+        <button type="button" data-npc-action="member-save">Resolve damage</button>
+        {{else}}
+        <button type="button" data-npc-action="save">Resolve damage</button>
+        {{#if productMinion}}<button type="button" data-npc-action="minor-twist">Pay minor twist</button>{{/if}}
+        {{#if showCombatDegrade}}<button type="button" data-npc-action="degrade">Step die down</button>{{/if}}
+        {{/if}}
+      </div>
+    </section>
+</section>

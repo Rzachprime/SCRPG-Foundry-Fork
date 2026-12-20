@@ -56,22 +56,17 @@
           <label class="npc-check"><input name="system.knockedOut" type="checkbox" {{checked system.knockedOut}} /> Knocked out</label>
         </div>
         {{#if canAct}}
-        <div class="npc-buttons" role="group" aria-label="Basic actions">
-          {{#each basicActions}}<button type="button" data-npc-action="roll-action" data-action-name="{{this}}">{{this}}</button>{{/each}}
-        </div>
-        <h4>Damage Save <small>pp. 17, 156</small></h4>
-        <div class="npc-grid">
-          <label>Final damage after reductions <input data-single-die-damage data-scrpg-local type="number" min="0" step="1" value="0" /></label>
-          <label>Save modifier <input name="system.saveModifier" type="number" step="1" value="{{system.saveModifier}}" /></label>
-          <label class="npc-check"><input data-save-twice data-scrpg-local type="checkbox" /> Roll twice, take higher (if allowed)</label>
-        </div>
-        <button type="button" data-npc-action="save">Resolve damage</button>
-        <p>Failure knocks out the Summon. Success steps the die down; a successful d4 stays d4.</p>
+        {{> "systems/scrpg/templates/partials/npc-compact-combat.hbs"}}
         {{/if}}
         {{/if}}
       </section>
       {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Signature Abilities" entries=abilities editable=false referenceOnly=true canRoll=canAct roll="roll-ability" productAbilities=true}}
       {{else}}
+      <section class="npc-section">
+        <h3>Description</h3>
+        {{#if editable}}<textarea name="system.description" aria-label="Description" rows="3">{{system.description}}</textarea>
+        {{else}}<div class="npc-rules">{{system.description}}</div>{{/if}}
+      </section>
       <section class="npc-section scrpg-summon-setup">
         <h3>Summoner &amp; Duration</h3>
         <div class="npc-grid">
@@ -120,6 +115,8 @@
         </ol>
       </section>
 
+      {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Powers" entries=productPowers editable=editable createType="power" createLabel="Add Power" emptyHint="No powers yet."}}
+      {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Qualities" entries=productQualities editable=editable createType="quality" createLabel="Add Quality" emptyHint="No qualities yet."}}
       {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Signature Abilities" entries=abilities editable=editable canRoll=false roll="roll-ability" productAbilities=true createType="ability" createLabel="Add Ability" emptyHint="No signature abilities yet."}}
       <section class="npc-section scrpg-summon-creation">
         <h3>Minion-Maker <small>pp. 86–88</small></h3>

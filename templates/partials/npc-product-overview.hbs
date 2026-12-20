@@ -135,47 +135,8 @@
         <button type="button" data-npc-action="sidekick-restore">Restore for new issue</button>
       </div>{{/if}}
       {{/if}}
-      {{#if combatModifiers}}
-      <p>Boosts and Hinders apply to action rolls, not damage saves.</p>
-      <div class="npc-grid npc-combat-modifiers" role="group" aria-label="Boost and Hinder modifiers">
-        {{#each combatModifiers}}
-        <label>{{label}}
-          <input type="number" value="{{value}}" min="0" max="999" step="1" data-scrpg-local data-npc-combat-mod="{{key}}" />
-        </label>
-        {{/each}}
-      </div>
-      {{/if}}
       {{#if combatCanRoll}}
-      <div class="npc-buttons" role="group" aria-label="Basic actions">
-        {{#each basicActions}}
-        {{#if ../inlineMember}}
-        <button type="button" data-npc-action="member-roll-action" data-action-name="{{this}}">{{this}}</button>
-        {{else}}
-        <button type="button" data-npc-action="roll-action" data-action-name="{{this}}">{{this}}</button>
-        {{/if}}
-        {{/each}}
-      </div>
-      <div class="npc-grid npc-combat-save">
-        <label>Damage after reductions
-          <input type="number" min="0" step="1" value="0" data-scrpg-local data-npc-combat-damage />
-        </label>
-        {{#if inlineMember}}
-        <label>Save modifier <input type="number" step="1" min="-999" max="999" value="0" data-scrpg-local data-member-save-modifier /></label>
-        {{else}}<label>Save modifier <input name="system.saveModifier" type="number" step="1" value="{{system.saveModifier}}" /></label>{{/if}}
-        <label class="npc-check"><input type="checkbox" data-scrpg-local data-npc-combat-twice /> Roll save twice</label>
-      </div>
-      <div class="npc-buttons">
-        {{#if inlineMember}}
-        <button type="button" data-npc-action="member-save">Resolve damage</button>
-        {{else}}
-        <button type="button" data-npc-action="save">Resolve damage</button>
-        {{#if productMinion}}
-        <button type="button" data-npc-action="minor-twist">Pay minor twist</button>
-        {{else}}
-        {{#unless productSidekick}}<button type="button" data-npc-action="degrade">Step die down</button>{{/unless}}
-        {{/if}}
-        {{/if}}
-      </div>
+      {{> "systems/scrpg/templates/partials/npc-compact-combat.hbs"}}
       {{else}}
       {{#if productSidekick}}<p>Combat rolls require Active and not Knocked out.</p>
       {{else}}<p>This {{productLabel}} is knocked out.</p>{{/if}}
@@ -205,6 +166,9 @@
       {{else}}{{#if system.alias}}<p><strong>Alias:</strong> {{system.alias}}</p>{{/if}}{{/if}}
     </section>
     {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Powers" entries=productPowers editable=editable referenceOnly=inlineMember createType="power" createLabel="Add Power" emptyHint="No powers yet. Drag a Power here or add one."}}
+    {{#unless productSidekick}}
+    {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Qualities" entries=productQualities editable=editable referenceOnly=inlineMember createType="quality" createLabel="Add Quality" emptyHint="No qualities yet. Drag a Quality here or add one."}}
+    {{/unless}}
     {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title=productAbilityLabel entries=abilities editable=editable referenceOnly=inlineMember canRoll=groupCanRoll roll=abilityRoll productAbilities=true createType="ability" createLabel="Add Ability" emptyHint="No abilities yet. Drag a compatible Ability here or add one."}}
     <section class="npc-section">
       <h3>Tactics</h3>

@@ -82,7 +82,7 @@ test("installed Handlebars renders comic Overview and Combat with independent in
 },async ()=>{
     const hb=createRequire(join(process.env.FOUNDRY_APP_ROOT,"package.json"))("handlebars").create();
     const load=f=>readFile(new URL("../"+f,import.meta.url),"utf8");
-    for(const base of ["npc-abilities","summon-creation-chart"]) {
+    for(const base of ["npc-abilities","summon-creation-chart","npc-compact-combat"]) {
         const path="templates/partials/"+base+".hbs";
         hb.registerPartial("systems/scrpg/"+path,await load(path));
     }
@@ -98,10 +98,10 @@ test("installed Handlebars renders comic Overview and Combat with independent in
     assert.match(overview,/name="system.summonerId"/);
     assert.match(overview,/data-open-item="Form1"/);
     assert.match(overview,/Cover nearby heroes/);
-    assert.doesNotMatch(overview,/data-single-die-damage/);
+    assert.doesNotMatch(overview,/data-npc-combat-damage/);
     const combat=render({...context,productBack:true});
     assert.match(combat,/name="system.commandedAction"/);
-    assert.match(combat,/data-single-die-damage/);
+    assert.match(combat,/data-npc-combat-damage/);
     assert.match(combat,/data-npc-action="roll-ability"/);
     assert.doesNotMatch(combat,/data-summon-creation-result|data-npc-action="minor-twist"/);
     assert.doesNotMatch(render({...context,productBack:true,canAct:false}),/data-npc-action="save"|data-npc-action="roll-ability"/);
