@@ -274,6 +274,12 @@
     }
     .SCRPG.sheet.actor .scrpg-hero-book .scrpg-combat-mods .mods .mod-buttons-child {
         width: 1.38rem;
-        height: 1.38rem;
+        height: 1.55rem;
+    }
+    .SCRPG.sheet.actor .scrpg-hero-book .scrpg-combat-mods .mods .mod-link,
+    .SCRPG.sheet.actor .scrpg-hero-book .scrpg-combat-mods .mods .mod-link:active {
+        width: 1.23rem;
+        height: 1.23rem;
+        margin: 0;
     }
 }
