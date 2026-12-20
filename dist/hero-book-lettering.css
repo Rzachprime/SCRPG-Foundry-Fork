@@ -1,0 +1,70 @@
+/* Lettering and overprinted caption tabs for the Book front page only. */
+@font-face {
+    font-family: "SCRPG Bangers";
+    src: url("./fonts/bangers/Bangers-Regular.ttf") format("truetype");
+    font-display: swap;
+    font-style: normal;
+    font-weight: 400;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-book-front-heading {
+    font: 400 clamp(1.12rem, 2.8cqi, 1.55rem)/1.1 "SCRPG Bangers", Impact, sans-serif;
+    letter-spacing: .035em;
+    color: #9c341a;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-book-front-heading.scrpg-book-point-heading {
+    color: #223a62;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .principles {
+    margin-block-start: 1.85rem;
+    overflow: visible;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .principles .scrpg-book-principle-tab {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    width: 78%;
+    max-width: 17rem;
+    min-height: 1.8rem;
+    margin: -1.17rem 0 .32rem -.52rem;
+    padding: .13rem .55rem;
+    border: 1px solid #361b14;
+    color: #311710;
+    box-shadow: 2px 2px 0 #45281c;
+    background:
+        radial-gradient(circle, #9e3c29a3 .68px, transparent .92px) right top / 5px 5px,
+        linear-gradient(168deg, #e86b26 0%, #f58b27 32%, #ffba42 74%, #ffe071 100%);
+    font: 400 clamp(1.06rem, 2.55cqi, 1.36rem)/1.2 "SCRPG Bangers", Impact, sans-serif;
+    letter-spacing: .045em;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-book-principle-tab input {
+    box-sizing: border-box;
+    color: inherit;
+    width: 100%;
+    min-height: 1.35em;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: start;
+    cursor: text;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-book-principle-tab input::placeholder {
+    color: inherit;
+    opacity: .78;
+}
+
+@container scrpg-hero (max-width: 500px) {
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.info .principles .principle + .principle {
+        margin-block-start: 1.1rem;
+        border-block-start: 1px solid var(--hero-line);
+    }
+}

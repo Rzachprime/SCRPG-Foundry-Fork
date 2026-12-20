@@ -76,11 +76,17 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     Object.assign(system.health, {greenLow:18, yellowHigh:17, yellowLow:9, redHigh:8, redLow:1});
     Object.assign(system, {
         alias:"Avery Solano", background:"First Responder", powerSource:"Experiment",
+        gender:"Female", age:"32", height:"5′ 9″", eyes:"Brown", hair:"Black", skin:"Tan", build:"Athletic",
         archetype:"Powerhouse", personality:"Protector",
         costume:"An insulated jacket and a pair of tinted flight goggles.",
         firstDieName:"Light Control", firstDie:"d12", secondDieName:"Engineering", secondDie:"d8",
         thirdDieName:"yellow", thirdDie:"d8"
     });
+    Object.assign(system.heroPoints, {unspent:4});
+    Object.assign(system.heroPoints.game, {one:true, three:true});
+    Object.assign(system.heroPoints.one, {two:true});
+    Object.assign(system.backIssues, {one:"High Tide", two:"The Off Hours"});
+    Object.assign(system.collections, {one:"Daybreak Vol. 1"});
     Object.assign(system.firstPrinciple, {name:"Protection", roleplaying:"Keep the civilians safe.",
         minorTwist:"Who panics?", majorTwist:"Who is still in danger?"});
     Object.assign(system.secondPrinciple, {name:"Discovery", roleplaying:"Investigate the strange light.",
@@ -117,7 +123,14 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         layoutMarkup[layout] = next;
         assert.equal((next.match(/<form\b/g) ?? []).length, 1);
         for (const tab of tabs) assert.equal(next.match(new RegExp(`data-tab="${tab}"`, "g")).length, 2);
-        assert.deepEqual(fields(next), fields(html), `identical form bindings for ${layout}`);
+        const unchangedFields = html => fields(html).filter(name => name !== "system.heroPoints.unspent");
+        assert.deepEqual(unchangedFields(next), unchangedFields(html), `identical existing form bindings for ${layout}`);
+        const isBook = layout === "book" || layout === "unknown";
+        assert.equal(fields(next).filter(name => name === "system.heroPoints.unspent").length, isBook ? 1 : 0);
+        for (const group of ["game","one","two","three","four"]) {
+            assert.equal(fields(next).filter(name => name.startsWith(`system.heroPoints.${group}.`)).length, group === "game" ? 5 : 4);
+        }
+        assert.equal(fields(next).filter(name => name.startsWith("system.backIssues.")).length, 6);
         for (const hook of ["make-roll", "set-power", "set-quality", "roll-status", "roll-out", "add-ability",
             "status-die-update", "increase-health", "decrease-health", "max-update"]) {
             const count = markup => (markup.match(new RegExp(`\\b${hook}\\b`, "g")) ?? []).length;
@@ -127,6 +140,10 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     }
     assert.match(layoutMarkup.book, /scrpg-hero-book/);
     assert.match(layoutMarkup.book, /scrpg-tier-title[\s\S]+scrpg-combat-mods/);
+    assert.match(layoutMarkup.book, /type="checkbox" name="system.heroPoints.game.one"[^>]*checked/);
+    assert.match(layoutMarkup.book, /type="checkbox" name="system.heroPoints.one.two"[^>]*checked/);
+    assert.match(layoutMarkup.book, /name="system.heroPoints.unspent"[^>]*type="number"[^>]*value="4"/);
+    assert.match(layoutMarkup.book, /name="system.backIssues.one"[^>]*value="High Tide"/);
     assert.match(layoutMarkup.book, /scrpg-book-health-ranges[\s\S]+name="system.wounds.max"/);
     assert.match(layoutMarkup.beta, /scrpg-health-summary[\s\S]+name="system.statusDie.green"[\s\S]+name="system.wounds.value"/);
     assert.match(layoutMarkup.beta, /scrpg-combat-principles[\s\S]+Protection[\s\S]+Keep the civilians safe/);
@@ -159,6 +176,23 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     }
     const limited = render(await new CharacterSheet({...actor, limited:true, isOwner:false}).getData({}));
     assert.doesNotMatch(limited, /data-tab="(?:powerabilities|auxiliary|summons)"|scrpg-combat-portrait/);
+    layout = "book";
+    const bookLimited = render(await new CharacterSheet({...actor, limited:true, isOwner:false}).getData({}));
+    assert.equal((bookLimited.match(/name="system.heroPoints.unspent"/g) ?? []).length, 1);
+    assert.doesNotMatch(bookLimited, /data-tab="(?:powerabilities|auxiliary|summons)"/);
+    let clicks = 0, focus = 0, onOpen;
+    const prose = {get open(){return false;}, set open(value){assert.equal(value,true); ++clicks;},
+        querySelector: () => ({}), focus:()=>++focus,
+        addEventListener:(evt, fn, config)=>{assert.equal(evt,"open"); assert.equal(config.once,true); onOpen=fn;}};
+    const view = {closest:()=>prose, ownerDocument:{getSelection:()=>({isCollapsed:true})}};
+    const event = {currentTarget:view, target:{closest:()=>null}};
+    new CharacterSheet(actor)._onBookCostumeClick(event);
+    assert.equal(clicks, 1, "activate native rich-text editor through its stock toggle");
+    onOpen();
+    assert.equal(focus, 1);
+    new CharacterSheet({...actor,isOwner:false})._onBookCostumeClick(event);
+    new CharacterSheet(actor)._onBookCostumeClick({...event,target:{closest:()=>({})}});
+    assert.equal(clicks, 1, "non-owner and inline links do not activate editor");
     const nonHero = render(await new CharacterSheet({...actor, type:"villain"}).getData({}));
     assert.doesNotMatch(nonHero, /scrpg-hero-layout|scrpg-polymath-die/);
     assert.equal(hb.helpers.scrpgDieLabel("<script>", true), "<script>");
@@ -169,7 +203,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         const examples = [];
         for (layout of ["book", "beta", "classic"]) examples.push([layout, render(await new CharacterSheet(actor).getData({}))]);
         const awesome = pathToFileURL(join(root,"public","fonts","fontawesome","css","all.min.css")).href;
-        const css = `<link rel="stylesheet" href="${awesome}">` + ["dist/SCRPG.css", "dist/npc.css", "dist/hero-layouts.css", "dist/hero-bursts.css", "dist/fonts/polymath/polymath.css"]
+        const css = `<link rel="stylesheet" href="${awesome}">` + ["dist/SCRPG.css", "dist/npc.css", "dist/hero-layouts.css", "dist/hero-bursts.css", "dist/hero-book-lettering.css", "dist/fonts/polymath/polymath.css"]
             .map(path => `<link rel="stylesheet" href="${pathToFileURL(resolve(path)).href}">`).join("");
         const preview = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
         <title>SCRPG Hero sheet visual fixture</title>${css}

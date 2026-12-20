@@ -42,8 +42,12 @@ test("real Foundry models preserve the defaults for all 25 Actor and Item types"
         for (const type of legacyGroup.types) {
             const {legacyFields, ...source} = new models[doc][type]({}, {strict: true}).toObject();
             assert.deepEqual(legacyFields, {}, type);
-            const extra = type === "hero" ? {powerless: false} : {};
-            assert.deepEqual(source, {...oldDefaults(legacyGroup, type), ...extra}, type);
+            const expected = oldDefaults(legacyGroup, type);
+            if (type === "hero") {
+                expected.powerless = false;
+                expected.heroPoints = {...expected.heroPoints, unspent:0};
+            }
+            assert.deepEqual(source, expected, type);
             count++;
         }
     }
@@ -74,6 +78,29 @@ test("legacy character fields and custom data survive updates and reconstruction
     assert.equal(reopened.modeDescription.green2, "<p>Second form</p>");
     assert.equal(reopened.legacyFields.health.houseRule, 5);
     assert.deepEqual(reopened.toObject(), hero.toObject());
+});
+
+test("manual Hero Points do not consume bubbles and old Back Issues migrate without overwrites", {skip: !root}, async () => {
+    const {Actor} = createDataModels(await baseCore());
+    const hero = new Actor.hero({
+        heroPoints:{game:{one:true},one:{three:true}},
+        backIssues:{one:"Native title",three:""},
+        legacyFields:{backIssue:{one:"Old overlapping title",two:"Recovered title"}},
+        backIssue:{three:"Saved old singular form"}
+    }, {strict:true});
+    assert.equal(hero.heroPoints.unspent, 0);
+    assert.equal(hero.backIssues.one, "Native title");
+    assert.equal(hero.backIssues.two, "Recovered title");
+    assert.equal(hero.backIssues.three, "Saved old singular form");
+    assert.equal(hero.legacyFields.backIssue.one, "Old overlapping title");
+    hero.updateSource({"heroPoints.unspent":"4","backIssues.three":""});
+    const reopened = new Actor.hero(hero.toObject(), {strict:true});
+    assert.equal(reopened.heroPoints.unspent, 4);
+    assert.equal(reopened.heroPoints.game.one, true);
+    assert.equal(reopened.heroPoints.one.three, true);
+    assert.equal(reopened.backIssues.three, "", "cleared slot does not revive on reload");
+    const storedLegacy = new Actor.hero({backIssues:{one:"",two:""},legacyFields:{backIssue:{two:"Recovered title"}}}, {strict:true});
+    assert.equal(storedLegacy.backIssues.two,"Recovered title");
 });
 
 test("NPC state and mixed legacy selection values survive native model loading", {skip: !root}, async () => {

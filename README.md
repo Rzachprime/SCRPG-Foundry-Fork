@@ -52,8 +52,9 @@ see the change. This setting belongs to your Foundry user, not to the actor.
 
 - **Book** uses the published sheet as a visual reference: warm paper,
   orange section headers, and labeled Green, Yellow, and Red ability bands.
-  The Hero page puts the portrait beside the identity fields. The Powers page
-  places Status Dice beside the Health Range bursts, with abilities below.
+  The Hero page puts the portrait beside the identity fields and has a manual
+  Unspent Hero Points box, independent of This Issue bubbles and rewards.
+  The Powers page places Status Dice beside the Health Range bursts, with abilities below.
 - **Modern Beta** places the name over the portrait, status and abilities in
   the middle, and powers and qualities on the right. A short Principles panel
   sits below; edit the full Principles on the Hero page. The panels stack on

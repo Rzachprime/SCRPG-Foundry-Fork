@@ -1,0 +1,22 @@
+<div class="hero-point-grid">
+    <div class="hero-point-grid-item">
+        {{#unless (eq heroSheetLayout "book")}}
+        <h3>{{localize "SCRPG.issues.heroPoints"}}</h3>
+        {{/unless}}
+        <h3{{#if (eq heroSheetLayout "book")}} class="scrpg-book-front-heading scrpg-book-point-heading"{{/if}}>{{#if (eq heroSheetLayout "book")}}{{localize "SCRPG.heroSheet.heroPointsThisIssue"}}{{else}}{{localize "SCRPG.issues.thisIssue"}}:{{/if}}</h3>
+    </div>
+    <div class="hero-point-two">
+        <input type="checkbox" name="system.heroPoints.game.one" aria-label="{{localize "SCRPG.issues.thisIssue"}} 1" {{checked actor.system.heroPoints.game.one}}
+            data-dtype="boolean" />
+        <input type="checkbox" name="system.heroPoints.game.two" aria-label="{{localize "SCRPG.issues.thisIssue"}} 2" {{checked actor.system.heroPoints.game.two}}
+            data-dtype="boolean" />
+    </div>
+    <div class="hero-point-three">
+        <input type="checkbox" name="system.heroPoints.game.three" aria-label="{{localize "SCRPG.issues.thisIssue"}} 3" {{checked
+            actor.system.heroPoints.game.three}} data-dtype="boolean" />
+        <input type="checkbox" name="system.heroPoints.game.four" aria-label="{{localize "SCRPG.issues.thisIssue"}} 4" {{checked actor.system.heroPoints.game.four}}
+            data-dtype="boolean" />
+        <input type="checkbox" name="system.heroPoints.game.five" aria-label="{{localize "SCRPG.issues.thisIssue"}} 5" {{checked actor.system.heroPoints.game.five}}
+            data-dtype="boolean" />
+    </div>
+</div>

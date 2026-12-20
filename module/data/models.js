@@ -34,6 +34,23 @@ function migrateLegacy(source, defaults, type) {
         if (!Object.hasOwn(source, "powerless") && typeof source.powerlessMode === "boolean") {
             source.powerless = source.powerlessMode;
         }
+        // Prior Hero forms used a singular backIssue key. Import old values
+        // only once, so clearing a migrated entry never revives old text.
+        const oldIssues = source.legacyFields?.backIssue;
+        const singularIssues = source.backIssue;
+        if ((record(oldIssues) || record(singularIssues)) && source.legacyFields?.scrpgBackIssuesImported !== true) {
+            const legacyIssues = {...(record(oldIssues) ? oldIssues : {}), ...(record(singularIssues) ? singularIssues : {})};
+            source.backIssues = record(source.backIssues) ? source.backIssues : {};
+            for (const key of Object.keys(defaults.backIssues)) {
+                if (!source.backIssues[key] && typeof legacyIssues[key] === "string") {
+                    source.backIssues[key] = legacyIssues[key];
+                }
+            }
+            source.legacyFields = {
+                ...(record(source.legacyFields) ? source.legacyFields : {}),
+                scrpgBackIssuesImported: true
+            };
+        }
         const modes = source.modeDescription;
         if (record(modes)) {
             for (const [oldKey, newKey] of [["Green1", "green1"], ["Green2", "green2"]]) {
@@ -56,7 +73,10 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
         // Power/quality selection has historically been null, false, "power", or "quality".
         if (initial === null) return [key, new fields.AnyField({...options, nullable: true, serializable: true})];
         if (typeof initial === "boolean") return [key, new fields.BooleanField(options)];
-        if (typeof initial === "number") return [key, new fields.NumberField(options)];
+        if (typeof initial === "number") {
+            const constraints = path === "heroPoints.unspent" ? {min: 0, integer: true} : {};
+            return [key, new fields.NumberField({...options, ...constraints})];
+        }
         if (typeof initial !== "string") throw new TypeError("Unsupported SCRPG model default: " + path);
         const Field = htmlPaths.has(path) ? fields.HTMLField : fields.StringField;
         return [key, new Field({...options, blank: true, trim: false})];

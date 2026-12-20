@@ -8,6 +8,8 @@ import SCRPGCharacterSheet from "./module/sheets/SCRPGCharacterSheet.js";
 async function preloadHandlebarsTemplates() {
     const templatePaths = [
         "systems/scrpg/templates/partials/heroinfo.hbs",
+        "systems/scrpg/templates/partials/book-hero-info.hbs",
+        "systems/scrpg/templates/partials/hero-issue-points.hbs",
         "systems/scrpg/templates/partials/principles.hbs",
         "systems/scrpg/templates/partials/issuescollections.hbs",
         "systems/scrpg/templates/partials/powerquality.hbs",

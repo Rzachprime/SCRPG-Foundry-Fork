@@ -1,0 +1,56 @@
+{{!-- Book front page. Same actor fields and editor as the other layouts. --}}
+{{#*inline "scrpgBookField"}}
+<label class="scrpg-book-front-field">
+    <span>{{localize title}}</span>
+    <input name="{{path}}" type="text" value="{{value}}">
+</label>
+{{/inline}}
+
+<section class="character chargrid chargrid-hero scrpg-book-front-profile">
+    <div class="character-photo">
+        <img src="{{actor.img}}" data-edit="img" title="{{actor.name}}" alt="{{actor.name}}" class="hero-img img-border">
+    </div>
+    <div class="hero-info char-info scrpg-book-front-details">
+        <div class="names box-border">
+            <label>
+                <span class="scrpg-book-front-heading">{{localize "SCRPG.charInfo.heroName"}}</span>
+                <input name="name" type="text" value="{{actor.name}}" placeholder="{{localize "Name"}}">
+            </label>
+            <label>
+                <span class="scrpg-book-front-heading">{{localize "SCRPG.charInfo.alias"}}</span>
+                <input name="system.alias" type="text" value="{{actor.system.alias}}">
+            </label>
+        </div>
+        <section class="physical box-border">
+            <h3 class="scrpg-book-front-heading">{{localize "SCRPG.charInfo.physicalAttributes"}}</h3>
+            <div class="scrpg-book-front-row">
+                {{> scrpgBookField title="SCRPG.charInfo.gender" path="system.gender" value=actor.system.gender}}
+                {{> scrpgBookField title="SCRPG.charInfo.age" path="system.age" value=actor.system.age}}
+                {{> scrpgBookField title="SCRPG.charInfo.height" path="system.height" value=actor.system.height}}
+            </div>
+            <div class="scrpg-book-front-row">
+                {{> scrpgBookField title="SCRPG.charInfo.eyes" path="system.eyes" value=actor.system.eyes}}
+                {{> scrpgBookField title="SCRPG.charInfo.hair" path="system.hair" value=actor.system.hair}}
+                {{> scrpgBookField title="SCRPG.charInfo.skin" path="system.skin" value=actor.system.skin}}
+            </div>
+            <div class="scrpg-book-front-row scrpg-book-wide-field">
+                {{> scrpgBookField title="SCRPG.charInfo.build" path="system.build" value=actor.system.build}}
+            </div>
+            <div class="scrpg-book-costume">
+                <h4>{{localize "SCRPG.charInfo.costume"}}</h4>
+                {{editor enrichedCostume target="system.costume" button=true editable=editable}}
+            </div>
+        </section>
+        <section class="characteristics box-border">
+            <h3 class="scrpg-book-front-heading">{{localize "SCRPG.charInfo.characteristics"}}</h3>
+            <div class="scrpg-book-front-row">
+                {{> scrpgBookField title="SCRPG.charInfo.background" path="system.background" value=actor.system.background}}
+                {{> scrpgBookField title="SCRPG.charInfo.powerSource" path="system.powerSource" value=actor.system.powerSource}}
+            </div>
+            <div class="scrpg-book-front-row">
+                {{> scrpgBookField title="SCRPG.charInfo.archetype" path="system.archetype" value=actor.system.archetype}}
+                {{> scrpgBookField title="SCRPG.charInfo.personality" path="system.personality" value=actor.system.personality}}
+            </div>
+        </section>
+    </div>
+</section>

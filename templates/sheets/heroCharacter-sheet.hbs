@@ -23,7 +23,11 @@
         {{!-- Hero Tab Content --}}
         {{#if (eq actor.type "hero")}}
         <div class="tab info" data-group="primary" data-tab="info">
+            {{#if (eq heroSheetLayout "book")}}
+            {{> "systems/scrpg/templates/partials/book-hero-info.hbs"}}
+            {{else}}
             {{> "systems/scrpg/templates/partials/heroinfo.hbs"}}
+            {{/if}}
             {{> "systems/scrpg/templates/partials/principles.hbs"}}
             {{> "systems/scrpg/templates/partials/issuescollections.hbs"}}
         </div>

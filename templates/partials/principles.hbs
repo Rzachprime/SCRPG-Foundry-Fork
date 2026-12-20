@@ -2,7 +2,7 @@
 <section class="sheet-content principles twocolgrid box-border">
     {{!-- Entries for first principle, roleplaying info, minor twist and major twist --}}
     <div class="principle DroppableFirstPrinciple">
-        <h3 class="section-name section-name-principle">
+        <h3 class="section-name section-name-principle{{#if (eq heroSheetLayout "book")}} scrpg-book-principle-tab{{/if}}">
             <input name="system.firstPrinciple.name" type="text" value="{{actor.system.firstPrinciple.name}}"
                 placeholder='{{localize "SCRPG.sheet.firstPrinciple"}}'>
         </h3>
@@ -31,7 +31,7 @@
 
     {{!-- Entries for second principle, roleplaying info, minor twist and major twist --}}
     <div class="principle left-border DroppableSecondPrinciple">
-        <h3 class="section-name section-name-principle">
+        <h3 class="section-name section-name-principle{{#if (eq heroSheetLayout "book")}} scrpg-book-principle-tab{{/if}}">
             <input name="system.secondPrinciple.name" type="text" value="{{actor.system.secondPrinciple.name}}"
                 placeholder='{{localize "SCRPG.sheet.secondPrinciple"}}'>
         </h3>

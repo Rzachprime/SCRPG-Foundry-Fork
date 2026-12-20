@@ -3,30 +3,19 @@
 <section class="issues-grid">
     <div class="box-border hero-point">
         {{!-- Hero points collected in a session --}}
-        <div class="hero-point-grid">
-            <div class="hero-point-grid-item">
-                <h3>{{localize "SCRPG.issues.heroPoints"}}</h3>
-                <h3>{{localize "SCRPG.issues.thisIssue"}}:</h3>
-            </div>
-            <div class="hero-point-two">
-                <input type="checkbox" name="system.heroPoints.game.one" {{checked actor.system.heroPoints.game.one}}
-                    data-dtype="boolean" />
-                <input type="checkbox" name="system.heroPoints.game.two" {{checked actor.system.heroPoints.game.two}}
-                    data-dtype="boolean" />
-            </div>
-            <div class="hero-point-three">
-                <input type="checkbox" name="system.heroPoints.game.three" {{checked
-                    actor.system.heroPoints.game.three}} data-dtype="boolean" />
-                <input type="checkbox" name="system.heroPoints.game.four" {{checked actor.system.heroPoints.game.four}}
-                    data-dtype="boolean" />
-                <input type="checkbox" name="system.heroPoints.game.five" {{checked actor.system.heroPoints.game.five}}
-                    data-dtype="boolean" />
-            </div>
-        </div>
+        {{#if (eq heroSheetLayout "book")}}
+        <label class="scrpg-unspent-points">
+            <span>{{localize "SCRPG.heroSheet.unspentHeroPoints"}}</span>
+            <input name="system.heroPoints.unspent" type="number" min="0" step="1" data-dtype="Number"
+                value="{{actor.system.heroPoints.unspent}}" title="{{localize "SCRPG.heroSheet.unspentHint"}}">
+        </label>
+        {{else}}
+        {{> "systems/scrpg/templates/partials/hero-issue-points.hbs"}}
+        {{/if}}
 
         {{!-- Hero rewards available for +1, +2, +3, and +4 --}}
         <div>
-            <h3>{{localize "SCRPG.issues.heroPointRewards"}}</h3>
+            <h3{{#if (eq heroSheetLayout "book")}} class="scrpg-book-front-heading scrpg-book-point-heading"{{/if}}>{{localize "SCRPG.issues.heroPointRewards"}}</h3>
             <div class="hero-reward-grid">
                 <div>
                     <h3>+1</h3>
@@ -84,20 +73,26 @@
         </div>
     </div>
 
+    {{#if (eq heroSheetLayout "book")}}
+    <div class="scrpg-issue-bar">
+        {{> "systems/scrpg/templates/partials/hero-issue-points.hbs"}}
+    </div>
+    {{/if}}
+
     {{!-- Names of back issues --}}
     <div class="box-border back-issues">
-        <h3>{{localize "SCRPG.issues.backIssues"}}</h3>
-        <input name="system.backIssue.one" type="text" value="{{actor.system.backIssue.one}}">
-        <input name="system.backIssue.two" type="text" value="{{actor.system.backIssue.two}}">
-        <input name="system.backIssue.three" type="text" value="{{actor.system.backIssue.three}}">
-        <input name="system.backIssue.four" type="text" value="{{actor.system.backIssue.four}}">
-        <input name="system.backIssue.five" type="text" value="{{actor.system.backIssue.five}}">
-        <input name="system.backIssue.six" type="text" value="{{actor.system.backIssue.six}}">
+        <h3{{#if (eq heroSheetLayout "book")}} class="scrpg-book-front-heading scrpg-book-point-heading"{{/if}}>{{localize "SCRPG.issues.backIssues"}}</h3>
+        <input name="system.backIssues.one" type="text" value="{{actor.system.backIssues.one}}">
+        <input name="system.backIssues.two" type="text" value="{{actor.system.backIssues.two}}">
+        <input name="system.backIssues.three" type="text" value="{{actor.system.backIssues.three}}">
+        <input name="system.backIssues.four" type="text" value="{{actor.system.backIssues.four}}">
+        <input name="system.backIssues.five" type="text" value="{{actor.system.backIssues.five}}">
+        <input name="system.backIssues.six" type="text" value="{{actor.system.backIssues.six}}">
     </div>
 
     {{!-- Names of collections and checkboxes for marking if they were used --}}
     <div class="box-border collections">
-        <h3>{{localize "SCRPG.issues.collections"}}</h3>
+        <h3{{#if (eq heroSheetLayout "book")}} class="scrpg-book-front-heading scrpg-book-point-heading"{{/if}}>{{localize "SCRPG.issues.collections"}}</h3>
         <div class="collection-grid">
             <input type="checkbox" name="system.collectionsUsed.one" {{checked actor.system.collectionsUsed.one}}
                 data-dtype="boolean" />

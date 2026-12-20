@@ -54,6 +54,7 @@ export const MODEL_DEFAULTS = {
                 "six": false
             },
             "heroPoints": {
+                "unspent": 0,
                 "game": {
                     "one": false,
                     "two": false,

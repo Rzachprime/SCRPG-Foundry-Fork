@@ -242,7 +242,19 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         return super._onChangeInput(event);
     }
 
+    _onBookCostumeClick(event) {
+        if (!this.isEditable || !this.actor.isOwner || event.target.closest("a,button")) return;
+        const view = event.currentTarget;
+        const editor = view.closest("prose-mirror.inactive");
+        const button = editor?.querySelector("button.toggle:not(:disabled)");
+        if (!button || editor.open || !view.ownerDocument.getSelection()?.isCollapsed) return;
+        editor.addEventListener("open", () => editor.focus(), {once: true});
+        // Match the native pencil toggle, without blocking links in the displayed copy.
+        editor.open = true;
+    }
+
     activateListeners(html) {
+        html.on("click", ".scrpg-book-costume prose-mirror.inactive .editor-content", this._onBookCostumeClick.bind(this));
         html.find("[data-open-summon-link]").on("click", event => {
             const id = event.currentTarget.dataset.openSummonLink;
             const listed = normalizeSummonLinks(this.actor.getFlag("scrpg", SUMMON_LINK_FLAG)).some(row => row.actorId === id);
