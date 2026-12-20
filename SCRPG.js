@@ -1,5 +1,4 @@
 import { registerTokenArtEditor } from "./module/token-art-editor.js";
-registerTokenArtEditor();
 import { registerDataModels } from "./module/data/models.js";
 import { registerActorAutoSort } from "./module/actor-auto-sort.js";
 import { SCRPG } from "./module/config.js";
@@ -241,4 +240,5 @@ Handlebars.registerHelper("multiple", function (n, content) {
     }
     return result;
 });
+
 
