@@ -13,6 +13,7 @@ const tags = {
 };
 export const TRAIT_BINDING_KEYS = Object.freeze(Object.values(tags).map(([key])=>key));
 const diePattern = /^d(?:4|6|8|10|12)$/;
+const bindingActors = new Set(["hero","villain"]);
 const itemTypeNames = {power:"Power",quality:"Quality",either:"Power or Quality"};
 const safeText = text => String(text ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 
@@ -48,7 +49,7 @@ function existingTrait(actor, tag, bindings) {
 }
 
 export function describeAbilityBindings(actor, ability) {
-    if (actor?.type!=="hero" || ability?.type!=="ability") return [];
+    if (!bindingActors.has(actor?.type) || ability?.type!=="ability") return [];
     return traitBindingTags(ability.system?.gameText).map(tag=>({
         ...tag, trait:existingTrait(actor,tag,ability.system?.traitBindings)?.name ?? null
     }));
@@ -82,7 +83,7 @@ export async function prepareDroppedAbility(actor, source) {
 async function chooseBindings(actor, tags, existing, {title,ok,required=false}) {
     const fields=tags.map(tag=>({...tag,label:"["+tag.label+"]",options:traits(actor,tag.kind),selected:existingTrait(actor,tag,existing)?.id}));
     if (required && fields.some(field=>!field.options.length)) {
-        ui.notifications.warn("This hero needs an eligible trait for "+fields.filter(f=>!f.options.length).map(f=>f.label).join(", ")+".");
+        ui.notifications.warn("This character needs an eligible trait for "+fields.filter(f=>!f.options.length).map(f=>f.label).join(", ")+".");
         return null;
     }
     const result = await selections(title,
@@ -114,7 +115,7 @@ function sameTags(a,b) {
     return a.map(x=>x.key).join("|")===b.map(x=>x.key).join("|");
 }
 function canChange(actor, ability) {
-    return actor?.type==="hero" && actor.isOwner && ability?.type==="ability" && actor.items.get(ability.id)===ability && ability.isOwner!==false;
+    return bindingActors.has(actor?.type) && actor.isOwner && ability?.type==="ability" && actor.items.get(ability.id)===ability && ability.isOwner!==false;
 }
 
 /**
@@ -122,7 +123,7 @@ function canChange(actor, ability) {
  * placeholder takes precedence; the other slot can use the active selection.
  * No text interpretation or automatic ability effects are performed here.
  */
-export async function boundAbilityPool(actor, ability) {
+export async function boundAbilityPool(actor, ability, fallback = null) {
     const tags = traitBindingTags(ability.system.gameText);
     if (!tags.length) return {};
     if (!canChange(actor,ability)) return null;
@@ -139,7 +140,7 @@ export async function boundAbilityPool(actor, ability) {
     for (const kind of kinds) {
         const explicit = [...new Set(combined.map(b=>findTrait(actor,kind,b.itemId)).filter(Boolean))];
         const options = explicit.length ? explicit : traits(actor,kind);
-        const active = options.filter(i=>i.system.selected===kind);
+        const active = options.filter(i=>actor.type==="villain" ? i.id===actor.system[kind+"RowId"] : i.system.selected===kind);
         if (options.length===1) choices[kind]=options[0].id;
         else if (!explicit.length && active.length===1) choices[kind]=active[0].id;
         else if (options.length) unresolved.push({key:kind,label:itemTypeNames[kind],options});
@@ -163,10 +164,17 @@ export async function boundAbilityPool(actor, ability) {
     }
     if (repairs.length) await ability.update({"system.traitBindings":combined});
     const {firstDie,secondDie,thirdDie,firstDieName,secondDieName,thirdDieName} = actor.system;
-    const dice = [picked[0]?.system.dieType ?? firstDie,picked[1]?.system.dieType ?? secondDie,thirdDie];
+    const defaults = fallback ?? [
+        {name:firstDieName,die:firstDie},{name:secondDieName,die:secondDie},{name:thirdDieName,die:thirdDie}
+    ];
+    const resolved = defaults.map((role,index)=>({
+        name:picked[index]?.name ?? role.name,
+        die:picked[index]?.system.dieType ?? role.die
+    }));
+    const dice = resolved.map(role=>role.die);
     if (!dice.every(d=>diePattern.test(d))) {
-        ui.notifications.warn("Set the hero's current Status and any missing roll dice first.");
+        ui.notifications.warn("Set the current Status and any missing roll dice first.");
         return null;
     }
-    return {formula:`{${dice.join(",")}}`,names:[picked[0]?.name ?? firstDieName,picked[1]?.name ?? secondDieName,thirdDieName]};
+    return {formula:`{${dice.join(",")}}`,names:resolved.map(role=>role.name)};
 }

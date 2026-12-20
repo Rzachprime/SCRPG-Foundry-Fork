@@ -6,6 +6,7 @@ import { createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCar
 
 import { attachSummonForm } from "../npcs/summon-forms.js";
 import { TaskCheck } from "../dice.js";
+import { boundAbilityPool, prepareDroppedAbility } from "../ability-bindings.js";
 import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
 
 import { npcCombatModifiers, normalizeNpcCombatModifier, npcCombatModifierTotal, consumeNpcCombatModifiers } from "../npcs/combat-modifiers.js";
@@ -196,6 +197,15 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
             if (builds.length) return true;
             ui.notifications.warn("That item does not belong on this NPC sheet.");
             return false;
+        }
+        if (this.actor.type === "villain") {
+            const prepared = [];
+            for (const copy of data) {
+                const entry = copy.type === "ability" ? await prepareDroppedAbility(this.actor,copy) : copy;
+                if (entry) prepared.push(entry);
+            }
+            if (!prepared.length) return Boolean(builds.length);
+            return super._onDropItemCreate(prepared,event);
         }
         return super._onDropItemCreate(data, event);
     }
@@ -570,9 +580,11 @@ export class SCRPGVillainSheet extends NPCSheet {
             if (action === "ability-pool" && (ability?.type !== "ability" || ability.system.type !== "A")) return;
             if (!status.die) return ui.notifications.warn("No Status die for the current Health band.");
             const pool = villainPool(this.actor, status);
+            const bound = ability ? await boundAbilityPool(this.actor,ability,pool) : {};
+            if (!bound) return;
             return TaskCheck(this.actor, {
-                formula: villainRollFormula(...pool.map(entry => entry.die)),
-                names: pool.map(entry => entry.name),
+                formula: bound.formula ?? villainRollFormula(...pool.map(entry => entry.die)),
+                names: bound.names ?? pool.map(entry => entry.name),
                 ...(ability ? {effectKinds:effectKindsForAbility(ability),effectLabel:ability.name}
                     : {basicAction:this._villainBasicAction}),
                 flavor: foundry.utils.escapeHTML(label(ability?.name
