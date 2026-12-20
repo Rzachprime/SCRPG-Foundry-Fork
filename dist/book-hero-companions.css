@@ -271,3 +271,11 @@
     border: 1px dashed currentColor;
     line-height: 1.35;
 }
+
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-hero-minion-name .item-manage {
+    width: auto; min-width: 1.4rem; min-height: 1.4rem; line-height: 1; padding: .15rem .25rem; flex: 0 0 auto;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-minion-die-adjust {
+    display: inline-flex; flex: 0 0 auto; gap: .3rem;
+}

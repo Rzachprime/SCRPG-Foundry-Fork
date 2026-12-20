@@ -1,6 +1,6 @@
 {{!-- Sheet for displaying Abilities --}}
 
-<form class="{{cssClass}}" autocomplete="off">
+<div class="{{cssClass}}">
     <header class="ability-title sheet-header">
         <h3 class="{{#color}}{{item.system.aux}}{{/color}}-abilities box-border "><input name="name" type="text"
                 value="{{item.name}}" placeholder="{{ localize 'Name' }}" /></h3>
@@ -37,30 +37,30 @@
                     {{!-- buttons for setting what icons are associated with the ability --}}
                     {{!-- icons turn green if selected --}}
                     <div class="icon-position">
-                        <a class="set-attack">
+                        <button type="button" class="set-attack scrpg-item-action-icon" data-item-action-icon="attack" aria-label="{{localize "SCRPG.abilitytypes.attack"}}" aria-pressed="{{#if item.system.icon.attack}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
                             <i title={{localize "SCRPG.abilitytypes.attack" }} class="fas fa-hand-rock" {{#if (eq
                                 item.system.icon.attack true)}}style="color:green" {{/if}}></i>
-                        </a>
-                        <a class="set-defend">
+                        </button>
+                        <button type="button" class="set-defend scrpg-item-action-icon" data-item-action-icon="defend" aria-label="{{localize "SCRPG.abilitytypes.defend"}}" aria-pressed="{{#if item.system.icon.defend}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
                             <i title={{localize "SCRPG.abilitytypes.defend" }} class="fas fa-shield-alt" {{#if (eq
                                 item.system.icon.defend true)}}style="color:green" {{/if}}></i>
-                        </a>
-                        <a class="set-overcome">
+                        </button>
+                        <button type="button" class="set-overcome scrpg-item-action-icon" data-item-action-icon="overcome" aria-label="{{localize "SCRPG.abilitytypes.overcome"}}" aria-pressed="{{#if item.system.icon.overcome}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
                             <i title={{localize "SCRPG.abilitytypes.overcome" }} class="fas fa-share" {{#if (eq
                                 item.system.icon.overcome true)}}style="color:green" {{/if}}></i>
-                        </a>
-                        <a class="set-hinder">
+                        </button>
+                        <button type="button" class="set-hinder scrpg-item-action-icon" data-item-action-icon="hinder" aria-label="{{localize "SCRPG.abilitytypes.hinder"}}" aria-pressed="{{#if item.system.icon.hinder}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
                             <i title={{localize "SCRPG.abilitytypes.hinder" }} class="fas fa-angle-double-down" {{#if
                                 (eq item.system.icon.hinder true)}}style="color:green" {{/if}}></i>
-                        </a>
-                        <a class="set-boost">
+                        </button>
+                        <button type="button" class="set-boost scrpg-item-action-icon" data-item-action-icon="boost" aria-label="{{localize "SCRPG.abilitytypes.boost"}}" aria-pressed="{{#if item.system.icon.boost}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
                             <i title={{localize "SCRPG.abilitytypes.boost" }} class="fas fa-angle-double-up" {{#if (eq
                                 item.system.icon.boost true)}}style="color:green" {{/if}}></i>
-                        </a>
-                        <a class="set-recover">
+                        </button>
+                        <button type="button" class="set-recover scrpg-item-action-icon" data-item-action-icon="recover" aria-label="{{localize "SCRPG.abilitytypes.recover"}}" aria-pressed="{{#if item.system.icon.recover}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
                             <i title={{localize "SCRPG.abilitytypes.recover" }} class="fas fa-plus-square" {{#if (eq
                                 item.system.icon.recover true)}}style="color:green" {{/if}}></i>
-                        </a>
+                        </button>
                     </div>
                 </td>
                 {{!-- Ability Type --}}
@@ -73,9 +73,9 @@
                 </td>
                 {{!-- Description input --}}
                 <td>
-                    {{editor enrichedAbilityGameText target="system.gameText" button=true editable=editable}}
+                    <prose-mirror name="system.gameText" toggled data-document-uuid="{{item.uuid}}" {{#if editable}}value="{{item.system.gameText}}"{{else}}disabled{{/if}}>{{{enrichedAbilityGameText}}}</prose-mirror>
                 </td>
             </tr>
         </table>
     </div>
-</form>
+</div>

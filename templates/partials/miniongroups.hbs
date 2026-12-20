@@ -44,7 +44,9 @@
             <tr>
                 <th colspan="2" class="minion-title">
                     <div class="minion-name">
-                        <h3>{{name}}</h3>
+                        <div class="scrpg-minion-name-actions"><h3>{{name}}</h3>
+                            {{#if @root.editable}}<button type="button" class="item-manage" aria-label="Manage {{name}}" title="Edit or delete {{name}}">&#8943;</button>{{/if}}
+                        </div>
                         <div class="minion-button">
                             <a title='{{localize "SCRPG.button.rollMinion" }}' class="roll-minion">
                                 <i class="fas fa-dice"></i>

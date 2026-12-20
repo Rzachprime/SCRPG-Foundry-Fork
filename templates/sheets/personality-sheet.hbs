@@ -1,6 +1,6 @@
 {{!-- Sheet for displaying Environments --}}
 
-<form class="{{cssClass}}" autocomplete="off">
+<div class="{{cssClass}}">
     <div class="personality sheet-content">
         <div class="box-border">
             <div class="personality-title">
@@ -11,7 +11,7 @@
             </div>
             <div class="personality-description">
                 <div>
-                    {{editor enrichedPersonalityDescription target="system.description" button=true editable=editable}}
+                    <prose-mirror name="system.description" toggled data-document-uuid="{{item.uuid}}" {{#if editable}}value="{{item.system.description}}"{{else}}disabled{{/if}}>{{{enrichedPersonalityDescription}}}</prose-mirror>
                     <input name="system.out" type="text" value="{{item.system.out}}"
                         placeholder='{{localize "SCRPG.charInfo.out"}}'>
                 </div>
@@ -36,4 +36,4 @@
             </div>
         </div>
     </div>
-</form>
+</div>

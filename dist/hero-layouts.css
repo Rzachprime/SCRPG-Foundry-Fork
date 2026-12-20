@@ -877,3 +877,13 @@
 }
 .SCRPG.sheet.actor .hero-damage-toggle[aria-checked="true"] .hero-damage-track { background: #296848; }
 .SCRPG.sheet.actor .hero-damage-toggle[aria-checked="true"] .hero-damage-track::before { left: .86rem; }
+
+.SCRPG.sheet.actor .scrpg-collections-pages {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .2rem;
+    margin: .2rem 0 0; font-size: .75rem;
+}
+.SCRPG.sheet.actor .scrpg-collections-pages button,
+.SCRPG.sheet.actor .scrpg-minion-name-actions .item-manage {
+    width: auto; min-width: 1.25rem; min-height: 1.25rem; line-height: 1; padding: .15rem .25rem; margin: 0;
+}
+.SCRPG.sheet.actor .scrpg-minion-name-actions { display: flex; align-items: center; gap: .3rem; }

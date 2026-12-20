@@ -1,6 +1,6 @@
 {{!-- Sheet for displaying power --}}
 
-<form class="{{cssClass}}{{#if bookItemStyles}} scrpg-book-item{{/if}}" autocomplete="off">
+<div class="{{cssClass}}{{#if bookItemStyles}} scrpg-book-item{{/if}}">
 
     <header class="power-title sheet-header">
         <h3 class="box-border white-abilities"><input name="name" type="text" value="{{item.name}}"
@@ -40,10 +40,10 @@
                     </td>
                     {{!-- Description input --}}
                     <td>
-                        {{editor enrichedPowerDescription target="system.description" button=true editable=editable}}
+                        <prose-mirror name="system.description" toggled data-document-uuid="{{item.uuid}}" {{#if editable}}value="{{item.system.description}}"{{else}}disabled{{/if}}>{{{enrichedPowerDescription}}}</prose-mirror>
                     </td>
                 </tr>
             </table>
         </div>
     </div>
-</form>
+</div>

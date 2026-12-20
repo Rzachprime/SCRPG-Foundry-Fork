@@ -37,7 +37,7 @@ const fakeFoundry = {
     utils: core,
     applications: {
         api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (base) => class extends base {} },
-        sheets: {journal:{JournalEntryPageHandlebarsSheet: class {
+        sheets: {ItemSheetV2:ItemSheet,journal:{JournalEntryPageHandlebarsSheet: class {
             static EDIT_PARTS = {header:{},footer:{}};
         }}},
         apps: { DocumentSheetConfig: { registerSheet: (...args) => registrations.push(args) } },
@@ -255,4 +255,44 @@ test("Hero max health saves charted and uncharted values without undefined looku
     assert.equal(blank.currentTarget.value,26);
     assert.equal(actor.updates.length,0);
     assert.equal(warnings.length,2);
+});
+
+test("Collections preserve the first six entries and give later pages independent names and used boxes", async () => {
+    const {default: Sheet} = await import(src("module/sheets/SCRPGCharacterSheet.js"));
+    const keys = ["one","two","three","four","five","six"];
+    const make = value => Object.fromEntries(keys.map(key=>[key,value]));
+    const warnings=[];
+    globalThis.ui = {notifications:{warn: message => warnings.push(message)}};
+    const actor = {isOwner:true, system:{collections:make(""), collectionsUsed:make(false), collectionPages:[]},
+        async update(patch, options) {
+            assert.equal(options.render,false);
+            for (const [path,value] of Object.entries(patch)) {
+                const [key,slot] = path.replace("system.","").split(".");
+                if (slot) this.system[key][slot]=value;
+                else this.system[key]=value;
+            }
+        }};
+    const sheet = Object.assign(Object.create(Sheet.prototype), {actor,isEditable:true, render() {}});
+    const navigate = action => sheet._onCollectionPage({preventDefault(){},currentTarget:{dataset:{collectionNav:action}}});
+    const input = (page, key, field, value) => ({currentTarget:{
+        value, checked: value === true, dataset:{collectionKey:key,collectionField:field},
+        closest:()=>({dataset:{collectionPage:String(page)}})
+    }});
+    await navigate("add");
+    assert.equal(warnings.length,1);
+    assert.equal(sheet._prepareHeroCollections().total,1);
+    for (const key of keys) await sheet._onCollectionChange(input(0,key,"names","Original "+key));
+    await sheet._onCollectionChange(input(0,"one","used",true));
+    await navigate("add");
+    assert.equal(sheet._prepareHeroCollections().displayPage,2);
+    assert.equal(sheet._prepareHeroCollections().rows[0].used,false);
+    await sheet._onCollectionChange(input(1,"one","names","New trade"));
+    await sheet._onCollectionChange(input(1,"two","used",true));
+    await navigate("previous");
+    assert.equal(sheet._prepareHeroCollections().rows[0].name,"Original one");
+    assert.equal(sheet._prepareHeroCollections().rows[0].used,true);
+    await navigate("next");
+    assert.equal(sheet._prepareHeroCollections().rows[0].name,"New trade");
+    assert.equal(sheet._prepareHeroCollections().rows[1].used,true);
+    assert.equal(new Set(sheet._prepareHeroCollections().rows.map(row=>row.key)).size,6);
 });

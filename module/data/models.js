@@ -78,6 +78,11 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
             });
             return [key,new fields.ArrayField(link,{...options,maxLength:100})];
         }
+        if (path === "collectionPages") {
+            // Page 1 keeps the original storage for backwards compatibility.
+            const page = {names: MODEL_DEFAULTS.Actor.hero.collections, used: MODEL_DEFAULTS.Actor.hero.collectionsUsed};
+            return [key, new fields.ArrayField(new fields.SchemaField(fieldsFor(fields, page, htmlPaths)), options)];
+        }
         if (path === "memberCards") {
             const card = {id: "", sourceUuid: "", name: "", img: "", die: "d6", knockedOut: false,
                 combatModifiers: NPC_COMBAT_MODIFIER_DEFAULTS};

@@ -34,7 +34,8 @@
             {{#each actor.heroMinion}}
             <article class="scrpg-book-hero-minion-card heroMinion-item item" data-item-id="{{_id}}" {{#if ../editable}}data-minion-form-target{{/if}}>
                 <header class="scrpg-book-hero-minion-name">
-                    <h4>{{name}}</h4>
+                    <div class="scrpg-minion-name-actions"><h4>{{name}}</h4>
+                    {{#if ../editable}}<button type="button" class="item-manage" aria-label="Manage {{name}}" title="Edit or delete {{name}}">⋯</button>{{/if}}</div>
                     <div class="scrpg-book-companion-die" title="{{system.dieType}}">{{scrpgDieLabel system.dieType true}}</div>
                 </header>
                 <dl><dt>{{localize "SCRPG.minion.action"}}</dt><dd>{{getLocalizeMinionAbility system.action}}</dd>
@@ -42,9 +43,10 @@
                 {{#if ../editable}}
                 <div class="scrpg-book-companion-actions">
                     <button type="button" class="roll-minion"><i class="fas fa-dice" aria-hidden="true"></i> Roll die</button>
-                    <button type="button" class="downgrade-minion" aria-label="{{localize "SCRPG.button.downgrade"}}: {{name}}" title="{{localize "SCRPG.button.downgrade"}}"><i class="fas fa-angle-double-down" aria-hidden="true"></i></button>
-                    <button type="button" class="item-manage" aria-label="Manage {{name}}" title="Edit or delete {{name}}">⋯</button>
-                    <button type="button" class="upgrade-minion" aria-label="{{localize "SCRPG.button.upgrade"}}: {{name}}" title="{{localize "SCRPG.button.upgrade"}}"><i class="fas fa-angle-double-up" aria-hidden="true"></i></button>
+                    <span class="scrpg-minion-die-adjust">
+                        <button type="button" class="downgrade-minion" aria-label="{{localize "SCRPG.button.downgrade"}}: {{name}}" title="{{localize "SCRPG.button.downgrade"}}"><i class="fas fa-angle-double-down" aria-hidden="true"></i></button>
+                        <button type="button" class="upgrade-minion" aria-label="{{localize "SCRPG.button.upgrade"}}: {{name}}" title="{{localize "SCRPG.button.upgrade"}}"><i class="fas fa-angle-double-up" aria-hidden="true"></i></button>
+                    </span>
                 </div>
                 {{/if}}
             </article>

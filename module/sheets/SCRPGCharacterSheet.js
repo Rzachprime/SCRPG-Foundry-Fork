@@ -61,6 +61,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             data.heroVital = this.actor.system.ascendingDamage
                 ? Math.max(0, this.actor.system.wounds.max - this.actor.system.wounds.value)
                 : this.actor.system.wounds.value;
+            data.heroCollections = this._prepareHeroCollections();
             data.heroSheetStyled = data.heroSheetLayout !== "classic";
             data.canEditSummonLinks = this.isEditable && this.actor.isOwner;
             const linkAbilities = this.actor.items.filter(item => item.type === "ability");
@@ -263,8 +264,80 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     /*  Event Listeners and Handlers
     /* -------------------------------------------- */
 
+    _disableFields(form) {
+        super._disableFields(form);
+        for (const arrow of form.querySelectorAll("[data-collection-available]")) arrow.disabled = false;
+    }
+
+    _prepareHeroCollections() {
+        const {collections, collectionsUsed, collectionPages = []} = this.actor.system;
+        const total = collectionPages.length + 1;
+        const page = Math.max(0, Math.min(this._collectionsPage ?? 0, total - 1));
+        const {names, used} = page ? collectionPages[page - 1] : {names:collections, used:collectionsUsed};
+        return {
+            page, total, displayPage:page + 1, previous:page > 0, next:page < total - 1,
+            canEdit:this.isEditable && this.actor.isOwner,
+            rows:["one","two","three","four","five","six"].map((key, index) => ({
+                key, slot:index + 1, name:names?.[key] ?? "", used:used?.[key] ?? false,
+                namePath:page ? null : "system.collections." + key,
+                usedPath:page ? null : "system.collectionsUsed." + key
+            }))
+        };
+    }
+
+    _queueCollectionWrite(callback) {
+        this._collectionWrites = (this._collectionWrites ?? Promise.resolve()).then(callback).catch(error => {
+            ui.notifications.warn(error.message ?? String(error));
+        });
+        return this._collectionWrites;
+    }
+
+    _onCollectionChange(event) {
+        if (!this.isEditable || !this.actor.isOwner) return;
+        const input = event.currentTarget;
+        const {collectionKey:key, collectionField:field} = input.dataset;
+        const page = Number(input.closest("[data-collection-page]").dataset.collectionPage);
+        if (!["names","used"].includes(field) || !["one","two","three","four","five","six"].includes(key)) return;
+        const value = field === "used" ? input.checked : input.value;
+        return this._queueCollectionWrite(() => {
+            if (page === 0) {
+                const path = field === "used" ? "collectionsUsed" : "collections";
+                return this.actor.update({["system." + path + "." + key]:value},{render:false});
+            }
+            const pages = this.actor.system.collectionPages.map(row => ({names:{...row.names},used:{...row.used}}));
+            if (!pages[page - 1]) return;
+            pages[page - 1][field][key] = value;
+            return this.actor.update({"system.collectionPages":pages},{render:false});
+        });
+    }
+
+    _onCollectionPage(event) {
+        event.preventDefault();
+        const action = event.currentTarget.dataset.collectionNav;
+        return this._queueCollectionWrite(async () => {
+            const current = this._prepareHeroCollections();
+            if (action === "add" && current.canEdit && !current.next) {
+                if (!current.rows.every(row => row.name.trim())) {
+                    ui.notifications.warn("Fill all six Collections on this page before adding another.");
+                    return;
+                }
+                const blankPage = {
+                    names:Object.fromEntries(current.rows.map(row => [row.key,""])),
+                    used:Object.fromEntries(current.rows.map(row => [row.key,false]))
+                };
+                await this.actor.update({"system.collectionPages":[...(this.actor.system.collectionPages ?? []), blankPage]},{render:false});
+                this._collectionsPage = current.page + 1;
+            } else if (action === "previous" && current.previous) {
+                this._collectionsPage = current.page - 1;
+            } else if (action === "next" && current.next) {
+                this._collectionsPage = current.page + 1;
+            } else return;
+            this.render(false);
+        });
+    }
+
     _onChangeInput(event) {
-        if (event.target?.hasAttribute?.("data-summon-link-ability")) return;
+        if (event.target?.matches?.("[data-summon-link-ability], [data-collection-field]")) return;
         return super._onChangeInput(event);
     }
 
@@ -322,6 +395,8 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     }
 
     activateListeners(html) {
+        html.find("[data-collection-field]").on("change", this._onCollectionChange.bind(this));
+        html.find("[data-collection-nav]").on("click", this._onCollectionPage.bind(this));
         if (this.actor.type==="scene") {
             bindEncounterRoster(this,html);
             if (this.isEditable) {
@@ -662,7 +737,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     }
 
     //deletes all
-    _onDeleteAll(event) {
+    async _onDeleteAll(event) {
         event.preventDefault();
         let element = event.currentTarget;
         let itemsId = this.actor.items.filter(it => it.type == element.dataset.type).map(m => m._id);
@@ -680,19 +755,14 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
                 break
         }
 
-        let d = foundry.appv1.api.Dialog.confirm({
-            title: "Delete",
-            content: content,
-            yes: () => this.actor.deleteEmbeddedDocuments("Item", itemsId),
-            no: () => console.log("Foundry VTT | Items of type " + element.dataset.type + " were not deleted"),
-            defaultYes: false
-        });
-
-        return d;
+        if (!itemsId.length || !await foundry.applications.api.DialogV2.confirm({
+            window: {title: "Delete"}, content, rejectClose: false
+        })) return;
+        return this.actor.deleteEmbeddedDocuments("Item", itemsId);
     }
 
     //deletes all minions in a group
-    _onDeleteAllMinions(event) {
+    async _onDeleteAllMinions(event) {
         event.preventDefault();
         let element = event.currentTarget;
         let itemsId = this.actor.items.filter(it => it.type == element.dataset.type && it.system.group == parseInt(element.dataset.group)).map(m => m._id);
@@ -701,15 +771,10 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
 
         content = "<p>Are you sure you want to delete all Minions in this group?</p>"
 
-        let d = foundry.appv1.api.Dialog.confirm({
-            title: "Delete",
-            content: content,
-            yes: () => this.actor.deleteEmbeddedDocuments("Item", itemsId),
-            no: () => console.log("Foundry VTT | Items of type " + element.dataset.type + " were not deleted in group " + element.dataset.group),
-            defaultYes: false
-        });
-
-        return d;
+        if (!itemsId.length || !await foundry.applications.api.DialogV2.confirm({
+            window: {title: "Delete"}, content, rejectClose: false
+        })) return;
+        return this.actor.deleteEmbeddedDocuments("Item", itemsId);
     }
 
     _onItemEdit(event) {

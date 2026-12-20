@@ -47,6 +47,7 @@ export const MODEL_DEFAULTS = {
                 "five": "",
                 "six": ""
             },
+            "collectionPages": [],
             "collectionsUsed": {
                 "one": false,
                 "two": false,

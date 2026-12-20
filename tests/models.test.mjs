@@ -47,6 +47,7 @@ test("real Foundry models preserve the defaults for all 25 Actor and Item types"
             if (type === "hero") {
                 expected.powerless = false;
                 expected.ascendingDamage = false;
+                expected.collectionPages = [];
                 expected.heroPoints = {...expected.heroPoints, unspent:0};
             }
             if (doc === "Actor" && ["lieutenant", "singleMinion", "minionGroup"].includes(type)) expected.description = "";
@@ -171,11 +172,17 @@ test("Foundry Actor and embedded Item documents use the native models and retain
     const actor = new core.documents.BaseActor(source, {strict:true});
     assert.ok(actor.system instanceof models.Actor.hero);
     assert.ok(actor.items.get("TestHeroItem0001").system instanceof models.Item.ability);
-    actor.updateSource({"system.wounds.value": 15});
+    actor.updateSource({"system.wounds.value": 15, "system.collections.one":"First collection",
+        "system.collectionsUsed.one":true,"system.collectionPages":[{names:{three:"Later collection"},used:{three:true}}]});
     const reopened = new core.documents.BaseActor(actor.toObject(), {strict:true});
     assert.equal(reopened.id, source._id);
     assert.equal(reopened.system.wounds.value, 15);
     assert.equal(reopened.system.wounds.max, 30);
+    assert.equal(reopened.system.collections.one,"First collection");
+    assert.equal(reopened.system.collectionsUsed.one,true);
+    assert.equal(reopened.system.collectionPages[0].names.three,"Later collection");
+    assert.equal(reopened.system.collectionPages[0].used.three,true);
+    assert.equal(reopened.system.collectionPages[0].used.one,false);
     assert.equal(reopened.system.legacyFields.houseTrait, "keep me");
     assert.deepEqual(reopened.flags, source.flags);
     assert.equal(reopened.items.get("TestHeroItem0001").flags.scrpg.category, "Homebrew");

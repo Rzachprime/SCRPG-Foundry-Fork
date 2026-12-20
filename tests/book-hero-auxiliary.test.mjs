@@ -18,7 +18,8 @@ test("Book Auxiliary renders native archetype, mode, trait and divided-status ho
     const localize = key => key.split(".").reduce((value, part) => value?.[part], lang) ?? key;
     globalThis.Handlebars = hb;
     globalThis.Hooks = {once(){}};
-    globalThis.foundry = {appv1:{sheets:{ActorSheet:class{},ItemSheet:class{}}}};
+    globalThis.foundry = {appv1:{sheets:{ActorSheet:class{}}},
+        applications:{api:{HandlebarsApplicationMixin:Base=>Base},sheets:{ItemSheetV2:class{}}}};
     globalThis.game = {i18n:{localize}, settings:{get:()=>false}};
     await import(source("SCRPG.js"));
     hb.registerHelper("localize",localize);

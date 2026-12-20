@@ -94,38 +94,26 @@
         <input name="system.backIssues.six" type="text" value="{{actor.system.backIssues.six}}">
     </div>
 
-    {{!-- Names of collections and checkboxes for marking if they were used --}}
-    <div class="box-border collections">
+    {{!-- Existing six collections are page one; new pages are opt-in. --}}
+    <div class="box-border collections" data-collection-page="{{heroCollections.page}}">
         <h3{{#if (eq heroSheetLayout "book")}} class="scrpg-book-front-heading scrpg-book-point-heading"{{/if}}>{{localize "SCRPG.issues.collections"}}</h3>
+        {{#each heroCollections.rows}}
         <div class="collection-grid">
-            <input type="checkbox" name="system.collectionsUsed.one" {{checked actor.system.collectionsUsed.one}}
-                data-dtype="boolean" />
-            <input name="system.collections.one" type="text" value="{{actor.system.collections.one}}">
+            <input type="checkbox" {{#if usedPath}}name="{{usedPath}}"{{/if}} {{checked used}}
+                data-dtype="boolean" data-collection-key="{{key}}" data-collection-field="used"
+                aria-label="Collection {{slot}} used" {{#unless ../heroCollections.canEdit}}disabled{{/unless}} />
+            <input type="text" {{#if namePath}}name="{{namePath}}"{{/if}} value="{{name}}"
+                data-collection-key="{{key}}" data-collection-field="names" aria-label="Collection {{slot}}"
+                {{#unless ../heroCollections.canEdit}}readonly{{/unless}} />
         </div>
-        <div class="collection-grid">
-            <input type="checkbox" name="system.collectionsUsed.two" {{checked actor.system.collectionsUsed.two}}
-                data-dtype="boolean" />
-            <input name="system.collections.two" type="text" value="{{actor.system.collections.two}}">
-        </div>
-        <div class="collection-grid">
-            <input type="checkbox" name="system.collectionsUsed.three" {{checked actor.system.collectionsUsed.three}}
-                data-dtype="boolean" />
-            <input name="system.collections.three" type="text" value="{{actor.system.collections.three}}">
-        </div>
-        <div class="collection-grid">
-            <input type="checkbox" name="system.collectionsUsed.four" {{checked actor.system.collectionsUsed.four}}
-                data-dtype="boolean" />
-            <input name="system.collections.four" type="text" value="{{actor.system.collections.four}}">
-        </div>
-        <div class="collection-grid">
-            <input type="checkbox" name="system.collectionsUsed.five" {{checked actor.system.collectionsUsed.five}}
-                data-dtype="boolean" />
-            <input name="system.collections.five" type="text" value="{{actor.system.collections.five}}">
-        </div>
-        <div class="collection-grid">
-            <input type="checkbox" name="system.collectionsUsed.six" {{checked actor.system.collectionsUsed.six}}
-                data-dtype="boolean" />
-            <input name="system.collections.six" type="text" value="{{actor.system.collections.six}}">
+        {{/each}}
+        <div class="scrpg-collections-pages" aria-label="Collections pages">
+            <button type="button" data-collection-nav="previous" title="Previous page" aria-label="Previous Collections page" {{#if heroCollections.previous}}data-collection-available{{else}}disabled{{/if}}><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+            <span aria-live="polite">Page {{heroCollections.displayPage}} of {{heroCollections.total}}</span>
+            <button type="button" data-collection-nav="next" title="Next page" aria-label="Next Collections page" {{#if heroCollections.next}}data-collection-available{{else}}disabled{{/if}}><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+            {{#if heroCollections.canEdit}}{{#unless heroCollections.next}}
+            <button type="button" data-collection-nav="add" title="Add page after filling six Collections" aria-label="Add Collections page"><i class="fas fa-plus" aria-hidden="true"></i></button>
+            {{/unless}}{{/if}}
         </div>
     </div>
 </section>

@@ -22,6 +22,7 @@ globalThis.foundry = {
         ItemSheet: class {}
     } },
     applications: {
+        api:{HandlebarsApplicationMixin:Base=>Base}, sheets:{ItemSheetV2:class{}},
         apps: {
             FilePicker: {implementation: class {
                 constructor(config) { this.config = config; }

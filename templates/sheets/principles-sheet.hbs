@@ -1,6 +1,6 @@
 {{!-- Sheet for displaying Environments --}}
 
-<form class="{{cssClass}}" autocomplete="off">
+<div class="{{cssClass}}">
     <div class="sheet-content">
         <div class="principle box-border">
             <div>
@@ -13,21 +13,21 @@
                 {{localize "SCRPG.principles.duringRoleplaying"}}
             </h4>
             <div>
-                {{editor enrichedPrincipleRoleplaying target="system.roleplaying" button=true editable=editable}}
+                <prose-mirror name="system.roleplaying" toggled data-document-uuid="{{item.uuid}}" {{#if editable}}value="{{item.system.roleplaying}}"{{else}}disabled{{/if}}>{{{enrichedPrincipleRoleplaying}}}</prose-mirror>
             </div>
 
             <h4 class="principle-section">
                 {{localize "SCRPG.twist.minorTwist"}}
             </h4>
             <div>
-                {{editor enrichedPrincipleMinorTwist target="system.minorTwist" button=true editable=editable}}
+                <prose-mirror name="system.minorTwist" toggled data-document-uuid="{{item.uuid}}" {{#if editable}}value="{{item.system.minorTwist}}"{{else}}disabled{{/if}}>{{{enrichedPrincipleMinorTwist}}}</prose-mirror>
             </div>
             <h4 class="principle-section">
                 {{localize "SCRPG.twist.majorTwist"}}
             </h4>
             <div>
-                {{editor enrichedPrincipleMajorTwist target="system.majorTwist" button=true editable=editable}}
+                <prose-mirror name="system.majorTwist" toggled data-document-uuid="{{item.uuid}}" {{#if editable}}value="{{item.system.majorTwist}}"{{else}}disabled{{/if}}>{{{enrichedPrincipleMajorTwist}}}</prose-mirror>
             </div>
         </div>
     </div>
-</form>
+</div>

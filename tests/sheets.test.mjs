@@ -49,12 +49,13 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     hb.registerHelper("editor", (a, opts) => new hb.SafeString('<textarea name="' + esc(opts.hash.target) + '">' + esc(a ?? "") + '</textarea>'));
     const registrations = new Map();
     class Sheet {
-        constructor(actor, options = {}) { this.actor = actor; this.object = actor; this.isEditable = actor.isOwner; this.options = options; }
+        constructor(actor, options = {}) { this.actor = actor; this.object = actor; this.document = actor; this.isEditable = actor.isOwner; this.options = options; }
+        _prepareContext() { return this.getData(); }
         getData() { return { actor: this.actor, items: this.actor.items, editable: this.isEditable }; }
     }
     globalThis.foundry = {
         appv1: {sheets:{ActorSheet: Sheet, ItemSheet: Sheet}},
-        applications: {ux:{TextEditor:{implementation:{enrichHTML: async s => s}}}}
+        applications: {api:{HandlebarsApplicationMixin: Base=>Base},sheets:{ItemSheetV2:Sheet},ux:{TextEditor:{implementation:{enrichHTML: async s => s}}}}
     };
     globalThis.Handlebars = hb;
     globalThis.Hooks = {once: (event, handler) => registrations.set(event, handler)};
@@ -131,6 +132,18 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     assert.match(html, /value="yellow" selected/);
     assert.match(html, /value="green1"\s+selected[^>]*>Night Form/);
     assert.match(html, /data-tab="summons"/);
+    assert.match(html, /Page 1 of 1/);
+    const pageView = new CharacterSheet(actor);
+    const blankPage = {names:Object.fromEntries(Object.keys(system.collections).map(key=>[key,""])),
+        used:{...system.collectionsUsed}};
+    system.collectionPages = [{...blankPage, names:{...blankPage.names,one:"Second page trade"}}];
+    pageView._collectionsPage = 1;
+    const collectionHTML = render(await pageView.getData({}));
+    assert.match(collectionHTML, /value="Second page trade"/);
+    assert.match(collectionHTML, /Page 2 of 2/);
+    assert.doesNotMatch(collectionHTML, /name="system.collections.one"/);
+    assert.equal((collectionHTML.match(/data-collection-field="names"/g) ?? []).length,6);
+    system.collectionPages = [];
     const fields = markup => [...markup.matchAll(/<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"/g)]
         .map(match => match[1]).concat(
             [...markup.matchAll(/data-book-status="(green|yellow|red)"/g)].map(match => "system.statusDie." + match[1])
@@ -245,6 +258,10 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         for (const icon of ["hand-rock","shield-alt","share","angle-double-down","angle-double-up","plus-square"]) {
             assert.match(layoutMarkup[oldLayout],new RegExp("fas fa-" + icon));
         }
+    }
+    for (const markup of Object.values(layoutMarkup)) {
+        assert.match(markup, /scrpg-minion-name-actions[^]*?item-manage[^]*?Manage Beacon/);
+        assert.match(markup, /class="downgrade-minion"[^]*?class="upgrade-minion"/);
     }
     assert.match(layoutMarkup.beta, /value="d10" selected/);
     assert.match(layoutMarkup.classic, /name="system.statusDie.green"/);

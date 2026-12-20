@@ -73,6 +73,7 @@ function villainPool(actor, status) {
 const dice = DIE_SIDES.map(n => ({ value: "d" + n, label: "d" + n }));
 const label = (value) => String(value ?? "");
 const notify = (error) => ui.notifications.warn(error.message ?? String(error));
+const openItem = item => item?.sheet?.render(item.sheet.isV2 ? {force:true} : true);
 const productLabels = Object.freeze({ lieutenant: "Lieutenant", singleMinion: "Minion", minionGroup: "Minions" });
 
 class NPCSheet extends foundry.appv1.sheets.ActorSheet {
@@ -129,7 +130,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
     activateListeners(html) {
         super.activateListeners(html);
         html.find("[data-open-item]").on("click", event => {
-            this.actor.items.get(event.currentTarget.dataset.openItem)?.sheet?.render(true);
+            openItem(this.actor.items.get(event.currentTarget.dataset.openItem));
         });
         html.find("[data-preview-npc-portrait]").on("click", () => this.previewPortrait());
         html.find("[data-npc-page]").on("click", event => {
@@ -236,13 +237,13 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
             if (!this.isEditable || !this.actor.isOwner || !VALID_NPC_ITEMS[this.actor.type]?.includes(type)) return;
             const system = type === "ability" ? { aux: "villain", type: "A" } : {};
             const [item] = await this.actor.createEmbeddedDocuments("Item", [{ type, name: "New " + type, system }]);
-            item?.sheet?.render(true);
+            openItem(item);
         }
         if (action === "remove") {
             const item = this.actor.items.get(button.dataset.itemId);
             if (!item) return;
-            const confirmed = await foundry.appv1.api.Dialog.confirm({
-                title: "Remove item from " + this.actor.name,
+            const confirmed = await foundry.applications.api.DialogV2.confirm({
+                window: {title: "Remove item from " + this.actor.name}, rejectClose:false,
                 content: "<p>Remove this embedded item? This does not change its compendium source.</p>"
             });
             if (confirmed) await this.actor.deleteEmbeddedDocuments("Item", [item.id]);
@@ -518,8 +519,8 @@ export class SCRPGVillainSheet extends NPCSheet {
 
     async clearVillainMods() {
         const ids = this.actor.items.filter(item => item.type === "mod").map(item => item.id);
-        if (!ids.length || !await foundry.appv1.api.Dialog.confirm({
-            title:"Clear modifiers", content:"<p>Remove all Boosts and Hinders from this villain?</p>"
+        if (!ids.length || !await foundry.applications.api.DialogV2.confirm({
+            window:{title:"Clear modifiers"}, rejectClose:false, content:"<p>Remove all Boosts and Hinders from this villain?</p>"
         })) return;
         return this.actor.deleteEmbeddedDocuments("Item", ids);
     }
@@ -529,7 +530,7 @@ export class SCRPGVillainSheet extends NPCSheet {
         const data = { type: "ability", name: "New " + group, system: { aux: "villain", type: "A" } };
         if (group !== "Ability") data.flags = { scrpg: { villainGroup: group } };
         const [item] = await this.actor.createEmbeddedDocuments("Item", [data]);
-        item?.sheet?.render(true);
+        openItem(item);
     }
 
     async handleNPCAction(action, button) {
@@ -682,8 +683,8 @@ export class SCRPGMinionSheet extends SingleDieNPCSheet {
 
     async handleNPCAction(action, button) {
         if (action === "minor-twist" && !this.inactive) {
-            const confirmed = await foundry.appv1.api.Dialog.confirm({
-                title: "Pay the minor twist?",
+            const confirmed = await foundry.applications.api.DialogV2.confirm({
+                window: {title: "Pay the minor twist?"}, rejectClose:false,
                 content: "<p>Knock this minion out to keep its Overcome success.</p>"
             });
             if (confirmed) return this.applySave({ knockedOut: true });
