@@ -183,3 +183,36 @@
 @container npc-product (max-width: 470px) {
     .scrpg-npc .npc-roster-slots { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
+
+.scrpg-npc .npc-roster-slots:has(.has-member) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.scrpg-npc .npc-roster-slots:has(.has-member) .npc-roster-slot {
+    min-block-size: 2.3rem;
+}
+.scrpg-npc .npc-roster-slot.has-member {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .2rem;
+    padding: .15rem .2rem;
+}
+.scrpg-npc .npc-roster-identity {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: .22rem;
+}
+.scrpg-npc .npc-roster-identity img {
+    width: 1.55rem;
+    height: 1.55rem;
+    flex: none;
+    object-fit: contain;
+    border: 0;
+}
+.scrpg-npc .npc-roster-identity span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+@container npc-product (max-width: 470px) {
+    .scrpg-npc .npc-roster-slots:has(.has-member) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

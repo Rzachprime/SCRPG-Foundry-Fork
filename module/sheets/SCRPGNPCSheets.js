@@ -2,6 +2,8 @@ import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, vil
     villainRollFormula, summarizeRoll, lieutenantSave, lowerLieutenantDie, minionSave, summonDieFromEffect, minionAllowedActions,
     groupCounts, groupReinforce, groupRequestedRolls, groupDamageSaves, prototypePortraitUpdate, GROUP_ROLL_LIMIT, GROUP_CAPACITY, groupSize, groupOccupancy, assertGroupCapacity, groupEncounterMode } from "../npcs/rules.js";
 
+import { createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCardSlots } from "../npcs/group-member-cards.js";
+
 const dice = DIE_SIDES.map(n => ({ value: "d" + n, label: "d" + n }));
 const label = (value) => String(value ?? "");
 const notify = (error) => ui.notifications.warn(error.message ?? String(error));
@@ -383,15 +385,7 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             ...BASIC_ACTIONS.map(name => ({ id: name, name }))];
         const activeCount = groupSize(counts);
         const mode = groupEncounterMode(sys);
-        let empty = GROUP_CAPACITY;
-        const slots = dice.flatMap(d => {
-            const length = Math.min(counts[d.value], empty);
-            empty -= length;
-            return Array.from({length}, () => d);
-        });
-        const knockedOut = Math.min(empty, Number(sys.defeatedCount ?? 0));
-        slots.push(...Array.from({length: knockedOut}, () => ({label: "Knocked out"})));
-        slots.push(...Array.from({length: empty - knockedOut}, () => null));
+        const slots = memberCardSlots(sys.memberCards, counts, sys.defeatedCount, GROUP_CAPACITY);
         const occupancy = groupOccupancy(counts, sys.defeatedCount);
         return { ...data, titleLabel: "Minion Control", basicActions: this.allowedActions,
             productGroup: true, productCanEditCount: data.editable, productCount: mode, productPerHero: mode === "H",
@@ -421,7 +415,10 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             return await this.queueGroupWrite(() => {
                 if (!this.isEditable || !this.actor.isOwner) return false;
                 const current = this.actor.system;
-                return this.actor.update({"system.counts": groupReinforce(current.counts, source.system.dieType, 1, current.defeatedCount)});
+                const counts = groupReinforce(current.counts, source.system.dieType, 1, current.defeatedCount);
+                const cards = reconcileMemberCards(current.memberCards, current.counts, current.defeatedCount);
+                cards.push(createMemberCard(source, foundry.utils.randomID()));
+                return this.actor.update({"system.counts": counts, "system.memberCards": cards});
             });
         } catch (error) { notify(error); return false; }
     }
@@ -447,8 +444,10 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             const defeatedBefore = this.actor.system.defeatedCount;
             const defeatedAfter = patch["system.defeatedCount"] ?? defeatedBefore;
             if (Object.keys(delta).length || defeatedAfter !== defeatedBefore) {
-                try { assertGroupCapacity(original, {...original, ...delta}, defeatedBefore, defeatedAfter); }
-                catch (error) { notify(error); this.render(false); return false; }
+                try {
+                    const counts = assertGroupCapacity(original, {...original, ...delta}, defeatedBefore, defeatedAfter);
+                    patch["system.memberCards"] = reconcileMemberCards(this.actor.system.memberCards, counts, defeatedAfter);
+                } catch (error) { notify(error); this.render(false); return false; }
             }
             return Object.keys(patch).length ? super._updateObject(event, patch) : undefined;
         });
@@ -492,7 +491,8 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         let title = (ability?.name ?? button.dataset.actionName ?? "Damage saves") + " (" + count + " × " + die + ")";
         if (saving) {
             const next = groupDamageSaves(sys.counts, die, damage, results);
-            await this.actor.update({ "system.counts": next.counts,
+            const cards = applyMemberCardSaves(sys.memberCards, sys.counts, sys.defeatedCount, die, damage, results);
+            await this.actor.update({ "system.counts": next.counts, "system.memberCards": cards,
                 "system.defeatedCount": Number(sys.defeatedCount ?? 0) + next.defeated });
             title += " — " + next.defeated + " knocked out, " + next.downgraded + " stepped down, "
                 + next.unchanged + " unchanged";

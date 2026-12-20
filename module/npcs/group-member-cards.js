@@ -1,0 +1,78 @@
+import {DIE_SIDES, GROUP_CAPACITY, dieSides, groupCounts, groupOccupancy, minionSave} from "./rules.js";
+
+const ratings = DIE_SIDES.map(sides => "d" + sides);
+const asString = value => typeof value === "string" ? value.trim() : "";
+
+export function createMemberCard(source, id) {
+    return {
+        id,
+        sourceUuid: asString(source.uuid),
+        name: asString(source.name),
+        img: asString(source.prototypeToken?.texture?.src) || asString(source.img),
+        die: "d" + dieSides(source.system?.dieType),
+        knockedOut: false
+    };
+}
+
+// The existing bucket counts are authoritative. New records can supply names/art,
+// but an older group remains playable even if it has only anonymous counts.
+export function reconcileMemberCards(cards, counts, defeated = 0) {
+    const remaining = groupCounts(counts);
+    defeated = groupOccupancy(remaining, defeated) - groupOccupancy(remaining, 0);
+    const seen = new Set();
+    const output = [];
+    for (const entry of Array.isArray(cards) ? cards : []) {
+        if (!entry || !ratings.includes(entry.die)) continue;
+        const id = asString(entry.id);
+        if (!id || seen.has(id)) continue;
+        const knockedOut = entry.knockedOut === true;
+        if (knockedOut ? defeated <= 0 : remaining[entry.die] <= 0) continue;
+        seen.add(id);
+        if (knockedOut) defeated--;
+        else remaining[entry.die]--;
+        output.push({id, sourceUuid: asString(entry.sourceUuid), name: asString(entry.name),
+            img: asString(entry.img), die: entry.die, knockedOut});
+    }
+    return output;
+}
+
+// A bucket's visible named slots are first. Rolls for its remaining anonymous
+// members still update the original rules buckets, without fabricating Actor links.
+export function applyMemberCardSaves(cards, counts, defeated, die, damage, saves) {
+    const original = "d" + dieSides(die);
+    const view = reconcileMemberCards(cards, counts, defeated);
+    let index = 0;
+    return view.map(card => {
+        if (card.knockedOut || card.die !== original || index >= saves.length) return card;
+        const result = minionSave(original, damage, saves[index++]);
+        if (result.changes.knockedOut) return {...card, knockedOut: true};
+        if (result.changes.die) return {...card, die: result.changes.die};
+        return card;
+    });
+}
+
+export function memberCardSlots(cards, counts, defeated = 0, capacity = GROUP_CAPACITY) {
+    const limits = groupCounts(counts);
+    const total = groupOccupancy(limits, defeated);
+    const knockedOutCount = total - groupOccupancy(limits, 0);
+    const named = reconcileMemberCards(cards, limits, defeated);
+    const slots = [];
+    for (const die of ratings) {
+        const available = capacity - slots.length;
+        if (available <= 0) break;
+        const annotated = named.filter(card => !card.knockedOut && card.die === die);
+        const sliceLength = Math.min(available, limits[die]);
+        for (let i = 0; i < sliceLength; i++) {
+            const card = annotated[i];
+            slots.push({value: die, label: card?.name || die, card});
+        }
+    }
+    const annotatedKnockouts = named.filter(card => card.knockedOut);
+    const left = Math.min(capacity - slots.length, knockedOutCount);
+    for (let i = 0; i < left; i++) {
+        const card = annotatedKnockouts[i];
+        slots.push({label: card?.name || "Knocked out", card, knockedOut: true});
+    }
+    while (slots.length < capacity) slots.push(null);
+    return slots;
+}

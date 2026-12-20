@@ -48,7 +48,7 @@ test("real Foundry models preserve the defaults for all 25 Actor and Item types"
                 expected.heroPoints = {...expected.heroPoints, unspent:0};
             }
             if (doc === "Actor" && ["lieutenant", "singleMinion", "minionGroup"].includes(type)) expected.description = "";
-            if (doc === "Actor" && type === "minionGroup") Object.assign(expected, {encounterMode:"", encounterCount:0, encounterOnePerHero:false});
+            if (doc === "Actor" && type === "minionGroup") Object.assign(expected, {encounterMode:"", memberCards:[], encounterCount:0, encounterOnePerHero:false});
             assert.deepEqual(source, expected, type);
             count++;
         }
@@ -181,4 +181,15 @@ test("bundled macro pack opens with Foundry's native LevelDB reader", {skip: !ro
         await rmdir(packDir);
         await rmdir(scratch);
     }
+});
+
+test("native model replaces named Minion Control cards atomically", {skip: !root}, async () => {
+    const {Actor} = createDataModels(await baseCore());
+    const card = {id:"member", sourceUuid:"Actor.Source", name:"Harbor Scout", img:"token.webp", die:"d6", knockedOut:false};
+    const group = new Actor.minionGroup({counts:{d6:1}, memberCards:[card]}, {strict:true});
+    assert.deepEqual(group.toObject().memberCards, [card]);
+    group.updateSource({"counts.d6":0, defeatedCount:1, memberCards:[{...card,knockedOut:true}]});
+    assert.equal(new Actor.minionGroup(group.toObject(), {strict:true}).memberCards[0].knockedOut,true);
+    group.updateSource({defeatedCount:0, memberCards:[]});
+    assert.deepEqual(new Actor.minionGroup(group.toObject(), {strict:true}).toObject().memberCards, []);
 });

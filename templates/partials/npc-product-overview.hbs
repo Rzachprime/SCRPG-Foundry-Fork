@@ -19,12 +19,21 @@
 {{#if productGroup}}
 <section class="npc-section npc-horde-roster">
     <h3>Minion Control roster</h3>
-    <p><strong>{{occupancy}} / {{capacity}} slots occupied</strong> &middot; {{activeCount}} active &middot; {{system.defeatedCount}} knocked out. Use this sheet for minions with the same identity and abilities.</p>
+    <p><strong>{{occupancy}} / {{capacity}} slots occupied</strong> &middot; {{activeCount}} active &middot; {{system.defeatedCount}} knocked out. The group uses its own shared abilities.</p>
     {{#if editable}}<p class="npc-roster-drop">Drop an Individual Minion actor here to add one member at its die rating. The banner count is a display note, not a spawn control.</p>{{/if}}
     {{#if overCapacity}}<p>This older group exceeds {{capacity}} roster slots. Remove members before adding more.</p>{{/if}}
     <ol class="npc-roster-slots SCRPG" aria-label="Minion roster slots">
-      {{#each slots}}<li class="npc-roster-slot{{#unless this}} is-empty{{/unless}}" aria-label="{{#if this}}{{label}} minion{{else}}Empty slot{{/if}}">
-        {{#if value}}{{scrpgDieLabel value true}}{{else if this}}<span aria-hidden="true">KO</span>{{else}}<span aria-hidden="true">–</span>{{/if}}
+      {{#each slots}}
+      <li class="npc-roster-slot{{#unless this}} is-empty{{/unless}}{{#if card.name}} has-member{{/if}}"
+          aria-label="{{#if card.name}}{{card.name}}: {{/if}}{{#if value}}{{value}}{{else if knockedOut}}Knocked out{{else}}Empty slot{{/if}}"
+          {{#if card.name}}title="{{card.name}}: {{#if knockedOut}}Knocked out{{else}}{{value}}{{/if}}"{{/if}}>
+        {{#if card.name}}
+        <span class="npc-roster-identity">
+          {{#if card.img}}<img src="{{card.img}}" alt="" loading="lazy" />{{/if}}
+          <span>{{card.name}}</span>
+        </span>
+        {{/if}}
+        {{#if value}}{{scrpgDieLabel value true}}{{else if knockedOut}}<span aria-hidden="true">KO</span>{{else}}<span aria-hidden="true">-</span>{{/if}}
       </li>{{/each}}
     </ol>
 </section>

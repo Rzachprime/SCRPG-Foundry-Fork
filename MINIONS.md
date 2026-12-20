@@ -24,8 +24,8 @@ GM. Updating either art field leaves tokens already on the canvas untouched.
 
 The Minion Control banner dropdown shows **Ⓗ** (one per hero) or a fixed encounter count from **1–12**. It never adds, removes, or spawns minions. New groups default to Ⓗ; the dropdown keeps a supported fixed count from older sheets.
 
-Drag a visible Individual Minion Actor onto the sheet to add one member at that Actor's die rating. The source Actor, artwork, abilities, and scene tokens stay untouched. The group's cards share its portrait, prototype token, and abilities; roster slots track the aggregate dice and knocked-out members, not individual Actor links.
+Drag a visible Individual Minion Actor onto the sheet to add one member with a snapshot of that Actor's name, token image, and starting die. The source Actor and scene tokens stay untouched. Control uses the group's shared abilities and maintains the roster independently. Batch saves affect named members in displayed order within the selected die tier, then anonymous members. Lowering a count keeps as many named entries as fit; clearing knocked-out slots removes those entries from this roster only.
 
 A group holds up to 12 roster members, including knocked-out members until their count is cleared. Larger saved groups remain intact and can roll, resolve saves, or reduce their count, but cannot grow.
 
-Create Individual Minion Actors when members need different portraits or token art.
+Use the source Individual Minion sheet if you need to edit that Actor or use its individual abilities.

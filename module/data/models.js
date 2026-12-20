@@ -70,6 +70,10 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
     return Object.fromEntries(Object.entries(defaults).map(([key, initial]) => {
         const path = base ? base + "." + key : key;
         const options = {required: true, nullable: false, initial};
+        if (path === "memberCards") {
+            const card = {id: "", sourceUuid: "", name: "", img: "", die: "d6", knockedOut: false};
+            return [key, new fields.ArrayField(new fields.SchemaField(fieldsFor(fields, card, htmlPaths)), options)];
+        }
         if (record(initial)) return [key, new fields.SchemaField(fieldsFor(fields, initial, htmlPaths, path))];
         // Power/quality selection has historically been null, false, "power", or "quality".
         if (initial === null) return [key, new fields.AnyField({...options, nullable: true, serializable: true})];

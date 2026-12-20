@@ -271,6 +271,7 @@ export const MODEL_DEFAULTS = {
             "notes": "",
             "defeatedCount": 0,
             "encounterMode": "",
+            "memberCards": [],
             "encounterCount": 0,
             "encounterOnePerHero": false,
             "counts": {

@@ -119,7 +119,16 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
         actor.system.notes = type === "lieutenant" ? "Stay near the sluice mechanism. Draw attention away from workers repairing it." : "Use the lower walkways as cover. Sound the warning bell if the upper bridge is cut off.";
         actor.items = [ability("Raise the Signal","signal","Use the lantern to draw the watch to your position."),
             ability("Hold the Line","line","Guard the exit until everyone has cleared it.","R")];
-        if(type==="minionGroup"){actor.system.counts.d6=5;actor.system.defeatedCount=2;actor.system.encounterCount=4;actor.system.encounterOnePerHero=true;}
+        if (type === "minionGroup") {
+            actor.system.counts.d6 = 5;
+            actor.system.defeatedCount = 2;
+            actor.system.memberCards = [
+                {id:"harbor", sourceUuid:"Actor.Harbor", name:"Harbor Scout", img:art("#45627a","#89b7d1"), die:"d6", knockedOut:false},
+                {id:"gate", sourceUuid:"Actor.Gate", name:"Gate Runner", img:art("#6a3945","#f6ab92"), die:"d6", knockedOut:true}
+            ];
+            actor.system.encounterCount = 4;
+            actor.system.encounterOnePerHero = true;
+        }
         const sheet=new Sheet(actor);
         const markup=hb.compile(await readFile(href("templates/sheets/"+template+".hbs"),"utf8"));
         const data=await sheet.getData({});
@@ -140,6 +149,9 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
             assert.match(html, /<option value="H" selected>Ⓗ<\/option>/);
             assert.match(html, /<option value="12" >12<\/option>/);
             assert.equal((html.match(/class="npc-roster-slot[ "]/g) ?? []).length, 12);
+            assert.match(html, /title="Harbor Scout: d6"/);
+            assert.match(html, /title="Gate Runner: Knocked out"/);
+            assert.equal((html.match(/class="npc-roster-identity"/g) ?? []).length, 2);
         }
         views.push([type,html]);
     }
@@ -177,13 +189,15 @@ test("drop adds one active member by die, serializes at twelve, and rejects inva
     const {actor,sheet} = writableGroup();
     const minion = fixtureActor("singleMinion", {documentName:"Actor",update:()=>assert.fail("Source changed")});
     minion.system.dieType = "d8";
-    foundry.utils = { fromUuid: async id => id === "minion" ? minion : null };
+    foundry.utils = { fromUuid: async id => id === "minion" ? minion : null, randomID: () => "dropped000000001" };
     actor.system.counts.d6 = 9;
     actor.system.defeatedCount = 2;
     const result = await Promise.all([sheet._onDropActor({}, drop("minion")), sheet._onDropActor({}, drop("minion"))]);
     assert.equal(result.filter(value => value === false).length, 1);
     assert.equal(actor.system.counts.d8, 1);
     assert.equal(actor.system.defeatedCount, 2);
+    assert.deepEqual(actor.system.memberCards, [{id:"dropped000000001",sourceUuid:minion.uuid,
+        name:minion.name,img:"separate-token.svg",die:"d8",knockedOut:false}]);
     assert.equal(await sheet._onDropActor({}, drop("missing")), false);
     actor.system.counts.d6 = 3;
     minion.visible = false;
@@ -222,6 +236,8 @@ test("group forms and reinforcements share cap without overwriting untouched cou
 test("batch damage saves occupy the same roster slots, even for a legacy oversized group", async () => {
     const {actor,sheet} = writableGroup();
     actor.system.counts.d6 = 13;
+    actor.system.memberCards = [{id:"harbor",sourceUuid:"Actor.Harbor",name:"Harbor Scout",
+        img:"harbor.svg",die:"d6",knockedOut:false}];
     const inputs = {"[data-active-tier]":{value:"d6"}, "[data-affected-count]":{value:"1"},
         "[data-group-damage]":{value:"6"}, "[data-save-twice]":{checked:false}};
     sheet.form = {querySelector: selector => inputs[selector]};
@@ -233,4 +249,8 @@ test("batch damage saves occupy the same roster slots, even for a legacy oversiz
     assert.equal(actor.system.counts.d6, 12);
     assert.equal(actor.system.defeatedCount, 1);
     assert.equal((await sheet.getData({})).occupancy, 13);
+    assert.equal(actor.system.memberCards[0].knockedOut, true);
+    await sheet._updateObject({}, {"system.defeatedCount":0});
+    assert.deepEqual(actor.system.memberCards, []);
+    assert.equal((await sheet.getData({})).occupancy, 12);
 });
