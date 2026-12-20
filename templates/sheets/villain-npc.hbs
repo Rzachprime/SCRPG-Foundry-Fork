@@ -77,9 +77,8 @@
       {{> villainHealth}}
       {{#if hpZone}}<p>Health band: <span class="villain-health-zone" data-band="{{hpZone}}">{{hpZone}}</span></p>{{/if}}
     </div>
-    <section class="npc-section">
-    <h3>Villain dice pool</h3>
-    <p>Roll with the archetype’s status die, or choose a manual die. Health bands do not restrict villain abilities.</p>
+    <section class="npc-section villain-combat-pool">
+    <h3 class="villain-caption">Dice Pool</h3>
     <label>Status basis <input name="system.statusBasis" value="{{system.statusBasis}}" placeholder="Example: active inventions and mods" /></label>
     <div class="npc-pool villain-pool-fields">
       <label>Power
