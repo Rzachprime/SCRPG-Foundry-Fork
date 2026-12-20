@@ -24,7 +24,7 @@ function oldDefaults(group, type) {
 test("manifest declares every legacy document type and rich-text path without a runtime template", async () => {
     await assert.rejects(access(src("template.json")), {code: "ENOENT"});
     for (const [doc, legacyGroup] of Object.entries(legacy)) {
-        assert.deepEqual(Object.keys(manifest.documentTypes[doc]).filter(type=>!["adventure","challenge"].includes(type)), legacyGroup.types);
+        assert.deepEqual(Object.keys(manifest.documentTypes[doc]).filter(type=>!["adventure","challenge","twist"].includes(type)), legacyGroup.types);
         for (const type of legacyGroup.types) {
             const paths = manifest.documentTypes[doc][type].htmlFields ?? [];
             assert.deepEqual(paths, HTML_PATHS[doc][type] ?? []);

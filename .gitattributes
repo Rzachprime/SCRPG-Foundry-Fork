@@ -3,3 +3,4 @@
 
 # A LevelDB compendium must be byte-for-byte identical across hosts.
 /packs/macros/** -text -diff
+/packs/twist-examples/** -text -diff

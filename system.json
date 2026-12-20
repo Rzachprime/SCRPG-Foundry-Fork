@@ -35,6 +35,7 @@
         "dist/compendium-browser.css",
         "dist/compendium-content-installer.css",
         "dist/encounter-planning.css",
+        "dist/twist-sheet.css",
         "dist/token-art.css",
         "dist/hero-layouts.css",
         "dist/hero-bursts.css",
@@ -51,6 +52,13 @@
             "label": "SCRPG Macros",
             "path": "packs/macros",
             "type": "Macro"
+        },
+        {
+            "name": "twist-examples",
+            "label": "SCRPG Twist Examples",
+            "path": "packs/twist-examples",
+            "type": "Actor",
+            "ownership": {"PLAYER":"NONE","TRUSTED":"NONE","ASSISTANT":"NONE"}
         }
     ],
     "languages": [
@@ -106,6 +114,7 @@
             },
             "scene": {},
             "challenge": {},
+            "twist": {},
             "adventure": {},
             "minion": {},
             "lieutenant": {

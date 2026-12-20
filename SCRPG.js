@@ -1,3 +1,4 @@
+import { SCRPGTwistSheet } from "./module/sheets/SCRPGTwistSheet.js";
 import { SCRPGPlanningSheet } from "./module/sheets/SCRPGEncounterSheets.js";
 import { registerCombatCards } from "./module/combat-cards.js";
 import { registerCampaignJournal } from "./module/sheets/SCRPGCampaignJournalSheet.js";
@@ -129,6 +130,9 @@ Hooks.once("init", function () {
         types: ["minionGroup"], makeDefault: true, label: "SCRPG Minion Group"
     });
 
+    DocumentSheetConfig.registerSheet(Actor, "SCRPG", SCRPGTwistSheet, {
+        types: ["twist"], makeDefault: true, label: "SCRPG Twist"
+    });
     DocumentSheetConfig.registerSheet(Actor,"SCRPG",SCRPGPlanningSheet,{
         types:["challenge","adventure"],makeDefault:true,label:"SCRPG Adventure Planning"
     });

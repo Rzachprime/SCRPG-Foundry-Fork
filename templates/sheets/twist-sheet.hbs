@@ -1,0 +1,14 @@
+<form class="scrpg-twist-form" autocomplete="off">
+  <header>
+    <label><span>Twist name</span><input name="name" value="{{actor.name}}" {{#unless editable}}readonly{{/unless}} /></label>
+    {{#if canDrag}}<span class="scrpg-twist-drag" draggable="true" data-scrpg-twist-drag title="Drag into a Twist Log"><i class="fas fa-grip-vertical" aria-hidden="true"></i> Drag Twist</span>{{/if}}
+  </header>
+  <div class="scrpg-twist-selects">
+    <label><span>Category</span><select name="system.category" {{#unless editable}}disabled{{/unless}}>{{selectOptions categories selected=twist.category}}</select></label>
+    <label><span>Severity</span><select name="system.severity" {{#unless editable}}disabled{{/unless}}>{{selectOptions severities selected=twist.severity}}</select></label>
+  </div>
+  <label><span>Description / Trigger</span><textarea name="system.description" rows="5" {{#unless editable}}readonly{{/unless}}>{{twist.description}}</textarea></label>
+  <label><span>Effect / Resolution</span><textarea name="system.effect" rows="5" {{#unless editable}}readonly{{/unless}}>{{twist.effect}}</textarea></label>
+  {{#if examplePage}}<p class="scrpg-twist-hint">Adapted from SCRPG Core Rulebook, p. {{examplePage}} (Greater Than Games).</p>{{/if}}
+  <p class="scrpg-twist-hint">Describe what happens and how it resolves. Effects are applied by the GM, not automatically.</p>
+</form>

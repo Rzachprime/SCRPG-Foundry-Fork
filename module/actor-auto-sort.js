@@ -8,6 +8,7 @@ const ACTOR_FOLDER_NAMES = Object.freeze({
     summon: "Summons",
     scene: "Scenes",
     challenge: "Challenges",
+    twist: "Twists",
     adventure: "Adventures",
     environment: "Environments"
 });

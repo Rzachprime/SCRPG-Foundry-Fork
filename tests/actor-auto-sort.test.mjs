@@ -53,7 +53,7 @@ test("bootstrap registers the create-only sorter and every manifest Actor type h
         hero: "Heroes", villain: "Villains", lieutenant: "Lieutenants",
         singleMinion: "Individual Minions", minionGroup: "Minion Control",
         minion: "Minion Rosters (Legacy)", summon: "Summons",
-        scene: "Scenes", challenge: "Challenges", adventure: "Adventures", environment: "Environments"
+        scene: "Scenes", challenge: "Challenges", twist: "Twists", adventure: "Adventures", environment: "Environments"
     };
     assert.deepEqual(Object.keys(manifest.documentTypes.Actor).sort(), Object.keys(expected).sort());
     const h = makeHarness();

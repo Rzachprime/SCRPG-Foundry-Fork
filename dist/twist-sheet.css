@@ -1,0 +1,19 @@
+.scrpg-twist .scrpg-twist-form {
+    display:grid; align-content:start; gap:.75rem; padding:.85rem; min-height:100%;
+    color:#201627; background:#f5eef8;
+}
+.scrpg-twist .scrpg-twist-form header {
+    display:flex; align-items:end; gap:.75rem; padding:.65rem; background:#422452; color:white;
+}
+.scrpg-twist .scrpg-twist-form header label { flex:1; }
+.scrpg-twist .scrpg-twist-form label { display:grid; gap:.25rem; min-width:0; }
+.scrpg-twist .scrpg-twist-form label > span { font-weight:bold; }
+.scrpg-twist .scrpg-twist-form input,
+.scrpg-twist .scrpg-twist-form select,
+.scrpg-twist .scrpg-twist-form textarea {
+    width:100%; border:1px solid #937b9d; color:#201627; background:#fff;
+}
+.scrpg-twist .scrpg-twist-form textarea { resize:vertical; }
+.scrpg-twist .scrpg-twist-selects { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
+.scrpg-twist .scrpg-twist-drag { cursor:grab; white-space:nowrap; padding:.3rem; }
+.scrpg-twist .scrpg-twist-hint { margin:0; color:#503d59; font-size:.9em; }

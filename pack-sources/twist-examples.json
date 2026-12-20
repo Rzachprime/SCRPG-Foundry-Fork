@@ -1,0 +1,18 @@
+[
+  ["Bad Footing", "environment", "minor", 202, "The scene interferes with one hero's next move.", "Use the acting hero's Max die to Hinder one hero affected by the conditions."],
+  ["Hazard Spreads", "environment", "major", 202, "A hazard reaches the whole group in the same area.", "Deal damage equal to the acting hero's Mid die to each hero in that area."],
+  ["Unexpected Cover", "environment", "minor", 202, "A change in the surroundings shelters one nearby opponent.", "Defend that enemy using the acting hero's Max die."],
+  ["Obscured Battlefield", "environment", "major", 202, "The changed surroundings shelter several enemies at once.", "Defend all nearby enemies using the acting hero's Max die."],
+  ["Opposition Finds an Opening", "scene", "minor", 202, "One foe or group is in a better position to act.", "Use the acting hero's Max die to Boost that opponent or group."],
+  ["Opposition Coordinates", "scene", "major", 202, "Opponents capitalize on the same opening.", "Use the acting hero's Max die to Boost all enemies in the chosen opposition group type."],
+  ["More Trouble Arrives", "scene", "minor", 203, "An action draws additional opposition or neutral threats.", "Bring in threats based on the acting hero's Min die, if that fits the scene."],
+  ["The Clock Jumps", "scene", "major", 200, "The complication costs meaningful time.", "Advance the scene tracker by an amount appropriate to what happened. Keep any success already earned."],
+  ["Equipment Falters", "challenge", "minor", 202, "A setback compromises something used for an Overcome.", "Temporarily lower the relevant Power or Quality die by one size."],
+  ["New Problem", "challenge", "minor", 203, "The player’s action succeeds but creates a small, separate obstacle.", "Create a one-success Challenge based on what the hero just did. Link it to the current scene if useful. The hero’s original success still stands."],
+  ["Lingering Interference", "challenge", "major", 202, "The Overcome leaves a substantial ongoing impediment.", "Use the acting hero's Max + Min to Hinder an affected hero. Make it persistent and exclusive."],
+  ["A Hard Bargain", "challenge", "minor", 200, "A concession could keep the immediate plan moving.", "Name a limited cost or tradeoff without undoing any success."],
+  ["A Confidence Compromised", "story", "major", 201, "An antagonist learns something a hero was protecting.", "Show or note the discovery now. Let the antagonist act on it in a later scene."],
+  ["Resource in Jeopardy", "story", "minor", 201, "Something the heroes count on has become vulnerable.", "Foreshadow a later setback; do not remove the resource immediately."],
+  ["An Ally Reconsiders", "story", "minor", 201, "Someone close to the heroes begins to question where they stand.", "Hint at the strain now and give the heroes a chance to address it later."],
+  ["Rivals Join Forces", "story", "major", 201, "Previously separate opponents start working together.", "Record a future scene where that alliance changes what the heroes are up against."]
+]

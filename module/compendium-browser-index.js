@@ -2,7 +2,7 @@ const DOCUMENT_TYPES = new Set(["Actor", "Item"]);
 const COMMON_FIELDS = ["img", "flags.scrpg.source", "flags.scrpg.page", "flags.scrpg.section"];
 const ITEM_FIELDS = [...COMMON_FIELDS, "flags.scrpg.villainGroup", "system.aux", "system.type", "system.icon"];
 const ACTOR_TYPES = {
-    hero: "Hero", villain: "Villain", scene: "Scene", challenge: "Challenge", adventure: "Adventure",
+    hero: "Hero", villain: "Villain", scene: "Scene", challenge: "Challenge", twist: "Twist", adventure: "Adventure",
     environment: "Environment", minion: "Minion", lieutenant: "Lieutenant", singleMinion: "Minion",
     minionGroup: "Minion Group", summon: "Summon"
 };

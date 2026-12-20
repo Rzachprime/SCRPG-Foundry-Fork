@@ -10,7 +10,7 @@ if ($LASTEXITCODE -ne 0 -or $status) { throw 'Commit the changes to package befo
 
 # Explicit allowlist: tests, private packs, git history, and staging are excluded.
 $files = @('SCRPG.js','README.md','CREDITS.md','PORTING.md','V14-MIGRATION.md','NPCS.md','MINIONS.md',
-    'GITHUB_DESKTOP.md','system.json','dist','lang','module','packs/macros','templates')
+    'GITHUB_DESKTOP.md','system.json','dist','lang','module','packs/macros','packs/twist-examples','templates')
 git -C $repo archive --format=zip --prefix=scrpg/ --output=$target HEAD -- $files
 if ($LASTEXITCODE -ne 0) { throw 'Git archive failed.' }
 
@@ -20,9 +20,9 @@ try {
     $files = @($archive.Entries | Where-Object { -not $_.FullName.EndsWith('/') })
     $names = @($files.FullName)
     if ($names -contains 'scrpg/template.json' -or $names -notcontains 'scrpg/system.json' -or
-            $names -notcontains 'scrpg/packs/macros/CURRENT') { throw 'Unexpected release ZIP layout.' }
-    if ($names | Where-Object { $_ -like 'scrpg/packs/*' -and $_ -notlike 'scrpg/packs/macros/*' }) {
-        throw 'Only the native macro compendium is allowed in the release ZIP.'
+            $names -notcontains 'scrpg/packs/macros/CURRENT' -or $names -notcontains 'scrpg/packs/twist-examples/CURRENT') { throw 'Unexpected release ZIP layout.' }
+    if ($names | Where-Object { $_ -like 'scrpg/packs/*' -and $_ -notlike 'scrpg/packs/macros/*' -and $_ -notlike 'scrpg/packs/twist-examples/*' }) {
+        throw 'Only native macros and original Twist examples are allowed in the release ZIP.'
     }
     $reader = [IO.StreamReader]::new($archive.GetEntry('scrpg/system.json').Open())
     try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }

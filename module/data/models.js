@@ -1,3 +1,4 @@
+import { TWIST_CATEGORIES, TWIST_SEVERITIES } from "../twists.js";
 import { MODEL_DEFAULTS, HTML_PATHS } from "./definitions.js";
 import { GROUP_CAPACITY } from "../npcs/rules.js";
 import { NPC_COMBAT_MODIFIER_DEFAULTS, NPC_COMBAT_MODIFIER_LIMIT } from "../npcs/combat-modifiers.js";
@@ -131,6 +132,8 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
             return [key,new fields.StringField({...options,choices:["easy","complex","advanced","linked","doomsday"]})];
         }
         if (path === "visualization") return [key,new fields.FilePathField({...options,blank:true,categories:["IMAGE"]})];
+        if (path === "category" && "severity" in defaults) return [key, new fields.StringField({...options, choices:Object.keys(TWIST_CATEGORIES)})];
+        if (path === "severity" && "category" in defaults) return [key, new fields.StringField({...options, choices:Object.keys(TWIST_SEVERITIES)})];
         if (path === "difficulty") return [key,new fields.StringField({...options,choices:["easy","moderate","difficult"]})];
         if (path === "statusSource") return [key, new fields.StringField({...options, blank: true, choices: ["", "archetype", "manual", "health"]})];
         if (path === "encounterMode") return [key, new fields.StringField({...options, blank: true,

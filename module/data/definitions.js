@@ -243,6 +243,12 @@ export const MODEL_DEFAULTS = {
             "nextChallengeUuid": "",
             "visualization": ""
         },
+        "twist": {
+            "category": "scene",
+            "severity": "minor",
+            "description": "",
+            "effect": ""
+        },
         "adventure": {
             "summary": "",
             "encounterLinks": [],

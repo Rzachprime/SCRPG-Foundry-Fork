@@ -16,6 +16,14 @@ packs/macros/*
 *.db
 *.ldb
 *.sqlite*
+# The original example pack is intentionally public, not private staging.
+!packs/twist-examples/
+packs/twist-examples/*
+!packs/twist-examples/CURRENT
+!packs/twist-examples/MANIFEST-*
+!packs/twist-examples/[0-9]*.log
+!packs/twist-examples/[0-9]*.ldb
+!packs/twist-examples/[0-9]*.sst
 *.zip
 *.7z
 *.pdf

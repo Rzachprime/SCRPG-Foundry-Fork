@@ -102,3 +102,12 @@ individual roll cards. These pages keep their existing game controls.
 The Book Powers and Auxiliary ability rows use six action SVGs. See [Credits](CREDITS.md) for sources and licenses. In Foundry, players and GMs can also open **Game Settings → Configure Settings → Sentinel Comics → View Credits**.
 Book and Modern Beta use [Polymath by Jesse Ross](https://hedgemazepress.itch.io/polymath-dice-font)
 for die ratings. The SIL Open Font License is bundled with the font.
+
+### Twist Actors
+
+Create an Actor of type **Twist**, or open **SCRPG Twist Examples** in the
+Compendium directory and import an example to edit. Twist Actors have a
+category (Environment, Scene, Challenge, or Story Complication), severity
+(Minor or Major), description/trigger, and GM-resolved effect. Drag a Twist
+from its sheet, the Actors directory, or a visible compendium. The default
+examples adapt generic concepts from the Core Rulebook, pp. 200–203.
