@@ -1,0 +1,261 @@
+/* Book Auxiliary is a digital extension of the printed Hero panels, not an extra printed page. */
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-aux {
+    --aux-ink: #262327;
+    --aux-rule: #51473f;
+    --aux-fine: #8c8074;
+    --aux-paper: #fffaf0;
+    --aux-serif: "SCRPG Bangers", Impact, sans-serif;
+    display: grid;
+    gap: 1.05rem;
+    container: scrpg-aux / inline-size;
+    padding: 1.05rem clamp(.65rem, 4cqi, 2.25rem) 1.35rem;
+    color: var(--aux-ink);
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-frame {
+    position: relative;
+    min-width: 0;
+    padding: .92rem .55rem .48rem;
+    border: 2px solid var(--aux-rule);
+    background: var(--aux-paper);
+    box-shadow: 2px 3px 3px #3c312830;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-tab {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: -.7em;
+    inset-inline-start: .52rem;
+    max-width: calc(100% - 1rem);
+    margin: 0;
+    padding: .10rem .7rem .10rem .55rem;
+    border: 1px solid #74493a;
+    border-inline-end-width: 3px;
+    background: radial-gradient(circle,#965b333b 1px,transparent 1.45px) 0 0 / 5px 5px,
+        linear-gradient(100deg,#ffdf77,#ef9c53);
+    color: var(--aux-ink);
+    font: 400 1.33rem/1.08 var(--aux-serif);
+    letter-spacing: .05em;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-settings-grid {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    min-height: 3rem;
+    border: 1px solid var(--aux-fine);
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-setting {
+    padding: .28rem .45rem;
+    border-inline-start: 1px solid var(--aux-fine);
+    background: #f1e8da;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-setting:first-child { border-inline-start: 0; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-setting label {
+    display: flex;
+    gap: .35rem;
+    align-items: center;
+    padding: .12rem 0;
+    margin: 0;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-setting label:first-child {
+    padding-block-end: .24rem;
+    margin-block-end: .15rem;
+    border-bottom: 1px solid #5548394d;
+}
+.SCRPG.sheet.actor .scrpg-book-aux input[type=checkbox] { accent-color: #754833; flex: none; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-modes { display: grid; gap: .47rem; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode {
+    --aux-band: #dbe2ae;
+    --aux-tint: #f2f4dd;
+    --tier-paper: var(--aux-tint);
+    min-width: 0;
+    border: 1px solid var(--aux-rule);
+    background: var(--aux-tint);
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-yellow { --aux-band: #f6dfa0; --aux-tint: #fff5d9; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-red { --aux-band: #f0b5aa; --aux-tint: #fce7df; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-heading,
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-actions,
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-power-heading h4 {
+    display: flex;
+    align-items: center;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-heading {
+    min-width: 0;
+    min-height: 2.45rem;
+    justify-content: space-between;
+    gap: .45rem;
+    padding: .28rem .42rem;
+    background: radial-gradient(circle,#382c252b 1px,transparent 1.5px) 0 0 / 6px 6px,
+        linear-gradient(105deg,var(--aux-band),var(--aux-tint) 73%);
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-name { display: grid; min-width: 0; flex: 1; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-label {
+    font: 400 .98rem/1.05 var(--aux-serif);
+    letter-spacing: .06em;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-heading .mode-name-input {
+    width: 100%;
+    min-width: 0;
+    height: 1.26rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--aux-ink);
+    font: 700 .87rem/1 system-ui,sans-serif;
+    text-align: start;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .mode-name-input::placeholder { color: #54483e; opacity: 1; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-actions { gap: .26rem; flex-wrap: wrap; justify-content: flex-end; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-actions .mode-item {
+    min-width: 2rem;
+    min-height: 1.55rem;
+    padding: .08rem .23rem;
+    border: 1px solid var(--aux-fine);
+    color: var(--aux-ink);
+    background: var(--aux-paper);
+    box-shadow: none;
+    font: 600 .76rem/1 system-ui,sans-serif;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-actions .mode-item[aria-expanded=true] { background: var(--aux-band); }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-active {
+    padding: .13rem .25rem;
+    border: 1px solid #496047;
+    background: #edf3df;
+    color: #2b452d;
+    font: 700 .7rem/1 system-ui,sans-serif;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-body {
+    display: grid;
+    grid-template-columns: minmax(0,.83fr) minmax(0,1.17fr);
+    gap: .4rem;
+    padding: .35rem;
+    border-top: 1px solid var(--aux-rule);
+}
+.SCRPG.sheet.actor .scrpg-book-aux :is(.scrpg-aux-powers,.scrpg-aux-mode-description,.scrpg-aux-abilities) {
+    min-width: 0;
+    border: 1px solid var(--aux-rule);
+    background: var(--aux-paper);
+}
+.SCRPG.sheet.actor .scrpg-book-aux :is(.scrpg-aux-mode-body,.scrpg-aux-power-heading) h4 {
+    margin: 0;
+    min-height: 1.75rem;
+    padding: .28rem .36rem;
+    color: var(--aux-ink);
+    font: 400 1.1rem/1.03 var(--aux-serif);
+    letter-spacing: .05em;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-power-heading h4 { justify-content: space-between; gap: .18rem; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-power-heading strong { font-size: .73rem; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-power-line {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) max(3rem,25%);
+    align-items: stretch;
+    min-width: 0;
+    border-bottom: 1px solid var(--aux-fine);
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-power-line > :last-child {
+    display: grid;
+    place-items: center;
+    border-inline-start: 1px solid var(--aux-fine);
+    text-align: center;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-power-line > span {
+    min-height: 1.55rem;
+    padding: .19rem .35rem;
+    overflow-wrap: anywhere;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-power-ledger {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    min-height: 2.0rem;
+    padding: 0;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-power-ledger::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(100% - max(3rem,25%));
+    border-inline-start: 1px solid var(--aux-fine);
+    pointer-events: none;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-power-ledger::after { content: ""; min-height: 1.55rem; pointer-events: none; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-power-ledger .power-item {
+    grid-template-columns: minmax(0,1fr) max(3rem,25%);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--aux-fine);
+    border-radius: 0;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-power-ledger .power-item > :last-child { border-inline-start: 0; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-description { min-height: 4.75rem; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-description h4 { border-bottom: 1px solid var(--aux-fine); }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-description :is(.editor,textarea,prose-mirror) {
+    min-height: 3rem;
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    padding: .25rem .35rem;
+    background: transparent;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-abilities { grid-column: 1 / -1; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-abilities .scrpg-tier-title { display: none; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-abilities .ability-table { border: 0; margin: 0; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-abilities :is(.ability-title,.ability-item) {
+    display: grid;
+    grid-template-columns: 2.6rem minmax(4.25rem, 1.1fr) 2.5rem minmax(0, 3fr) 1.6rem;
+    align-items: stretch;
+    min-height: 1.53rem;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-abilities .ability-title { background: var(--aux-band); }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-abilities .ability-title-child {
+    align-content: center;
+    font-size: .75rem;
+    overflow-wrap: normal;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-abilities :is(.ability-title,.ability-item) :is(.ability-title-child,.ability-item-child) {
+    border-inline-start: 0;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-abilities .ability-item { background: var(--aux-tint); }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-abilities :is(.ability-title-child,.ability-item-child) {
+    padding: .15rem .22rem;
+    min-width: 0;
+    border-block-start: 1px solid var(--aux-fine);
+    border-inline-end: 1px solid #8c807477;
+    overflow-wrap: anywhere;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-status-line {
+    display: grid;
+    grid-template-columns: minmax(3rem,.68fr) repeat(2,minmax(0,1fr));
+    align-items: stretch;
+    background: #e5eace;
+    border: 1px solid var(--aux-fine);
+    border-bottom: 0;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-status-line:last-child { border-bottom: 1px solid var(--aux-fine); }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-status-line > * {
+    margin: 0;
+    padding: .23rem .3rem;
+    border: 0;
+    border-inline-start: 1px solid var(--aux-fine);
+    border-radius: 0;
+    color: var(--aux-ink);
+    text-align: center;
+}
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-status-line > :first-child { border-inline-start: 0; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-status-labels { background: #fff2db; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-status-yellow { background: #f9edc6; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-status-red { background: #f5d2c7; }
+.SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-status-line select { background: #fffaf09e; min-height: 1.68rem; }
+.SCRPG.sheet.actor .scrpg-book-aux :is(button,select,input,textarea,prose-mirror):focus-visible {
+    outline: 2px solid #82412d;
+    outline-offset: -2px;
+}
+@container scrpg-aux (max-width: 540px) {
+    .SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-mode-body { grid-template-columns: minmax(0,1fr); }
+    .SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-settings-grid { grid-template-columns: minmax(0,1fr); }
+    .SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-setting + .scrpg-aux-setting { border-inline-start: 0; border-top: 1px solid var(--aux-fine); }
+}

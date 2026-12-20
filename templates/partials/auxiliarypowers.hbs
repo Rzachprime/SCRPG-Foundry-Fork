@@ -1,3 +1,28 @@
+{{#if (eq heroSheetLayout "book")}}
+<section class="scrpg-aux-powers">
+    <div class="scrpg-aux-power-line scrpg-aux-power-heading">
+        <h4>{{localize "SCRPG.powerquality.powers"}}
+            {{#if bookCanEdit}}
+            <button type="button" class="item-create scrpg-book-ability-control" data-type="power" data-aux="{{mode}}"
+                aria-label="{{localize "SCRPG.button.addNew"}}: {{localize "SCRPG.powerquality.powers"}}">
+                <i class="fas fa-plus" aria-hidden="true"></i>
+            </button>
+            {{/if}}
+        </h4>
+        <strong>{{localize "SCRPG.sheet.dieType"}}</strong>
+    </div>
+    <div class="scrpg-aux-power-ledger power-list item-list">
+        {{#each actor.power as |power id|}}
+        {{#if (eq power.system.aux ../mode)}}
+        <div class="scrpg-aux-power-line power-item item" data-item-id="{{power._id}}">
+            <span>{{name}}</span>
+            <span>{{scrpgDieLabel system.dieType true}}</span>
+        </div>
+        {{/if}}
+        {{/each}}
+    </div>
+</section>
+{{else}}
 {{!-- Display powers for each mode/form --}}
 
 {{!-- This partial takes a variable called mode which is uses --}}
@@ -37,3 +62,4 @@
         </tr>
     </table>
 </div>
+{{/if}}
