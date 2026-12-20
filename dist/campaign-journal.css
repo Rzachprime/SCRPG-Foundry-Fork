@@ -1,22 +1,28 @@
 .scrpg-campaign-page {
-    --campaign-ink:#262023; --campaign-paper:#fff9eb; --campaign-rule:#ac9082;
+    --campaign-ink:#000; --campaign-paper:#fff9eb; --campaign-rule:#ac9082;
     --campaign-letters:"SCRPG Bangers",Impact,sans-serif;
-    container:campaign / inline-size; background:var(--campaign-paper); color:var(--campaign-ink);
+    color-scheme:light; container:campaign / inline-size; background:var(--campaign-paper); color:var(--campaign-ink);
     display:grid; gap:1rem; padding:1rem; min-width:0;
 }
 .scrpg-campaign-window .window-content { background:#fff9eb; }
 .scrpg-campaign-page :is(input,textarea,select,button) {
     color:var(--campaign-ink); background:#fffdf8; border:1px solid var(--campaign-rule); min-width:0;
 }
+.scrpg-campaign-page button:not(:disabled):hover {background:#ffe5ac; color:var(--campaign-ink);}
 .scrpg-campaign-page :is(button,a,input,textarea,select):focus-visible { outline:2px solid #79328d; outline-offset:2px; }
 .campaign-masthead {
     display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:.5rem;
     padding:.55rem .65rem; border:1px solid #7c242e; border-left:5px solid #7c242e;
     background:radial-gradient(circle,#9b48253e .7px,transparent 1px) 0 0/5px 5px, linear-gradient(100deg,#ffd280,#fff3cb);
 }
+/* Foundry sets heading and control colors explicitly in dark mode. Keep the paper legible. */
+.scrpg-campaign-page :is(h2,h3,h4,p,label,a,.campaign-links li,.scrpg-polymath-die) {
+    color:var(--campaign-ink);
+}
 .scrpg-campaign-page :is(h2,h3,h4,p) {margin:0;}
+.scrpg-campaign-page :is(input,textarea)::placeholder {color:var(--campaign-ink); opacity:1;}
 .campaign-masthead h2 {font:2rem/1.08 var(--campaign-letters);}
-.campaign-masthead .campaign-kicker {font:1.3rem/1 var(--campaign-letters); color:#702730; letter-spacing:.07em;}
+.campaign-masthead .campaign-kicker {font:1.3rem/1 var(--campaign-letters); letter-spacing:.07em;}
 .campaign-masthead p:last-child {margin-top:.35rem;}
 .campaign-edit-note,.campaign-drop-hint,.campaign-empty {font-size:.83rem;}
 .campaign-block {display:grid; grid-template-columns:minmax(0,1.85fr) minmax(0,1fr); gap:.48rem; align-items:stretch;}
@@ -34,10 +40,10 @@
 .campaign-story textarea {display:block; width:100%; min-height:8rem; padding:.45rem; resize:vertical;}
 .campaign-prose,.scrpg-campaign-excerpt {white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.48;}
 .campaign-prose .scrpg-polymath-die {
-    font:1.45em/1 "SCRPG Polymath",sans-serif; font-feature-settings:"liga" 1,"calt" 1; color:#244d72;
+    font:1.45em/1 "SCRPG Polymath",sans-serif; font-feature-settings:"liga" 1,"calt" 1;
 }
 .campaign-prose .scrpg-polymath-die[data-die="d12"] { text-transform:uppercase; }
-.campaign-prose a {color:#214f7b; text-decoration:underline; cursor:pointer;}
+.campaign-prose a {text-decoration:underline; cursor:pointer;}
 .campaign-prose button[data-campaign-preview] {display:block; width:fit-content; max-width:100%; padding:.22rem; height:auto; cursor:zoom-in;}
 .campaign-prose img {display:block; max-width:100%; max-height:24rem; object-fit:contain;}
 .campaign-drop-hint {border:1px dashed #997559; margin-bottom:.4rem !important; padding:.28rem .35rem;}

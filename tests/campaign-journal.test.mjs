@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {readFile,writeFile} from "node:fs/promises";
+import {readFile,writeFile,mkdtemp,rm} from "node:fs/promises";
+import {execFile} from "node:child_process";
+import {tmpdir} from "node:os";
+import {promisify} from "node:util";
 import {createRequire} from "node:module";
 import {join} from "node:path";
 import {pathToFileURL} from "node:url";
@@ -123,4 +126,41 @@ test("actual Handlebars Campaign Manager template renders one category per block
                 '<style>*{box-sizing:border-box}body{margin:0;background:#342b35;font:14px system-ui}main{width:min(96%,930px);margin:16px auto}textarea,button,input,select{font:inherit;padding:.23rem .35rem}</style><main>'+html+'</main>');
         }
     }
+});
+
+test("Campaign Manager retains black ink in Foundry's light and dark journal themes", {
+    skip: !root || !process.env.SCRPG_CHROMIUM_PATH || !process.env.SCRPG_FOUNDRY_CSS,
+    timeout: 20000
+}, async () => {
+    const require=createRequire(join(root,"package.json"));
+    const render=require("handlebars").compile(await readFile(
+        new URL("../templates/sheets/campaign-journal.hbs",import.meta.url),"utf8"));
+    const context={canManage:true,name:"Campaign Test",campaignDice:CAMPAIGN_DICE,blocks:[
+        {key:"one",heading:"",body:"Testing",markup:'Testing <a href="#">an inline link</a>',groups:[]}
+    ]};
+    const core=pathToFileURL(process.env.SCRPG_FOUNDRY_CSS).href;
+    const styles=JSON.parse(await readFile(new URL("../system.json",import.meta.url),"utf8")).styles;
+    const css=styles.map(file=>new URL("../"+file,import.meta.url).href);
+    const documentMarkup='<!doctype html><meta charset="utf-8">'+[core,...css]
+        .map(href=>'<link rel="stylesheet" href="'+href+'">').join("")+
+        '<body class="theme-dark">'+["dark","light"].map(theme=>
+            '<main class="application sheet journal-entry themed theme-'+theme+'"><div class="window-content">'+
+            [false,true].map(editBlocks=>'<article class="journal-entry-page">'+
+                render({...context,editBlocks})+'</article>').join("")+'</div></main>').join("")+
+        '<output id="test-result">RUNNING</output><script>'+
+        'window.addEventListener("load",()=>{const fail=[];for(const elt of document.querySelectorAll('+
+        '".scrpg-campaign-page :is(p,h2,h3,h4,label,input,textarea,select,button,a,.campaign-prose)")){'+
+        'const style=getComputedStyle(elt);if(style.color!=="rgb(0, 0, 0)") fail.push(elt.tagName+":"+style.color);'+
+        'if(elt.matches("input,textarea,button,select") && style.backgroundColor!=="rgb(255, 253, 248)") '+
+        'fail.push(elt.tagName+" BG:"+style.backgroundColor);'+
+        '}document.getElementById("test-result").textContent=fail.join("; ")||"OK";});</script>';
+    const dir=await mkdtemp(join(tmpdir(),"scrpg-journal-contrast-"));
+    try {
+        const page=join(dir,"journal.html");
+        await writeFile(page,documentMarkup);
+        const {stdout}=await promisify(execFile)(process.env.SCRPG_CHROMIUM_PATH,
+            ["--headless","--disable-gpu","--no-first-run","--dump-dom","--virtual-time-budget=5000",pathToFileURL(page).href],
+            {timeout:14000});
+        assert.equal(stdout.match(/<output id="test-result">([^<]*)/u)?.[1],"OK");
+    } finally { await rm(dir,{recursive:true,force:true}); }
 });
