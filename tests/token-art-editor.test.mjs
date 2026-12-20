@@ -15,3 +15,12 @@ test('native render entry inserts only for owned base actors with portrait',()=>
  callback({actor:{isOwner:true}},root);assert.equal(inserted,1);
  callback({actor:{isOwner:false}},root);callback({actor:{isOwner:true,isToken:true}},root);assert.equal(inserted,1);
 });
+test('product NPC entry is a sibling of its interactive portrait button',()=>{
+ let callback, inserted;
+ globalThis.Hooks={on:(_,fn)=>{callback=fn;}};
+ globalThis.document={createElement:()=>({dataset:{},setAttribute(){},addEventListener(){}})};
+ const portraitButton={insertAdjacentElement:(position,button)=>{inserted={position,button};}};
+ const root={querySelector:selector=>selector==='button.npc-product-art-preview'?portraitButton:null};
+ registerTokenArtEditor();callback({actor:{isOwner:true}},root);
+ assert.equal(inserted.position,'afterend');assert.equal(inserted.button.textContent,'Token Art');
+});
