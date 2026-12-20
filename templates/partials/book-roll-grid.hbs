@@ -1,5 +1,6 @@
 {{!-- Book combat controls. Roles match the same slot/trait choices as the original sheet. --}}
-<section class="scrpg-book-roll-grid">
+<section class="scrpg-book-roll-grid{{#if hideStandardHeroTraits}} scrpg-book-roll-grid-form{{/if}}">
+    {{#unless hideStandardHeroTraits}}
     <div class="scrpg-book-traits">
         {{#each bookTraitColumns}}
         <section class="scrpg-book-trait-panel box-border" data-hero-creation-trait-type="{{type}}">
@@ -34,6 +35,7 @@
         </section>
         {{/each}}
     </div>
+    {{/unless}}
     <section class="scrpg-book-status-panel box-border">
         <div class="section-name section-name-powerquality scrpg-book-status-title">
             <h3>{{localize "SCRPG.powerquality.statusDice"}}</h3>

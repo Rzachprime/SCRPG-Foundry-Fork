@@ -931,3 +931,11 @@
 .SCRPG.sheet.actor .tab.auxiliary .divided-status details:not([open]) .scrpg-book-die-options {display:none;}
 .SCRPG.sheet.actor .tab.auxiliary .divided-status .scrpg-book-die-option {color:#262029;background:#fffdf8;}
 .SCRPG.sheet.actor .tab.auxiliary .divided-status .scrpg-book-die-option[aria-pressed="true"] {background:#efdcb1;}
+
+
+.hero-aux-combat-link {padding:.65rem;margin:.6rem 0;}
+.SCRPG.sheet.actor .scrpg-hero-aux-combat {margin-block-start:1rem;}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-hero-aux-combat .scrpg-book-roll-grid-form {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.scrpg-divided-vitals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;}

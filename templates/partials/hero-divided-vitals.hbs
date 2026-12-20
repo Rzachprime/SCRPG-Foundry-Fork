@@ -1,0 +1,15 @@
+{{#if (eq heroSheetLayout "book")}}
+{{> "systems/scrpg/templates/partials/book-roll-grid.hbs" hideStandardHeroTraits=true}}
+{{else}}
+<div class="scrpg-divided-vitals">
+    <section>{{> "systems/scrpg/templates/partials/hero-status-dice.hbs" separateHealth=true}}</section>
+    <section>{{> "systems/scrpg/templates/partials/hero-status-current.hbs"}}</section>
+</div>
+{{/if}}
+<section class="combined-roll box-border" aria-label="Current form dice pool">
+    {{#each heroDivided.rollSlots}}
+    <p><b>{{label}}:</b> {{#if selectedName}}{{selectedName}} {{scrpgDieLabel selectedDie true}}{{else}}Choose a trait{{/if}}</p>
+    {{/each}}
+    <p><b>Status:</b> {{actor.system.thirdDieName}} {{scrpgDieLabel actor.system.thirdDie true}}</p>
+    {{#if editable}}<button type="button" class="make-roll" title="Roll current form dice">Roll dice</button>{{/if}}
+</section>
