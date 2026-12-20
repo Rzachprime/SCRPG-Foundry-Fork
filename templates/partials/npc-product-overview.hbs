@@ -1,7 +1,11 @@
 <header class="npc-product-banner">
+  {{#if inlineMember}}
+  <h3 class="npc-product-inline-name" data-roster-detail-focus tabindex="-1">{{npcName}}</h3>
+  {{else}}
   <label class="npc-product-name">
     <input name="name" value="{{npcName}}" title="{{npcName}}" aria-label="{{productLabel}} name" />
   </label>
+  {{/if}}
   <div class="npc-product-statline SCRPG">
     {{#if productCanEditCount}}
     <select class="npc-product-count-picker" name="system.encounterMode" data-dtype="String" title="Encounter count (Ⓗ means one per hero; does not add minions)" aria-label="Encounter count (Ⓗ means one per hero)">
@@ -14,6 +18,12 @@
     {{/if}}
     <span class="npc-product-rating">{{scrpgDieLabel system.dieType true}}</span>
     <span class="npc-product-type">{{productLabel}}</span>
+    {{#if productCanEditDie}}
+    <select class="npc-product-count-picker npc-product-die-picker" name="system.dieType" aria-label="Minion die" title="Starting die when added to Minion Control">
+      {{#each savingDie}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    {{/if}}
+    {{#if inlineMember}}{{#if knockedOut}}<span class="npc-product-type">Knocked out</span>{{/if}}{{/if}}
   </div>
 </header>
 {{#if productGroup}}
@@ -46,40 +56,30 @@
 </section>
 {{#if memberDetail}}
 <section class="npc-section npc-member-detail" aria-label="Selected minion">
-  <h3 data-roster-detail-focus tabindex="-1">{{memberDetail.name}}</h3>
-  <p><strong>Roster:</strong> {{memberDetail.status}}{{#if memberDetail.knockedOut}}{{#if memberDetail.card.die}} &middot; Restores at {{memberDetail.card.die}}{{/if}}{{/if}}</p>
-  <div class="npc-member-detail-spread{{#if memberDetail.portrait}} has-art{{/if}}">
-  {{#if memberDetail.portrait}}<img class="npc-roster-detail-art" src="{{memberDetail.portrait}}" alt="" />{{/if}}
-  <div class="npc-member-detail-copy">
-  {{#if memberDetail.sourceAvailable}}
-    <h4>Description</h4><p class="npc-rules">{{memberDetail.description}}</p>
-    <h4>Abilities</h4>
-    <ul>{{#each memberDetail.abilities}}
-      <li><strong>{{name}}</strong>{{#if kind}} <small>{{kind}}</small>{{/if}}
-        <div class="npc-rules">{{{effect}}}</div>
-      </li>
-    {{else}}<li>None listed.</li>{{/each}}</ul>
-    <h4>Tactics</h4><p class="npc-rules">{{memberDetail.tactics}}</p>
-    {{#if memberDetail.canOpenSource}}<button type="button" data-roster-open-source>Open source sheet</button>{{/if}}
-  {{else}}
-    <p>{{#if memberDetail.card}}The source actor is unavailable. You can still manage this roster entry.{{else}}This member came from a saved group count and has no linked Individual Minion actor.{{/if}}</p>
-  {{/if}}
-  {{#if editable}}<button type="button" data-npc-action="remove-roster-member" data-slot-key="{{memberDetail.key}}">Remove from roster</button>{{/if}}
-  </div>
+  {{> "systems/scrpg/templates/partials/npc-product-overview.hbs" memberDetail inlineMember=true productGroup=false editable=false}}
+  <div class="npc-buttons npc-member-detail-actions">
+  {{#if memberDetail.canOpenSource}}<button type="button" data-roster-open-source>Open source sheet</button>{{/if}}
+{{#if editable}}<button type="button" data-npc-action="remove-roster-member" data-slot-key="{{memberDetail.key}}">Remove from roster</button>{{/if}}
   </div>
 </section>
 {{/if}}
 <details class="npc-section" data-roster-disclosure="appearance" {{#if appearanceOpen}}open{{/if}}>
   <summary>Group artwork, description, powers and abilities</summary>
 {{/if}}
+{{#if inlineMember}}{{#unless sourceAvailable}}<p class="npc-rules npc-member-fallback">{{fallback}}</p>{{/unless}}{{/if}}
 <div class="npc-product-spread{{#if productLargeArt}} npc-product-spread-large{{/if}}">
   <aside class="npc-product-art">
     {{#if npcPortrait}}
+    {{#if inlineMember}}
+    <div class="npc-product-art-preview"><img src="{{npcPortrait}}" alt="" /></div>
+    {{else}}
     <button type="button" class="npc-product-art-preview" data-preview-npc-portrait aria-label="Preview portrait for {{npcName}}">
       <img src="{{npcPortrait}}" alt="" />
     </button>
     {{/if}}
+    {{/if}}
     {{#if editable}}<button type="button" data-npc-action="choose-portrait">Choose portrait</button>{{/if}}
+    {{#if showProductToken}}
     <div class="npc-product-token">
       {{#if prototypeImage}}<img class="npc-token-preview" src="{{prototypeImage}}" alt="Prototype token preview" />{{/if}}
       <div><strong>Prototype token</strong>
@@ -91,6 +91,7 @@
         {{/if}}
       </div>
     </div>
+    {{/if}}
   </aside>
   <div class="npc-product-copy">
     <section class="npc-section">

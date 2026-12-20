@@ -42,7 +42,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
         }
         return {
             ...context, system, npcName: this.actor.name, editable: this.isEditable,
-            productNPC: Boolean(productLabel), productLabel,
+            productNPC: Boolean(productLabel), productLabel, showProductToken: true,
             productLargeArt: ["lieutenant", "minionGroup"].includes(this.actor.type),
             productCount: 1, productAbilityLabel: abilities.length === 1 ? "Ability" : "Abilities",
             npcPortrait: this.actor.img, prototypeImage: this.actor.prototypeToken?.texture?.src,
@@ -402,15 +402,24 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         if (!slot) return null;
         const source = await this.visibleMemberSource(slot);
         const abilities = [];
+        const productPowers = [];
         for (const item of source?.items ?? []) {
-            if (!["ability", "power"].includes(item.type)) continue;
-            const text = item.type === "power" ? item.system.description : item.system.gameText;
-            abilities.push({name: item.name, kind: item.type === "power" ? "Power" : item.system.type,
-                effect: await foundry.applications.ux.TextEditor.implementation.enrichHTML(text ?? "")});
+            const power = item.type === "power";
+            if (!power && item.type !== "ability") continue;
+            const text = power ? item.system.description : item.system.gameText;
+            const rows = power ? productPowers : abilities;
+            rows.push({name: item.name, kind: power ? "Power" : item.system.type,
+                enrichedEffect: await foundry.applications.ux.TextEditor.implementation.enrichHTML(text ?? "")});
         }
+        const prototypeImage = source?.prototypeToken?.texture?.src || slot.card?.img;
         return {...slot, sourceAvailable: Boolean(source), canOpenSource: Boolean(source?.sheet),
-            portrait: source?.img || slot.card?.img, description: source?.system.description,
-            tactics: source?.system.notes, abilities};
+            npcName: slot.name, productCount: 1, productLabel: "Minion", prototypeImage,
+            npcPortrait: source?.img || slot.card?.img, showProductToken: Boolean(prototypeImage),
+            system: {dieType: slot.value || slot.card?.die, description: source?.system.description,
+                notes: source?.system.notes, alias: source?.system.alias},
+            fallback: slot.card ? "The source actor is unavailable. You can still manage this roster entry."
+                : "This member came from a saved group count and has no linked Individual Minion actor.",
+            abilities, productPowers, productAbilityLabel: abilities.length === 1 ? "Ability" : "Abilities"};
     }
 
     async getData(options) {

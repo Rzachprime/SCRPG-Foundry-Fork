@@ -161,7 +161,10 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
         const viewOnly = markup({ ...data, editable: false });
         assert.match(viewOnly, /Fireside Ward/);
         assert.doesNotMatch(viewOnly, /data-npc-action="create"|data-open-item="fire"/);
-        assert.match(html,type==="minionGroup"?/group-ability/:/roll-ability/);
+        if (type === "singleMinion") {
+            assert.match(html,/npc-product-die-picker" name="system.dieType"/);
+            assert.doesNotMatch(html,/Damage save|Basic actions|data-single-die-damage|data-npc-action="roll-ability"/);
+        } else assert.match(html,type==="minionGroup"?/group-ability/:/roll-ability/);
         assert.equal((html.match(/name="system.notes"/g)??[]).length,1);
         if(type==="minionGroup") {
             assert.match(html,/name="system.encounterMode"/);
@@ -172,7 +175,9 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
             assert.match(html, /title="Gate Runner: Knocked out"/);
             assert.match(html, /data-roster-select="member-harbor" aria-pressed="true"/);
             assert.match(html, /data-roster-defeated="member-harbor"/);
-            assert.match(html, /data-roster-detail-focus[\s\S]*Scouts the northern docks/);
+            const nested = html.match(/<section class="npc-section npc-member-detail"[\s\S]*?(?=<details class="npc-section" data-roster-disclosure="appearance")/)?.[0];
+            assert.match(nested ?? "", /npc-product-banner[\s\S]*data-roster-detail-focus[\s\S]*Scouts the northern docks[\s\S]*Powers[\s\S]*Abilities[\s\S]*Tactics/);
+            assert.doesNotMatch(nested, /<form|name="system\.|data-npc-action="create"|data-npc-action="choose-portrait"/);
             assert.doesNotMatch(html,/name="system\.counts|reinforce-group|Roster counts and reinforcements/);
         }
         views.push([type,html]);
@@ -268,10 +273,10 @@ test("inline details require observer permission and tolerate missing compendium
     foundry.utils = {fromUuid:async () => source};
     let view = await sheet.getData({});
     assert.equal(view.memberDetail.sourceAvailable,false);
-    assert.equal(view.memberDetail.description,undefined);
+    assert.equal(view.memberDetail.system.description,undefined);
     source.testUserPermission = (_user,level) => level === "OBSERVER";
     view = await sheet.getData({});
-    assert.equal(view.memberDetail.description,"private");
+    assert.equal(view.memberDetail.system.description,"private");
     foundry.utils.fromUuid = async () => { throw new Error("Missing compendium"); };
     view = await sheet.getData({});
     assert.equal(view.memberDetail.sourceAvailable,false);

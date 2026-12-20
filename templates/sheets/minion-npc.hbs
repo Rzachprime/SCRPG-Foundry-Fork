@@ -1,6 +1,6 @@
 <form class="npc-sheet minion-npc-sheet{{#if productNPC}} npc-product-sheet{{/if}}" autocomplete="off">
   {{#if productNPC}}
-  {{> "systems/scrpg/templates/partials/npc-product-overview.hbs" abilityRoll="roll-ability"}}
+  {{> "systems/scrpg/templates/partials/npc-product-overview.hbs" productCanEditDie=editable}}
   {{else}}
   <header class="npc-head">
     <img src="{{actor.img}}" data-edit="img" title="{{npcName}}" alt="" />
@@ -10,7 +10,6 @@
     </div>
   </header>
   {{> "systems/scrpg/templates/partials/npc-portrait.hbs"}}
-  {{/if}}
   <section class="npc-section npc-grid">
     <label>Current die
       <select name="system.dieType">
@@ -101,9 +100,8 @@
   </section>
   {{/unless}}
   {{/if}}
-  {{#unless productNPC}}
   {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Signature abilities" entries=abilities editable=editable roll="roll-ability"}}
   {{#if editable}}<button type="button" data-npc-action="create" data-item-type="ability">Add ability</button>{{/if}}
   <section class="npc-section"><label>Notes <textarea name="system.notes" rows="4">{{system.notes}}</textarea></label></section>
-  {{/unless}}
+  {{/if}}
 </form>

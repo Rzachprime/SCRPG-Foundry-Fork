@@ -101,9 +101,10 @@ test("minion, summon, horde and hero roster templates render with shared art and
     const single = hb.compile(await source("sheets/minion-npc.hbs"));
     const data = { npcName: "Test", system: { dieType: "d8" }, editable: true, basicActions: ["Attack"] };
     const minion = single({ ...data, titleLabel: "Minion", productNPC:true, productLabel:"Minion",
-        productCount:1, productAbilityLabel:"Abilities", npcPortrait:"minion.webp", prototypeImage:"separate-token.webp" });
+        productCount:1, productAbilityLabel:"Abilities", showProductToken:true, npcPortrait:"minion.webp", prototypeImage:"separate-token.webp" });
     assert.match(minion, /portrait-to-token/);
-    assert.match(minion, /data-single-die-damage/);
+    assert.doesNotMatch(minion, /data-single-die-damage|name="system.knockedOut"/);
+    assert.match(minion, /name="system.dieType"/);
     assert.match(minion, /npc-product-banner/);
     assert.match(minion, /data-npc-action="choose-product-token"/);
     assert.match(minion, /separate-token.webp/);

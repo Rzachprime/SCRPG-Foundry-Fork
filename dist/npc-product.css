@@ -25,7 +25,7 @@
     mask-image: linear-gradient(105deg, #000, transparent 67%);
 }
 .scrpg-npc .npc-product-banner .npc-product-name { display: block; }
-.scrpg-npc .npc-product-banner .npc-product-name input {
+.scrpg-npc .npc-product-banner :is(.npc-product-name input, .npc-product-inline-name) {
     width: 100%;
     min-height: 1.2em;
     height: auto;
@@ -42,6 +42,7 @@
     letter-spacing: .04em;
     text-transform: uppercase;
 }
+.scrpg-npc .npc-product-banner .npc-product-inline-name { margin: 0; }
 .scrpg-npc .npc-product-statline {
     display: flex;
     align-items: center;
@@ -250,28 +251,13 @@
     display: flow-root;
     background: #f5ede5;
 }
-.scrpg-npc .npc-member-detail h3 {
-    color: #7b262c;
-    font: 400 1.55rem/1.12 "SCRPG Bangers", Impact, sans-serif;
-    letter-spacing: .035em;
+.scrpg-npc .npc-member-detail .npc-product-spread { margin-block-start: .45rem; }
+.scrpg-npc .npc-member-detail-actions { margin-block-start: .45rem; }
+.scrpg-npc .npc-member-fallback { margin-block: .45rem; }
+.scrpg-npc .npc-product-banner .npc-product-inline-name:focus-visible {
+    outline: 2px solid #fff7ed;
+    outline-offset: 1px;
 }
-.scrpg-npc .npc-member-detail h4 { margin: .45rem 0 .15rem; }
-.scrpg-npc .npc-member-detail-spread {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: .75rem;
-    align-items: start;
-}
-.scrpg-npc .npc-member-detail-spread.has-art {
-    grid-template-columns: clamp(4rem, 24%, 9rem) minmax(0, 1fr);
-}
-.scrpg-npc .npc-member-detail .npc-roster-detail-art {
-    display: block;
-    inline-size: 100%;
-    max-block-size: 12rem;
-    object-fit: contain;
-}
-.scrpg-npc .npc-member-detail-copy h4:first-child { margin-block-start: 0; }
 .scrpg-npc [data-roster-disclosure] > summary {
     cursor: pointer;
     font-weight: 700;
@@ -279,4 +265,10 @@
 .scrpg-npc [data-roster-disclosure][open] > summary { margin-block-end: .55rem; }
 @container npc-product (max-width: 470px) {
     .scrpg-npc .npc-roster-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container npc-product (min-width: 355px) and (max-width: 470px) {
+    .scrpg-npc :is(.minion-npc-sheet, .npc-member-detail) .npc-product-spread {
+        grid-template-columns: minmax(5.05rem, .6fr) minmax(0, 1.65fr);
+    }
 }
