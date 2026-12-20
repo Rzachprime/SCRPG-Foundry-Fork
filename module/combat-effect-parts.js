@@ -1,3 +1,5 @@
+import {attackModifiers,bindAttackBuilder} from "./combat-attack-builder.js";
+
 export const DAMAGE_PARTS=Object.freeze([
     {key:"primary",label:"Primary",rank:"mid",primary:true,enabled:true},
     {key:"secondary",label:"Secondary",rank:"min",primary:false,enabled:false},
@@ -22,7 +24,7 @@ export function combatEffectDraftView(draft,kindNames,current) {
     const kind=allowed.includes(current?.kind) ? current.kind : allowed[0];
     const ranks=diceRanks.map((rank,index)=>({...rank,amount:draft.ranked[index]}));
     return {kind,kinds:allowed.map(value=>({value,label:kindNames[value],selected:value===kind})),
-        ranks,attackMode:"single",singleAmount:kind==="damage" && current?.amount>0 ? current.amount : draft.ranked[1],
+        ranks,attackMode:draft.attackBuilder && kind==="damage" ? "builder" : "single",modifiers:attackModifiers(draft.modifiers),singleAmount:kind==="damage" && current?.amount>0 ? current.amount : draft.ranked[1],
         damageParts:DAMAGE_PARTS.map(part=>({...part,
             amount:part.primary && kind==="damage" && current?.amount>0 ? current.amount : ranks.find(rank=>rank.value===part.rank).amount,
             ranks:ranks.map(rank=>({...rank,selected:rank.value===part.rank}))})),
@@ -59,6 +61,8 @@ export function bindCombatEffectEditor(element) {
     const mode=root.querySelector("[data-effect-attack-mode]");
     const single=root.querySelector("[data-effect-single]");
     const multiple=root.querySelector("[data-effect-multiple]");
+    const builder=root.querySelector("[data-effect-builder]");
+    bindAttackBuilder(root);
     const singleAmount=single.querySelector("[data-effect-single-amount]");
     function setSection(section,active) {
         section.hidden=!active;
@@ -69,7 +73,8 @@ export function bindCombatEffectEditor(element) {
         const separated=isDamage && mode.value==="multiple";
         setSection(damage,isDamage);
         setSection(modifier,!isDamage);
-        setSection(single,isDamage && !separated);
+        setSection(single,isDamage && mode.value==="single");
+        if (builder) setSection(builder,isDamage && mode.value==="builder");
         setSection(multiple,separated);
         for (const part of multiple.querySelectorAll("[data-effect-part]")) {
             const check=part.querySelector("[data-effect-enable]");

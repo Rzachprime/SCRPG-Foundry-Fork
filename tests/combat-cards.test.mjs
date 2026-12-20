@@ -156,3 +156,51 @@ test("one roll can post independent attack cards and preserve the original prima
         assert.equal(outputs[0].flags.scrpg.combatDamagePart.part,"secondary");
     } finally {for(const key of ["foundry","game","ui","document"]) delete globalThis[key];}
 });
+
+test("builder posts one private card, keeps inert zero rows, and protects separate attack receipts on the same target",async()=>{
+    const outputs=[];
+    globalThis.game={user:{isGM:false}};
+    globalThis.ui={notifications:{warn:msg=>assert.fail(msg),info:()=>{}}};
+    globalThis.document={createElement:()=>({textContent:"",get outerHTML(){return "<p>"+this.textContent+"</p>";}})};
+    const draft={kinds:["damage"],ranked:[9,6,2],label:"Arcane Barrage",attackBuilder:true,
+        modifiers:[{id:"plan",name:"Plan",value:2},{id:"tied",name:"Tied up",value:-2}]};
+    const attackRows=JSON.stringify([
+        {ranks:["mid"],modifiers:["plan"],adjustment:0},
+        {ranks:["max","min"],modifiers:[],adjustment:-5},
+        {ranks:["min"],modifiers:["tied"],adjustment:0},
+        {ranks:["mid"],modifiers:[],adjustment:0}
+    ]);
+    globalThis.foundry={applications:{handlebars:{renderTemplate:async (_path,ctx)=>{
+        assert.equal(ctx.attackMode,"builder");
+        assert.deepEqual(ctx.modifiers.map(({value})=>value),[2,-2]);
+        return "Rendered editor";
+    }},api:{DialogV2:{input:async()=>({kind:"damage",attackMode:"builder",attackRows})}}},
+        documents:{ChatMessage:{create:async data=>{outputs.push(data);return data;}}}};
+    try {
+        const parent={...message("parent",null),isAuthor:true,whisper:["GM"],blind:true,speaker:{actor:"hero"}};
+        await produceEffect(parent,draft);
+        assert.equal(outputs.length,1);
+        assert.deepEqual(outputs[0].whisper,["GM"]);
+        assert.equal(outputs[0].blind,true);
+        const rows=outputs[0].flags.scrpg.combatAttackRows;
+        assert.deepEqual(rows.map(({effect})=>[effect.label,effect.amount]),[["Arcane Barrage #1",8],["Arcane Barrage #2",6],["Arcane Barrage #3",0],["Arcane Barrage #4",6]]);
+        const card={id:"child",isContentVisible:true,getFlag:(_,key)=>outputs[0].flags.scrpg[key]};
+        const hero=actor();
+        assert.equal((await applyChatEffect(hero,card,1)).amount,8);
+        assert.equal((await applyChatEffect(hero,card,2)).amount,6);
+        assert.equal((await applyChatEffect(hero,card,4)).amount,6);
+        assert.deepEqual(await applyChatEffect(hero,card,2),{reason:"already"});
+        assert.deepEqual(await applyChatEffect(hero,card,3),{reason:"unavailable"});
+        assert.deepEqual(await applyChatEffect(hero,message("older",{kind:"damage",amount:7},"parent")),{reason:"already"});
+        assert.equal(combatDamageCard(card,2).key,"parent-secondary");
+        assert.equal(combatDamageCard(card,4).key,"parent-attack-4");
+        assert.equal(hero.system.wounds.value,2);
+        const listeners=new Map(), dropTarget=actor("villain");
+        globalThis.game.messages=new Map([["child",card]]);
+        bindCombatEffectDrop({actor:dropTarget,isEditable:true},{addEventListener:(name,cb)=>listeners.set(name,cb)});
+        listeners.get("drop")({dataTransfer:{types:[EFFECT_MIME],getData:()=>JSON.stringify({messageId:"child",number:4,amount:10000})},
+            preventDefault(){},stopImmediatePropagation(){}});
+        await new Promise(resolve=>setImmediate(resolve));
+        assert.equal(dropTarget.system.wounds.value,16);
+    } finally {for(const key of ["foundry","game","ui","document"]) delete globalThis[key];}
+});

@@ -15,11 +15,12 @@
     <div class="scrpg-effect-parts" data-effect-damage {{#unless (eq kind "damage")}}hidden{{/unless}}>
         <label class="scrpg-effect-field">Damage layout
             <select name="attackMode" data-effect-attack-mode {{#unless (eq kind "damage")}}disabled{{/unless}}>
-                <option value="single" {{#unless (eq attackMode "multiple")}}selected{{/unless}}>Single Attack</option>
-                <option value="multiple" {{#if (eq attackMode "multiple")}}selected{{/if}}>Multiple Attacks</option>
+                <option value="single" {{#if (eq attackMode "single")}}selected{{/if}}>Single Attack</option>
+                <option value="multiple" {{#if (eq attackMode "multiple")}}selected{{/if}}>Manual Multiple Attacks</option>
+                <option value="builder" {{#if (eq attackMode "builder")}}selected{{/if}}>Attack Builder</option>
             </select>
         </label>
-        <div class="scrpg-effect-part scrpg-effect-single" data-effect-single {{#if (eq attackMode "multiple")}}hidden{{/if}}>
+        <div class="scrpg-effect-part scrpg-effect-single" data-effect-single {{#unless (eq attackMode "single")}}hidden{{/unless}}>
             <p>Choose the dice your Ability combines into one attack. Adjust the final amount as needed.</p>
             <div class="scrpg-effect-part-fields">
                 <div class="scrpg-effect-ranks" role="group" aria-label="Dice included in the attack">
@@ -66,6 +67,42 @@
             </div>
         </fieldset>
         {{/each}}
+        </div>
+        <div class="scrpg-effect-builder" data-effect-builder {{#unless (eq attackMode "builder")}}hidden{{/unless}}>
+            <p>Build each attack from the rolled dice. You can reuse a die result across attacks. Drag each bonus or penalty to one attack, or use its dropdown.</p>
+            <p>This posts damage only. Track any modifiers not already spent by the roll on your sheet.</p>
+            <div class="scrpg-attack-tray" data-attack-pool aria-label="Unassigned bonuses and penalties">
+                {{#each modifiers}}
+                <label class="scrpg-attack-chip" draggable="true" data-attack-chip="{{id}}" data-amount="{{value}}">
+                    <span><strong>{{display}}</strong> {{name}}</span>
+                    <select data-attack-assign aria-label="Assign {{name}}"></select>
+                </label>
+                {{/each}}
+            </div>
+            <div data-attack-list tabindex="0" role="region" aria-label="Attack rows"></div>
+            <button type="button" data-attack-add>Add Attack</button>
+            <input type="hidden" name="attackRows" data-attack-payload>
+            <template>
+                <fieldset class="scrpg-effect-part" data-attack-row>
+                    <legend>Attack</legend>
+                    <div class="scrpg-effect-ranks" role="group" aria-label="Dice included in this attack">
+                        {{#each ranks}}
+                        <label class="scrpg-effect-rank">
+                            <input type="checkbox" data-attack-rank="{{value}}" data-amount="{{amount}}" {{#if (eq value "mid")}}checked{{/if}}>
+                            <span><strong>{{label}}</strong> {{amount}}</span>
+                        </label>
+                        {{/each}}
+                    </div>
+                    <div class="scrpg-attack-tray" data-attack-tray aria-label="Modifiers for this attack"></div>
+                    <div class="scrpg-effect-part-fields">
+                        <label class="scrpg-effect-field">Adjustment
+                            <input type="number" data-attack-adjustment value="0" min="-10000" max="10000" step="1">
+                        </label>
+                        <span>Damage: <output aria-live="polite"></output></span>
+                        <button type="button" data-attack-remove>Remove</button>
+                    </div>
+                </fieldset>
+            </template>
         </div>
     </div>
 

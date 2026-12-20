@@ -1,3 +1,4 @@
+import {attacksFromFields} from "./combat-attack-builder.js";
 import {sceneStatusUpdate} from "./scene.js";
 import {activeCompactDamageActor,npcDamageState,queueNpcDamage} from "./npcs/damage-inbox.js";
 import {bindCombatEffectEditor,combatEffectDraftView,damagePartLabel,damagePartsFromFields,validDamagePart} from "./combat-effect-parts.js";
@@ -42,26 +43,48 @@ function originFor(message) {
     return validOrigin(source) ? source : message.id;
 }
 
-export function secondaryEffectPart(message,effect) {
+function validAttackNumber(number) { return Number.isInteger(number) && number >= 1 && number <= 12; }
+
+export function readEffectDrop(transport, messages) {
+    const payload = transport?.getData(EFFECT_MIME);
+    if (validOrigin(payload)) return {message:messages.get(payload),number:null};
+    try {
+        const {messageId,number} = JSON.parse(payload);
+        if (validOrigin(messageId) && validAttackNumber(number)) return {message:messages.get(messageId),number};
+    } catch { /* not an effect drop */ }
+    return {};
+}
+
+export function combatEffectFromMessage(message, number = null) {
+    if (number == null) return validateCombatEffect(message?.getFlag("scrpg","combatEffect"));
+    if (!validAttackNumber(number)) return null;
+    const entries = message?.getFlag("scrpg","combatAttackRows");
+    const entry = Array.isArray(entries) && entries.find(row=>row?.number === number);
+    const effect = entry && validateCombatEffect(entry.effect);
+    return effect?.kind === "damage" ? effect : null;
+}
+
+export function secondaryEffectPart(message,effect,number = null) {
+    if (validAttackNumber(number)) return number === 1 ? "" : number === 2 ? "secondary" : number === 3 ? "tertiary" : "attack-"+number;
     const auto=message.getFlag("scrpg","calculatedAbilityPart");
     const part=auto ?? (effect.kind==="damage" ? message.getFlag("scrpg","combatDamagePart")?.part : null);
     return validDamagePart(part) && part!=="primary" ? part : "";
 }
 
-export function combatDamageCard(message) {
+export function combatDamageCard(message,number = null) {
     if (!message?.isContentVisible || !/^[\w-]{1,80}$/.test(message.id ?? "")) return null;
-    const effect=validateCombatEffect(message.getFlag("scrpg","combatEffect"));
+    const effect=combatEffectFromMessage(message,number);
     if (effect?.kind!=="damage") return null;
     const origin=originFor(message);
-    const part=secondaryEffectPart(message,effect);
+    const part=secondaryEffectPart(message,effect,number);
     return {key:part ? origin.slice(0,79-part.length)+"-"+part : origin,amount:effect.amount,label:effect.label};
 }
 
-export async function applyTargetChatEffect(actor,message) {
-    if (actorTypes.includes(actor?.type)) return applyChatEffect(actor,message);
+export async function applyTargetChatEffect(actor,message,number = null) {
+    if (actorTypes.includes(actor?.type)) return applyChatEffect(actor,message,number);
     const allowed=()=>activeCompactDamageActor(actor) && actor.sheet?.isEditable && typeof actor.sheet.resolveDroppedNpcDamage==="function";
     if (!allowed()) return {reason:"not-owner"};
-    const card=combatDamageCard(message);
+    const card=combatDamageCard(message,number);
     if (!card) return {reason:"unavailable"};
     const result=await queueNpcDamage(actor,"self",card,allowed);
     if (!result.queued) return result;
@@ -70,13 +93,13 @@ export async function applyTargetChatEffect(actor,message) {
     return done ? {kind:"npcSave",amount:result.queued.amount} : {reason:"staged"};
 }
 
-export async function applyChatEffect(actor, message) {
+export async function applyChatEffect(actor, message, number = null) {
     if (!actor?.isOwner || !actorTypes.includes(actor.type)) return {reason:"not-owner"};
     if (!message?.id || !message.isContentVisible) return {reason:"unavailable"};
-    const effect = validateCombatEffect(message.getFlag("scrpg","combatEffect"));
+    const effect = combatEffectFromMessage(message,number);
     if (!effect) return {reason:"unavailable"};
     const receipts = actor.getFlag("scrpg","appliedCombatEffects") ?? [];
-    const part=secondaryEffectPart(message,effect);
+    const part=secondaryEffectPart(message,effect,number);
     const key=originFor(message)+":"+effect.kind+(part ? ":"+part : "");
     if (receipts.includes(key) || actor.items.some(item=>item.getFlag("scrpg","combatEffectSource")===key)) {
         return {reason:"already"};
@@ -111,7 +134,7 @@ export async function applyChatEffect(actor, message) {
 
 function describe(effect) {
     return effect.kind === "damage" ? effect.amount + " Damage"
-        : kinds[effect.kind] + " " + (effect.kind === "boost" ? "+" : "−") + effect.amount;
+        : kinds[effect.kind] + " " + (effect.kind === "boost" ? "+" : "-") + effect.amount;
 }
 
 export async function produceEffect(message,draft) {
@@ -122,11 +145,24 @@ export async function produceEffect(message,draft) {
     const content=await foundry.applications.handlebars.renderTemplate("systems/scrpg/templates/chat/combat-effect-editor.hbs",data);
     const result=await foundry.applications.api.DialogV2.input({
         window:{title:"Post a combat effect"},content,rejectClose:false,
-        position:{width:530},ok:{label:"Post Effect"},render:(_event,dialog)=>bindCombatEffectEditor(dialog.element)
+        position:{width:530},ok:{label:"Calculate & Post"},render:(_event,dialog)=>bindCombatEffectEditor(dialog.element)
     });
     if (!result || !canPost() || !data.kinds.some(option=>option.value===result.kind)) return;
     const label=String(result.label || draft.label || kinds[result.kind]).trim().slice(0,100) || kinds[result.kind];
     const origin=originFor(message);
+    if (result.kind === "damage" && result.attackMode === "builder") {
+        const attacks = attacksFromFields(result,draft);
+        if (!attacks) return ui.notifications.warn("Choose dice and valid adjustments for each attack.");
+        const rows = attacks.map(({number,ranks,amount}) => {
+            const suffix = " #"+number;
+            return {number,ranks,effect:{kind:"damage",amount,label:label.slice(0,100-suffix.length)+suffix}};
+        });
+        const heading = document.createElement("p");
+        heading.textContent = label;
+        return foundry.documents.ChatMessage.create({content:heading.outerHTML,speaker:message.speaker,
+            whisper:[...(message.whisper ?? [])],blind:message.blind,
+            flags:{scrpg:{combatEffectRoll:origin,combatAttackRows:rows}}});
+    }
     const docs=[];
     function card(effect,part) {
         const line=document.createElement("p");
@@ -160,7 +196,7 @@ export async function postCalculatedAbilityEffects(message,effects,abilityName) 
     const docs=[];
     for (const {kind,amount,part,ranks} of effects) {
         const action=({damage:"Attack",boost:"Boost",hinder:"Hinder"})[kind];
-        const label=abilityName+" — "+action;
+        const label=abilityName+" - "+action;
         const effect=validateCombatEffect({kind,amount,label});
         if (!effect || !validDamagePart(part)) continue;
         const title=document.createElement("p");
@@ -194,53 +230,72 @@ function reportEffect(result, actor) {
     return ui.notifications.warn(warnings[result.reason]);
 }
 
-async function applyToTargets(message,effect) {
+async function applyToTargets(message,effect,number) {
     const targets=targetEffectActors(game.user.targets ?? [],game.user.isGM,effect.kind);
     if (!targets.length) return ui.notifications.warn(effect.kind==="damage" ? "Target an eligible token you control first." : "Target a Hero or Villain token you control first.");
     const summary=document.createElement("p");
     summary.textContent="Apply "+describe(effect)+" to "+targets.map(actor=>actor.name).join(", ")+"?";
     if (!await foundry.applications.api.DialogV2.confirm({window:{title:"Apply combat effect"},content:summary.outerHTML,
         yes:{label:"Apply"}})) return;
-    for (const actor of targets) reportEffect(await applyTargetChatEffect(actor,message),actor);
+    for (const actor of targets) reportEffect(await applyTargetChatEffect(actor,message,number),actor);
 }
 
 function renderEffect(message, html) {
     if (!message.isContentVisible || !html?.querySelector) return;
     const draft=message.getFlag("scrpg","combatEffectDraft");
     const effect=validateCombatEffect(message.getFlag("scrpg","combatEffect"));
-    if (!effect && !draft) return;
+    const stored = message.getFlag("scrpg","combatAttackRows");
+    const rows = Array.isArray(stored) ? stored.slice(0,12).flatMap(entry=>{
+        const rowEffect = combatEffectFromMessage(message,entry?.number);
+        if (!validAttackNumber(entry?.number)) return [];
+        if (rowEffect) return [{...entry,effect:rowEffect}];
+        return entry.effect?.kind === "damage" && entry.effect.amount === 0
+            ? [{...entry,noEffect:true}] : [];
+    }) : [];
+    if (!effect && !draft && !rows.length) return;
     const inside=html.querySelector(".message-content") ?? html;
     if (inside.querySelector(".scrpg-combat-effect")) return;
     const controls=document.createElement("div");
     controls.className="scrpg-combat-effect";
-    if (effect) {
+    for (const {effect:rowEffect,number,ranks,noEffect} of [...(effect ? [{effect}] : []),...rows]) {
+        const group = document.createElement("div");
+        group.className = "scrpg-chat-effect-row";
+        const dice = Array.isArray(ranks) ? ranks.filter(r=>["max","mid","min"].includes(r)).map(r=>r[0].toUpperCase()+r.slice(1)).join(" + ") : "";
+        const title = number ? rowEffect.label+" | "+(dice ? dice+" | " : "") : "";
+        if (noEffect) {
+            group.textContent = title+"No effect";
+            controls.append(group);
+            continue;
+        }
         const chip=document.createElement("button");
         chip.type="button";
         chip.draggable=true;
-        chip.dataset.effectKind=effect.kind;
-        chip.textContent=describe(effect);
+        chip.dataset.effectKind=rowEffect.kind;
+        chip.textContent=number ? rowEffect.label+" � "+(Array.isArray(ranks) ? ranks.filter(r=>["max","mid","min"].includes(r)).map(r=>r[0].toUpperCase()+r.slice(1)).join(" + ")+" � " : "")+describe(rowEffect) : describe(rowEffect);
         chip.title="Drag onto a character or supported NPC sheet";
         chip.addEventListener("dragstart",event=>{
             if (!event.dataTransfer) return;
             event.dataTransfer.effectAllowed="copy";
-            event.dataTransfer.setData(EFFECT_MIME,message.id);
+            event.dataTransfer.setData(EFFECT_MIME,number ? JSON.stringify({messageId:message.id,number}) : message.id);
         });
-        controls.append(chip);
+        group.append(chip);
         const apply=document.createElement("button");
         apply.type="button";
-        apply.textContent="Apply to Targets…";
-        apply.addEventListener("click",()=>void applyToTargets(message,effect).catch(error=>ui.notifications.warn(error.message)));
-        controls.append(apply);
+        apply.textContent="Apply to Targets.";
+        if (number) apply.setAttribute("aria-label","Apply "+rowEffect.label+" to targets");
+        apply.addEventListener("click",()=>void applyToTargets(message,rowEffect,number).catch(error=>ui.notifications.warn(error.message)));
+        group.append(apply);
+        controls.append(group);
     }
     if (draft && (message.isAuthor || game.user.isGM)) {
         const button=document.createElement("button");
         button.type="button";
-        button.textContent=effect ? "Post Adjusted Effect…" : "Post Effect…";
+        button.textContent=effect ? "Post Adjusted Effect." : "Post Effect.";
         button.addEventListener("click",()=>void produceEffect(message,draft).catch(error=>ui.notifications.warn(error.message)));
         controls.append(button);
     }
     const hint=document.createElement("small");
-    hint.textContent=effect ? "Drop on a sheet you control. For a reaction, post an adjusted effect before dropping." :
+    hint.textContent=rows.length ? "Drop a damage chip on a sheet you control. To make an adjustment, reopen Post Effect on the original roll." : effect ? "Drop on a sheet you control. For a reaction, post an adjusted effect before dropping." :
         "Use the ability text to determine what to post.";
     controls.append(hint);
     inside.append(controls);
@@ -262,8 +317,8 @@ export function bindCombatEffectDrop(sheet, html) {
         event.preventDefault();
         event.stopImmediatePropagation();
         if (!sheet.isEditable) return;
-        const message=game.messages.get(event.dataTransfer.getData(EFFECT_MIME));
-        void applyChatEffect(sheet.actor,message).then(result=>reportEffect(result,sheet.actor))
+        const {message,number}=readEffectDrop(event.dataTransfer,game.messages);
+        void applyChatEffect(sheet.actor,message,number).then(result=>reportEffect(result,sheet.actor))
             .catch(error=>ui.notifications.warn(error.message));
     },true);
 }

@@ -1,0 +1,37 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {attacksFromFields} from "../module/combat-attack-builder.js";
+import {TaskCheck} from "../module/dice.js";
+
+test("same rank can power multiple attacks but each signed modifier can be placed once",()=>{
+    const draft={ranked:[8,5,3],modifiers:[{id:"bonus",value:3},{id:"penalty",value:-4}]};
+    const row=(ranks,modifiers,adjustment=0)=>({ranks,modifiers,adjustment});
+    const read=(rows)=>attacksFromFields({attackRows:JSON.stringify(rows)},draft);
+    assert.deepEqual(read([row(["mid"],["bonus"]),row(["mid","min"],["penalty"],-3)]).map(r=>r.amount),[8,1]);
+    assert.equal(read([row(["mid"],["bonus"]),row(["mid"],["bonus"])]),null);
+    assert.equal(read([row(["mid"],["foreign"])]),null);
+    assert.equal(read([row(["mid","mid"],[])]),null);
+    assert.equal(read([row([],[])]),null);
+    assert.equal(read(Array.from({length:13},()=>row(["mid"],[]))),null);
+    assert.deepEqual(read([row(["min"],["penalty"])]).map(r=>r.amount),[0]);
+});
+
+test("the actual roll stores both selected and available signed modifiers before used ones are removed",async()=>{
+    const one={id:"selected",type:"mod",name:"Spent",system:{value:3,selected:true}};
+    const two={id:"available",type:"mod",name:"Not spent",system:{value:-2,selected:false}};
+    const actor={type:"hero",system:{},items:[one,two],
+        async deleteEmbeddedDocuments(_kind,[id]) {assert.equal(id,one.id);this.items.shift();}
+    };
+    globalThis.game={settings:{get:()=>false}};
+    globalThis.foundry={dice:{Roll:class {
+        dice=[{faces:10,total:9},{faces:8,total:6},{faces:6,total:2}];
+        async evaluate(){return this;}
+        async toMessage(data){return data;}
+    }},applications:{handlebars:{renderTemplate:async()=>""}},documents:{ChatMessage:{getSpeaker:()=>({actor:"hero"})}}};
+    try {
+        const result=await TaskCheck(actor,{formula:"{d10,d8,d6}",effectKinds:["damage"]});
+        assert.deepEqual(actor.items,[two]);
+        assert.deepEqual(result.flags.scrpg.combatEffectDraft.modifiers.map(({id,value})=>[id,value]),[["selected",3],["available",-2]]);
+        assert.deepEqual(result.flags.scrpg.combatEffectDraft.ranked,[9,6,2]);
+    } finally {delete globalThis.game;delete globalThis.foundry;}
+});

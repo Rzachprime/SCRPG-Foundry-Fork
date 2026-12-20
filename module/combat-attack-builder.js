@@ -1,0 +1,129 @@
+const ranks = ["max", "mid", "min"];
+const maxAttacks = 12;
+const chipMime = "application/x-scrpg-attack-modifier";
+const validNumber = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
+
+export function attackModifiers(items) {
+    const mods = new Map();
+    for (const item of Array.isArray(items) ? items : []) {
+        if (mods.size >= 100) break;
+        const id = item.id;
+        const value = Number(item.system?.value ?? item.value);
+        if (!/^[\w-]{1,80}$/.test(id ?? "") || !validNumber(value,-99,99) || !value || mods.has(id)) continue;
+        const name = String(item.name ?? "").slice(0, 100) || (value > 0 ? "Bonus" : "Penalty");
+        mods.set(id,{id,value,name,display:(value > 0 ? "+" : "")+value});
+    }
+    return [...mods.values()];
+}
+
+export function attacksFromFields(fields, draft) {
+    if (typeof fields?.attackRows !== "string" || fields.attackRows.length > 15000) return null;
+    let rows;
+    try { rows = JSON.parse(fields?.attackRows ?? ""); } catch { return null; }
+    if (!Array.isArray(rows) || !rows.length || rows.length > maxAttacks
+        || draft?.ranked?.length !== 3 || !draft.ranked.every(die => validNumber(die,1,12))) return null;
+    const mods = new Map(attackModifiers(draft.modifiers).map(mod => [mod.id, mod.value]));
+    const used = new Set();
+    const results = [];
+    for (const row of rows) {
+        if (!row || !Array.isArray(row.ranks) || !row.ranks.length || !Array.isArray(row.modifiers)
+            || row.ranks.some(rank => !ranks.includes(rank)) || new Set(row.ranks).size !== row.ranks.length
+            || !validNumber(row.adjustment,-10000,10000)) return null;
+        let total = row.ranks.reduce((sum,rank) => sum + draft.ranked[ranks.indexOf(rank)],0) + row.adjustment;
+        for (const id of row.modifiers) {
+            if (used.has(id) || !mods.has(id)) return null;
+            used.add(id);
+            total += mods.get(id);
+        }
+        if (total > 10000) return null;
+        results.push({number:results.length+1,ranks:ranks.filter(rank => row.ranks.includes(rank)),amount:Math.max(0,total)});
+    }
+    return results;
+}
+
+export function bindAttackBuilder(root) {
+    const builder = root.querySelector("[data-effect-builder]");
+    if (!builder) return;
+    const list = builder.querySelector("[data-attack-list]");
+    const payload = builder.querySelector("[data-attack-payload]");
+    const template = builder.querySelector("template");
+    const add = builder.querySelector("[data-attack-add]");
+    const pool = builder.querySelector("[data-attack-pool]");
+    const choices = new Map([...pool.querySelectorAll("[data-attack-chip]")].map(chip => [chip.dataset.attackChip,chip]));
+    let next = 0;
+    const rows = () => [...list.children];
+    const rowById = id => rows().find(row => row.dataset.attackRow === id);
+    const move = (chip,row) => {
+        (row?.querySelector("[data-attack-tray]") ?? pool).append(chip);
+        sync();
+    };
+
+    function sync() {
+        const all = rows();
+        add.disabled = all.length >= maxAttacks;
+        payload.value = JSON.stringify(all.map((row,index) => {
+            row.querySelector("legend").textContent = "Attack #"+(index+1);
+            row.querySelector("[data-attack-remove]").disabled = all.length===1;
+            const dice = [...row.querySelectorAll("[data-attack-rank]:checked")];
+            const chips = [...row.querySelectorAll("[data-attack-chip]")];
+            const adjustment = row.querySelector("[data-attack-adjustment]").valueAsNumber;
+            const total = dice.reduce((sum,die)=>sum+Number(die.dataset.amount),0)
+                + chips.reduce((sum,chip)=>sum+Number(chip.dataset.amount),0) + adjustment;
+            row.querySelector("output").value = dice.length && Number.isFinite(total) ? (total > 0 ? String(total) : "No effect") : "-";
+            return {ranks:dice.map(die=>die.dataset.attackRank),modifiers:chips.map(chip=>chip.dataset.attackChip),adjustment};
+        }));
+        for (const chip of choices.values()) {
+            const select = chip.querySelector("select");
+            const assignedTo = chip.closest("[data-attack-row]")?.dataset.attackRow;
+            select.replaceChildren(new Option("Unassigned",""));
+            all.forEach((row,index)=>select.add(new Option("Attack #"+(index+1),row.dataset.attackRow)));
+            select.value = assignedTo ?? "";
+        }
+    }
+
+    function addRow() {
+        if (rows().length >= maxAttacks) return;
+        const row = template.content.firstElementChild.cloneNode(true);
+        row.dataset.attackRow = String(++next);
+        list.append(row);
+        sync();
+        return row;
+    }
+
+    addRow();
+    builder.addEventListener("click",event=>{
+        if (event.target.closest("[data-attack-add]")) addRow()?.querySelector("[data-attack-rank]:checked")?.focus();
+        const remove = event.target.closest("[data-attack-remove]");
+        if (!remove || rows().length < 2) return;
+        const row = remove.closest("[data-attack-row]");
+        for (const chip of row.querySelectorAll("[data-attack-chip]")) pool.append(chip);
+        row.remove();
+        sync();
+        add.focus();
+    });
+    builder.addEventListener("input",event=>{
+        if (event.target.matches("[data-attack-adjustment],[data-attack-rank]")) sync();
+    });
+    builder.addEventListener("change",event=>{
+        if (!event.target.matches("[data-attack-assign]")) return;
+        move(event.target.closest("[data-attack-chip]"),rowById(event.target.value));
+        if (event.isTrusted) event.target.focus();
+    });
+    builder.addEventListener("dragstart",event=>{
+        const chip = event.target.closest("[data-attack-chip]");
+        if (!chip || !event.dataTransfer || event.target.matches("select,option")) return;
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData(chipMime,chip.dataset.attackChip);
+    });
+    const tray = event => event.target.closest("[data-attack-tray],[data-attack-pool]");
+    builder.addEventListener("dragover",event=>{
+        if (tray(event) && [...(event.dataTransfer?.types ?? [])].includes(chipMime)) event.preventDefault();
+    });
+    builder.addEventListener("drop",event=>{
+        const target = tray(event);
+        const chip = choices.get(event.dataTransfer?.getData(chipMime));
+        if (!target || !chip) return;
+        event.preventDefault();
+        move(chip,target.closest("[data-attack-row]"));
+    });
+}

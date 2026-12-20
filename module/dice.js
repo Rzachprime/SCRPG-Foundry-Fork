@@ -1,3 +1,4 @@
+import {attackModifiers} from "./combat-attack-builder.js";
 import {calculatedAbilityEffects} from "./ability-automation.js";
 import { basicCombatEffect, postCalculatedAbilityEffects } from "./combat-cards.js";
 import { formatPostedAbility } from "./sheets/ability-text.js";
@@ -29,6 +30,7 @@ export async function TaskCheck(actor = null, pool = null) {
         bonus = mods.filter(m => (m.system.selected == true) && parseInt(m.system.value) > 0).length > 0;
     }
 
+    const modifiers = attackModifiers(actor.items.filter(item => item.type === "mod"));
     const messageTemplate = "systems/scrpg/templates/chat/mainroll.hbs";
 
     //Sets the roll formula and rolls it
@@ -88,7 +90,7 @@ export async function TaskCheck(actor = null, pool = null) {
     const basicKind = ({Attack:"damage",Boost:"boost",Hinder:"hinder"})[pool?.basicAction];
     const effectKinds = pool?.effectKinds ?? (basicKind ? [basicKind] : []);
     const effectDraft = effectKinds.length && diceresults.length===3 ? {kinds:effectKinds,
-        ranked:diceresults.map(die=>die.total), label:pool.effectLabel ?? basicEffect?.label ?? "Combat effect"} : null;
+        ranked:diceresults.map(die=>die.total), modifiers, attackBuilder:Boolean(pool?.abilityItem), label:pool.effectLabel ?? basicEffect?.label ?? "Combat effect"} : null;
     let messageData = {
         speaker: foundry.documents.ChatMessage.getSpeaker(pool ? { actor } : undefined),
         content: render,
@@ -98,9 +100,9 @@ export async function TaskCheck(actor = null, pool = null) {
 
     const effects=pool?.abilityPlan ? calculatedAbilityEffects(pool.abilityPlan,diceresults.map(die=>die.total),selectedmods.length) : null;
     if (pool?.abilityPlan?.effects.length && selectedmods.length) {
-        messageData.content += "<p>Modifiers were selected. Resolve this ability’s effects manually.</p>";
+        messageData.content += "<p>Modifiers were selected. Resolve this ability's effects manually.</p>";
     }
-    if (pool?.abilityItem && !pool.abilityPlan) messageData.content += "<p>Resolve this ability’s effects manually from its text.</p>";
+    if (pool?.abilityItem && !pool.abilityPlan) messageData.content += "<p>Resolve this ability's effects manually from its text.</p>";
     const message=await rollResult.toMessage(messageData);
     if (effects?.length && message?.id) {
         try {await postCalculatedAbilityEffects(message,effects,pool.effectLabel ?? "Ability");}

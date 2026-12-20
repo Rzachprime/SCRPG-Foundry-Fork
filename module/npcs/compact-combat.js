@@ -1,4 +1,4 @@
-import {EFFECT_MIME,combatDamageCard,secondaryEffectPart,validateCombatEffect} from "../combat-cards.js";
+import {EFFECT_MIME,combatDamageCard,readEffectDrop,secondaryEffectPart,validateCombatEffect} from "../combat-cards.js";
 import {activeCompactDamageActor,clearNpcDamage,compactDamageActorTypes,npcDamageState,queueNpcDamage,setNpcDamageOption} from "./damage-inbox.js";
 
 const CHIP_MIME="application/x-scrpg-npc-chip";
@@ -232,7 +232,8 @@ export function bindCompactNpcCombat(sheet, html) {
         const scope=controlScope(hit.zone);
         if (!scope) return;
         if (hit.internal) return run(dropChip(sheet,hit.zone,event,hit.zone.dataset.npcChipTray,scope));
-        const card=combatDamageCard(game.messages.get(event.dataTransfer.getData(EFFECT_MIME)));
+        const {message,number}=readEffectDrop(event.dataTransfer,game.messages);
+        const card=combatDamageCard(message,number);
         if (card) return run(dropDamage(sheet,scope,card,hit.panel));
         return run(dropChip(sheet,hit.zone,event,hit.tray?.dataset.npcChipTray ?? "pool",scope));
     },true);
