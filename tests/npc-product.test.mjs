@@ -120,7 +120,8 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
         actor.system.description = type === "lieutenant" ? "A rescue engineer who keeps a late watch over the harbor floodgates." : "Harbor workers trained to spot trouble, signal the watch, and keep people clear of the piers.";
         actor.system.notes = type === "lieutenant" ? "Stay near the sluice mechanism. Draw attention away from workers repairing it." : "Use the lower walkways as cover. Sound the warning bell if the upper bridge is cut off.";
         actor.items = [ability("Raise the Signal","signal","Use the lantern to draw the watch to your position."),
-            ability("Hold the Line","line","Guard the exit until everyone has cleared it.","R")];
+            ability("Hold the Line","line","Guard the exit until everyone has cleared it.","R"),
+            {id:"fire",name:"Fireside Ward",type:"power",system:{dieType:"d12",description:"<p>Glows in the dark.</p>"},getFlag(){}}];
         if (type === "minionGroup") {
             actor.system.counts.d6 = 5;
             actor.system.defeatedCount = 2;
@@ -151,7 +152,15 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
         assert.match(html,/data-npc-action="portrait-to-token"/);
         assert.match(html,/data-open-item="signal"/);
         assert.match(html,/data-npc-action="remove" data-item-id="signal"/);
-        assert.match(html,/data-npc-action="create" data-item-type="ability"/);
+        assert.match(html,/data-npc-action="create" data-item-type="ability"[^>]*>.*Add Ability/);
+        assert.match(html,/data-npc-action="create" data-item-type="power"[^>]*>.*Add Power/);
+        const powerRow = html.match(/<li class="item npc-row" data-item-id="fire">([\s\S]+?)<\/li>/)?.[1];
+        assert.match(powerRow ?? "", /Fireside Ward[\s\S]+<p>Glows in the dark\.<\/p>/);
+        assert.match(powerRow, /data-open-item="fire"/);
+        assert.doesNotMatch(powerRow, /Roll dice|d12/);
+        const viewOnly = markup({ ...data, editable: false });
+        assert.match(viewOnly, /Fireside Ward/);
+        assert.doesNotMatch(viewOnly, /data-npc-action="create"|data-open-item="fire"/);
         assert.match(html,type==="minionGroup"?/group-ability/:/roll-ability/);
         assert.equal((html.match(/name="system.notes"/g)??[]).length,1);
         if(type==="minionGroup") {

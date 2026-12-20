@@ -2,10 +2,10 @@ export const DIE_SIDES = Object.freeze([4, 6, 8, 10, 12]);
 export const BASIC_ACTIONS = Object.freeze(["Attack", "Boost", "Hinder", "Defend", "Overcome"]);
 export const VALID_NPC_ITEMS = Object.freeze({
     villain: ["power", "quality", "villainStatus", "ability", "mod", "villainApproach", "villainArchetype"],
-    lieutenant: ["ability"],
-    singleMinion: ["ability"],
+    lieutenant: ["power", "ability"],
+    singleMinion: ["power", "ability"],
     summon: ["ability", "minionForm"],
-    minionGroup: ["ability"]
+    minionGroup: ["power", "ability"]
 });
 
 export function dieSides(die) {

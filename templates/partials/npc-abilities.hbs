@@ -4,22 +4,22 @@
   {{#each entries}}
     <li class="item npc-row" data-item-id="{{id}}">
       <div class="npc-entry">
-        <strong>{{name}}</strong> <small>{{kind}}{{#if category}} · {{category}}{{/if}}{{#if page}} · p. {{page}}{{/if}}</small>
+        <strong>{{name}}</strong> {{#if kind}}<small>{{kind}}{{#if category}} · {{category}}{{/if}}{{#if page}} · p. {{page}}{{/if}}</small>{{/if}}
         <div class="npc-rules">{{{enrichedEffect}}}</div>
       </div>
       {{#if ../editable}}
       <div class="npc-buttons">
-        {{#if (eq kind "A")}}<button type="button" data-npc-action="{{../roll}}" data-item-id="{{id}}">Roll dice</button>{{/if}}
+        {{#if ../roll}}{{#if (eq kind "A")}}<button type="button" data-npc-action="{{../roll}}" data-item-id="{{id}}">Roll dice</button>{{/if}}{{/if}}
         <button type="button" data-open-item="{{id}}">Edit</button>
         <button type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">×</button>
       </div>
       {{/if}}
     </li>
   {{else}}
-    <li class="npc-empty">No entries yet. Drag a compatible ability here or create one.</li>
+    <li class="npc-empty">{{#if emptyHint}}{{emptyHint}}{{else}}No abilities yet.{{/if}}</li>
   {{/each}}
   </ol>
-  {{#if productAbilities}}{{#if editable}}
-  <button type="button" data-npc-action="create" data-item-type="ability">Add ability</button>
+  {{#if createType}}{{#if editable}}
+  <button type="button" data-npc-action="create" data-item-type="{{createType}}"><span aria-hidden="true">+</span> {{createLabel}}</button>
   {{/if}}{{/if}}
 </section>

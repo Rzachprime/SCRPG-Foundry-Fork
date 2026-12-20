@@ -39,14 +39,19 @@ test("lieutenant damage-save and twist outcomes match the one-die rules", () => 
     assert.deepEqual(lowerLieutenantDie("d4"), { knockedOut: true });
 });
 
-test("drag-and-drop creates independent embedded entries and preserves custom status rows", async () => {
+function installNPCSheetFixture() {
     globalThis.foundry = {
         appv1: { sheets: { ActorSheet: class {
+            get isEditable() { return this.actor.isOwner && !this.actor.readOnly; }
             async _onDropItemCreate(list) { return this.actor.createEmbeddedDocuments("Item", list); }
         } } },
         utils: { deepClone: structuredClone }
     };
     globalThis.ui = { notifications: { warn() {} } };
+}
+
+test("drag-and-drop creates independent embedded entries and preserves custom status rows", async () => {
+    installNPCSheetFixture();
     const { SCRPGVillainSheet, SCRPGLieutenantSheet } = await import("../module/sheets/SCRPGNPCSheets.js");
     const villain = new SCRPGVillainSheet();
     const custom = { name: "Custom Status", type: "villainStatus", system: { dieType: "d8" } };
@@ -79,7 +84,76 @@ test("drag-and-drop creates independent embedded entries and preserves custom st
     lieutenant.actor = { type: "lieutenant", isOwner: false };
     assert.equal(await lieutenant._onDropItemCreate({ type: "ability" }), false);
     lieutenant.actor.isOwner = true;
-    assert.equal(await lieutenant._onDropItemCreate(power), false);
+    assert.equal(await lieutenant._onDropItemCreate({ type: "quality" }), false);
+});
+
+test("minions, lieutenants and groups copy Power/Ability drops and create either inline without changing their roll dice", async () => {
+    installNPCSheetFixture();
+    const rolls = [];
+    const rendered = [];
+    foundry.dice = { Roll: class {
+        constructor(formula) { this.formula = formula; this.total = 4; }
+        evaluateSync() { rolls.push(this.formula); return this; }
+        async toMessage() {}
+    } };
+    foundry.documents = { ChatMessage: { getSpeaker: () => ({}), async create() {} } };
+    foundry.utils.escapeHTML = String;
+    const { SCRPGLieutenantSheet, SCRPGMinionSheet, SCRPGMinionGroupSheet, SCRPGSummonSheet } =
+        await import("../module/sheets/SCRPGNPCSheets.js");
+    const power = { _id: "world-power", type: "power", name: "Electric Armor",
+        system: { dieType: "d12", description: "Protective sparks." } };
+    const ability = { _id: "world-ability", type: "ability", name: "Discharge", system: { type: "A", dieType: "d10" } };
+    for (const [type, Sheet] of [["lieutenant", SCRPGLieutenantSheet], ["singleMinion", SCRPGMinionSheet],
+        ["minionGroup", SCRPGMinionGroupSheet]]) {
+        const sheet = new Sheet();
+        const writes = [];
+        const items = new Map();
+        sheet.actor = { type, isOwner: true, items, system: { dieType: "d6", counts: { d6: 1 } },
+            async createEmbeddedDocuments(kind, sources) {
+                assert.equal(kind, "Item");
+                writes.push(...sources);
+                return sources.map(source => {
+                    const id = "embedded-" + items.size;
+                    const embed = { ...source, id, sheet: { render: opened => rendered.push([source.type, opened]) } };
+                    items.set(id, embed);
+                    return embed;
+                });
+            } };
+        await sheet._onDropItemCreate([power, ability, { type: "quality" },
+            { ...ability, flags: { scrpg: { audience: "hero" } } }]);
+        assert.deepEqual(writes.map(item => item.type), ["power", "ability"]);
+        assert.equal(writes[0]._id, undefined);
+        assert.equal(writes[1]._id, undefined);
+        assert.notEqual(writes[0].system, power.system);
+        assert.equal(writes[0].system.description, power.system.description);
+        assert.equal(power._id, "world-power");
+        assert.equal(ability._id, "world-ability");
+        for (const itemType of ["power", "ability", "quality"]) {
+            await sheet.handleNPCAction("create", { dataset: { itemType } });
+        }
+        assert.deepEqual(writes.map(item => item.type), ["power", "ability", "power", "ability"]);
+        assert.deepEqual(rendered.splice(0), [["power", true], ["ability", true]]);
+
+        const rollAction = type === "minionGroup" ? "group-ability" : "roll-ability";
+        sheet.form = { querySelector: key => ({ value: key === "[data-active-tier]" ? "d6" : "1" }) };
+        await sheet.handleNPCAction(rollAction, { dataset: { itemId: "embedded-0" } });
+        assert.deepEqual(rolls, [], "a Power may not roll on this sheet");
+        await sheet.handleNPCAction(rollAction, { dataset: { itemId: "embedded-1" } });
+        assert.deepEqual(rolls.splice(0), ["d6"], "the Ability must roll only the actor/bucket's die");
+        assert.equal(sheet.actor.system.dieType, "d6");
+
+        sheet.actor.readOnly = true;
+        assert.equal(await sheet._onDropItemCreate(power), false);
+        await sheet.handleNPCAction("create", { dataset: { itemType: "power" } });
+        sheet.actor.readOnly = false;
+        sheet.actor.isOwner = false;
+        assert.equal(await sheet._onDropItemCreate(ability), false);
+        await sheet.handleNPCAction("create", { dataset: { itemType: "ability" } });
+        assert.equal(writes.length, 4);
+    }
+    const summon = new SCRPGSummonSheet();
+    summon.actor = { type: "summon", isOwner: true };
+    assert.equal(await summon._onDropItemCreate(power), false);
 });
 
 const root = process.env.FOUNDRY_APP_ROOT;

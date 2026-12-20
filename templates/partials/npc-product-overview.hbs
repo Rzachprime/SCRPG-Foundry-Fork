@@ -96,7 +96,8 @@
       {{#if editable}}<label>Alias <input name="system.alias" value="{{system.alias}}" /></label>
       {{else}}{{#if system.alias}}<p><strong>Alias:</strong> {{system.alias}}</p>{{/if}}{{/if}}
     </section>
-    {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title=productAbilityLabel entries=abilities editable=editable roll=abilityRoll productAbilities=true}}
+    {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Powers" entries=productPowers editable=editable createType="power" createLabel="Add Power" emptyHint="No powers yet. Drag a Power here or add one."}}
+    {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title=productAbilityLabel entries=abilities editable=editable roll=abilityRoll productAbilities=true createType="ability" createLabel="Add Ability" emptyHint="No abilities yet. Drag a compatible Ability here or add one."}}
     <section class="npc-section">
       <h3>Tactics</h3>
       {{#if editable}}<textarea name="system.notes" aria-label="Tactics" rows="4">{{system.notes}}</textarea>

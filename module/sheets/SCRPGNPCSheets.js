@@ -26,25 +26,27 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
             category: i.getFlag("scrpg", "category"),
             page: i.getFlag("scrpg", "page"),
             group: i.getFlag("scrpg", "villainGroup"),
-            effect: i.system.gameText
+            effect: type === "power" ? i.system.description : i.system.gameText
         }));
     }
 
     async getData(options) {
         const context = await super.getData(options);
         const system = this.actor.system;
-        const abilities = this.traitRows("ability");
-        for (const ability of abilities) {
-            ability.enrichedEffect = await foundry.applications.ux.TextEditor.implementation.enrichHTML(ability.effect ?? "");
-        }
         const productLabel = productLabels[this.actor.type];
+        const abilities = this.traitRows("ability");
+        // Powers on the single-die product cards are reference items only.
+        const productPowers = productLabel ? this.traitRows("power") : [];
+        for (const row of [...abilities, ...productPowers]) {
+            row.enrichedEffect = await foundry.applications.ux.TextEditor.implementation.enrichHTML(row.effect ?? "");
+        }
         return {
             ...context, system, npcName: this.actor.name, editable: this.isEditable,
             productNPC: Boolean(productLabel), productLabel,
             productLargeArt: ["lieutenant", "minionGroup"].includes(this.actor.type),
             productCount: 1, productAbilityLabel: abilities.length === 1 ? "Ability" : "Abilities",
             npcPortrait: this.actor.img, prototypeImage: this.actor.prototypeToken?.texture?.src,
-            dice, basicActions: BASIC_ACTIONS, abilities,
+            dice, basicActions: BASIC_ACTIONS, abilities, productPowers,
             savingDie: dice.map(d => ({ ...d, selected: d.value === system.dieType }))
         };
     }
@@ -78,7 +80,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     async _onDropItemCreate(itemData, event) {
-        if (!this.actor.isOwner) return false;
+        if (!this.isEditable || !this.actor.isOwner) return false;
         const entries = Array.isArray(itemData) ? itemData : [itemData];
         // A build template configures a villain without replacing existing custom traits or HP.
         const builds = this.actor.type === "villain"
@@ -141,7 +143,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
         }
         if (action === "create") {
             const type = button.dataset.itemType;
-            if (!VALID_NPC_ITEMS[this.actor.type].includes(type)) return;
+            if (!this.isEditable || !this.actor.isOwner || !VALID_NPC_ITEMS[this.actor.type]?.includes(type)) return;
             const system = type === "ability" ? { aux: "villain", type: "A" } : {};
             const [item] = await this.actor.createEmbeddedDocuments("Item", [{ type, name: "New " + type, system }]);
             item?.sheet?.render(true);
