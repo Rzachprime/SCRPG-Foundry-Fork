@@ -35,6 +35,12 @@ export default class SCRPGItemSheet extends foundry.appv1.sheets.ItemSheet {
         data.enrichedVillainStatusDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(this.object.system.description ?? "");
 
         data.config = CONFIG.SCRPG;
+        if (this.item.type === "heroMinion") {
+            data.availableMinionForms = this.item.actor?.items.filter(item => item.type === "minionForm") ?? [];
+        }
+        if (this.item.type === "minionForm") {
+            data.showMinionFormBonus = !this.item.actor || ["hero","summon"].includes(this.item.actor.type);
+        }
         data.bookItemStyles = ["power", "quality"].includes(this.item.type)
             && game.settings.get("scrpg", "heroSheetLayout") === "book";
         data.bookItemCanEdit = this.isEditable && this.item.isOwner;

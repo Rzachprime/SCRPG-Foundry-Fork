@@ -1667,3 +1667,12 @@
 }
 .scrpg-hero-effect-actions button img { display:block; width:1rem; height:1rem; border:0; }
 .SCRPG .scrpg-effect-roll { width:auto; padding:.15rem .36rem; }
+
+/* Item actions are in a separate dialog, not a menu clipped inside a row. */
+.SCRPG .scrpg-row-tools { display:flex; justify-content:center; align-items:center; gap:.16rem; }
+.SCRPG .item-manage {
+  width:auto; min-width:1.5rem; height:1.5rem; padding:.05rem .22rem; line-height:1; font-weight:bold;
+}
+.SCRPG .minion-form-table .minionForm-child:last-child {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.15rem;
+}

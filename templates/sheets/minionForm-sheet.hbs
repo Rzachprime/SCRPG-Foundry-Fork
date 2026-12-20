@@ -9,7 +9,7 @@
         <table class="villain-abilities box-border">
             <tr>
                 <th>{{localize "SCRPG.sheet.description"}}</th>
-                {{#if (eq this.item.actor.system.type "hero")}}
+                {{#if showMinionFormBonus}}
                 <th>{{localize "SCRPG.sheet.bonus"}}</th>
                 {{/if}}
             </tr>
@@ -20,7 +20,7 @@
                     editable=editable}}
                 </td>
                 {{!-- Bonus required to apply form --}}
-                {{#if (eq this.item.actor.system.type "hero")}}
+                {{#if showMinionFormBonus}}
                 <td class="top-align">
                     <select name="system.bonus">
                         {{selectOptions config.bonus selected=item.system.bonus localize=true}}

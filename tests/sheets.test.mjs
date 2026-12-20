@@ -172,6 +172,8 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         assert.match(minions, /class="upgrade-minion"/);
         assert.match(minions, /data-item-id="Beacon"/);
         assert.equal(summons.includes("scrpg-book-summon-sheet"), style === "book");
+        assert.match(minions,/class="item-manage" aria-label="Manage Signal Construct"/);
+        assert.match(minions,/data-minion-form-target/);
         assert.equal(minions.includes("scrpg-book-minion-sheet"), style === "book");
         assert.match(minions, /(?:minionForm-item|minionForm-parent)[^>]+data-item-id="SignalConstruct"/);
     }

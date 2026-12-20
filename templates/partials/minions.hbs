@@ -8,10 +8,10 @@
 <div class="minion-form-list item-list">
     {{!-- Table to displaying available minion forms --}}
     <div class="villain-abilities box-border minion-form-table">
-        <div class={{#if (eq actor.system.type "hero" )}}"minion-form-title"{{else}}"villain-minion-form-title"{{/if}}>
+        <div class={{#if (eq actor.type "hero" )}}"minion-form-title"{{else}}"villain-minion-form-title"{{/if}}>
             <div class="minion-form-title-child">{{localize "SCRPG.sheet.name"}}</div>
             <div class="minion-form-title-child">{{localize "SCRPG.sheet.description"}}</div>
-            {{#if (eq actor.system.type "hero")}}
+            {{#if (eq actor.type "hero")}}
             <div class="minion-form-title-child">{{localize "SCRPG.sheet.bonus"}}</div>
             {{/if}}
             <div class="minion-form-title-child">
@@ -23,7 +23,7 @@
         </div>
         {{!-- Displays all minion forms the character has --}}
         {{#each actor.minionForm as |minionForm id|}}
-        <div class={{#if (eq ../actor.system.type "hero" )}}"minionForm-item minionForm-parent
+        <div class={{#if (eq ../actor.type "hero" )}}"minionForm-item minionForm-parent
             item"{{else}}"minionForm-item villain-minionForm-parent item"{{/if}} data-item-id="{{minionForm._id}}">
             <div class="minionForm-child">
                 {{name}}
@@ -31,7 +31,7 @@
             <div class="minionForm-child">
                 <div>{{{system.description}}}</div>
             </div>
-            {{#if (eq ../actor.system.type "hero")}}
+            {{#if (eq ../actor.type "hero")}}
             <div class="minionForm-child">
                 {{getLocalizeMinionBonus system.bonus}}
             </div>
@@ -41,6 +41,8 @@
                 <a title='{{localize "SCRPG.button.displayMinionForm"}}' class="roll-item">
                     <i class="fas fa-comment-alt"></i>
                 </a>
+                {{#if @root.editable}}<button type="button" class="item-manage" aria-label="Manage {{name}}" title="Edit or delete {{name}}">⋯</button>{{/if}}
+
             </div>
         </div>
         {{/each}}
@@ -61,7 +63,7 @@
 </div>
 <div class="heroMinion-list item-list box-border">
     {{#each actor.heroMinion as |heroMinion id|}}
-    <div class="heroMinion-item item" data-item-id="{{heroMinion._id}}">
+    <div class="heroMinion-item item" data-item-id="{{heroMinion._id}}" {{#if (and @root.editable (eq @root.actor.type "hero"))}}data-minion-form-target{{/if}}>
         <table class="villain-abilities box-border minion-stats">
             <tr>
                 <th colspan="2" class="minion-title">
@@ -86,7 +88,7 @@
                 <td>{{getLocalizeMinionAbility system.action}}</td>
             </tr>
             <tr>
-                {{#if (eq ../actor.system.type "hero")}}
+                {{#if (eq ../actor.type "hero")}}
                 <th>{{localize "SCRPG.minion.form"}}</th>
                 {{else}}
                 <th>{{localize "SCRPG.minion.ability"}}</th>

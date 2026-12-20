@@ -11,9 +11,9 @@
                 <th>
                     {{localize "SCRPG.minion.action"}}
                 </th>
-                {{#unless (eq this.item.actor.system.type "minion")}}
+                {{#unless (eq item.actor.type "minion")}}
                 <th>
-                    {{#unless (eq this.item.actor.system.type "hero")}}
+                    {{#unless (eq item.actor.type "hero")}}
                     {{localize "SCRPG.minion.ability"}}
                     {{else}}
                     {{localize "SCRPG.minion.form"}}
@@ -31,13 +31,13 @@
                         {{selectOptions config.actionType selected=item.system.action localize=true}}
                     </select>
                 </td>
-                {{#unless (eq this.item.actor.system.type "minion")}}
+                {{#unless (eq item.actor.type "minion")}}
                 <td>
                     {{!-- Drop down to select the form that it can take --}}
                     {{!-- list is generated from character options --}}
                     <select name="system.form">
                                                 <option value="N/A" {{scrpgSelected @root.item.system.form "N/A"}}>N/A</option>
-                        {{#each this.item.actor.minionForm as |minionForm|}}
+                        {{#each availableMinionForms as |minionForm|}}
                         <option value="{{name}}" {{scrpgSelected @root.item.system.form name}}>{{name}}</option>
                         {{/each}}
                     </select>

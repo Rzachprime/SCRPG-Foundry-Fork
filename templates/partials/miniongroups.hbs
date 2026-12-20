@@ -27,6 +27,8 @@
                 <a title='{{localize "SCRPG.button.displayMinionForm"}}' class="roll-item">
                     <i class="fas fa-comment-alt"></i>
                 </a>
+                {{#if @root.editable}}<button type="button" class="item-manage" aria-label="Manage {{name}}" title="Edit or delete {{name}}">⋯</button>{{/if}}
+
             </div>
         </div>
         {{/if}}

@@ -31,24 +31,6 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             tabs: [{ navSelector: ".sheet-tabs", contentSelector: ".sheet-body", initial: "info" }]
         })
     }
-    itemContextMenu = [
-        {
-            name: game.i18n.localize("SCRPG.button.edit"),
-            icon: '<i class="fas fa-edit"></i>',
-            callback: element => {
-                const item = this.actor.items.get(element.data("item-id"));
-                item.sheet.render(true);
-            }
-        },
-        {
-            name: game.i18n.localize("SCRPG.button.delete"),
-            icon: '<i class="fas fa-trash"></i>',
-            callback: element => {
-                this.actor.deleteEmbeddedDocuments("Item", [element.data("item-id")])
-            }
-        }
-    ]
-
     get template() {
         if (this.actor.type == "hero" || this.actor.type == "villain") {
             return "systems/scrpg/templates/sheets/heroCharacter-sheet.hbs";
@@ -384,15 +366,9 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
 
         if (this.actor.isOwner) {
 
-            new foundry.applications.ux.ContextMenu.implementation(html, ".ability-item", this.itemContextMenu, { jQuery: true });
-            new foundry.applications.ux.ContextMenu.implementation(html, ".power-item", this.itemContextMenu, { jQuery: true });
-            new foundry.applications.ux.ContextMenu.implementation(html, ".quality-item", this.itemContextMenu, { jQuery: true });
-            new foundry.applications.ux.ContextMenu.implementation(html, ".villain-status-item", this.itemContextMenu, { jQuery: true });
-            new foundry.applications.ux.ContextMenu.implementation(html, ".mod-item", this.itemContextMenu, { jQuery: true });
-            new foundry.applications.ux.ContextMenu.implementation(html, ".environmentTwist-item", this.itemContextMenu, { jQuery: true });
-            new foundry.applications.ux.ContextMenu.implementation(html, ".heroMinion-item", this.itemContextMenu, { jQuery: true });
-            new foundry.applications.ux.ContextMenu.implementation(html, ".minionForm-item", this.itemContextMenu, { jQuery: true });
-            new foundry.applications.ux.ContextMenu.implementation(html, ".initiativeActor-item", this.itemContextMenu, { jQuery: true });
+            const managedItems = ".ability-item, .power-item, .quality-item, .villain-status-item, .mod-item, .environmentTwist-item, .heroMinion-item, .minionForm-item, .initiativeActor-item";
+            html.on("contextmenu", managedItems, this._onManageItem.bind(this));
+            html.find(".item-manage").click(this._onManageItem.bind(this));
 
             //item creation
             html.find(".item-create").click(this._onItemCreate.bind(this));
@@ -626,21 +602,58 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         dice.OutRoll(this.actor.system.out);
     }
 
-    //deletes the closest item
+    _managedItem(id) {
+        if (!id || !this.isEditable || !this.actor.isOwner) return null;
+        return this.actor.items.get(id) ?? null;
+    }
+
+    async _onManageItem(event) {
+        if (event.type === "contextmenu" && event.target?.closest("input, textarea, select, [contenteditable]")) return;
+        const id = event.currentTarget.closest(".item")?.dataset.itemId;
+        const item = this._managedItem(id);
+        if (!item) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (this._itemActionsOpen) return;
+        this._itemActionsOpen = true;
+        try {
+            const action = await foundry.applications.api.DialogV2.wait({
+                window: {title:"Item Actions"},
+                content: "<p><strong>" + foundry.utils.escapeHTML(item.name) + "</strong></p>",
+                buttons: [
+                    {action:"edit", label:"Edit", icon:"fa-solid fa-pen"},
+                    {action:"delete", label:"Delete…", icon:"fa-solid fa-trash"},
+                    {action:"cancel", label:"Cancel", type:"button", default:true}
+                ]
+            });
+            if (action === "edit") this._openManagedItem(id);
+            if (action === "delete") await this._confirmItemDelete(id);
+        } finally { this._itemActionsOpen = false; }
+    }
+
+    _openManagedItem(id) {
+        const item = this._managedItem(id);
+        return item?.sheet?.render(item.sheet.isV2 ? {force:true} : true);
+    }
+
+    async _confirmItemDelete(id) {
+        const item = this._managedItem(id);
+        if (!item || this._itemDeleteOpen) return;
+        this._itemDeleteOpen = true;
+        try {
+            const name = foundry.utils.escapeHTML(item.name);
+            const confirmed = await foundry.applications.api.DialogV2.confirm({
+                window: {title:"Delete item?"},
+                content: "<p>Remove <strong>" + name + "</strong> from this sheet? The compendium original is not changed.</p>",
+                yes: {label:"Delete"}, no:{label:"Cancel"}
+            });
+            if (confirmed && this._managedItem(id)) return await this.actor.deleteEmbeddedDocuments("Item", [id]);
+        } finally { this._itemDeleteOpen = false; }
+    }
+
     _onItemDelete(event) {
         event.preventDefault();
-        let element = event.currentTarget;
-        let itemId = element.closest(".item").dataset.itemId;
-
-        let d = foundry.appv1.api.Dialog.confirm({
-            title: "Delete",
-            content: "<p>Are you sure you want to delete this item?</p>",
-            yes: () => this.actor.deleteEmbeddedDocuments("Item", [itemId]),
-            no: () => console.log("Foundry VTT | Item with id [" + itemId + "] was not deleted"),
-            defaultYes: false
-        });
-
-        return d
+        return this._confirmItemDelete(event.currentTarget.closest(".item")?.dataset.itemId);
     }
 
     //deletes all
@@ -694,14 +707,9 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         return d;
     }
 
-    //Opens item sheet so it can be edited
     _onItemEdit(event) {
         event.preventDefault();
-        let element = event.currentTarget;
-        let itemId = element.closest(".item").dataset.itemId;
-        let item = this.actor.items.get(itemId);
-
-        item.sheet.render(true)
+        return this._openManagedItem(event.currentTarget.closest(".item")?.dataset.itemId);
     }
 
     //edit items on character sheet
@@ -1375,6 +1383,29 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         }
     }
 
+    async _assignDroppedMinionForm(row, form) {
+        if (!this.isEditable || !this.actor.isOwner || this.actor.type !== "hero" || form?.type !== "minionForm") return false;
+        const target = this.actor.items.get(row?.dataset.itemId);
+        const name = String(form.name ?? "").trim();
+        if (target?.type !== "heroMinion" || !name || name === "N/A") return false;
+        const forms = this.actor.items.filter(item => item.type === "minionForm" && item.name === name);
+        if (forms.length > 1) {
+            ui.notifications.warn("More than one Minion Form has this name. Rename the forms so the roster can tell them apart.");
+            return false;
+        }
+        if (forms.length && forms[0].uuid !== form.uuid && forms[0].getFlag?.("scrpg","minionFormSource") !== form.uuid) {
+            ui.notifications.warn("This Hero already has a different Minion Form with that name.");
+            return false;
+        }
+        if (!forms.length) {
+            const data = form.toObject();
+            delete data._id;
+            data.flags = {...data.flags, scrpg:{...data.flags?.scrpg,minionFormSource:form.uuid}};
+            await this.actor.createEmbeddedDocuments("Item",[data]);
+        }
+        return target.update({"system.form":name});
+    }
+
     async _onDropItem(event, data) {
         if (!this.actor.isOwner) return false;
         const item = await Item.implementation.fromDropData(data);
@@ -1387,6 +1418,10 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         {
             return false;
         }
+
+        const formTarget = this.actor.type === "hero" && itemData.type === "minionForm"
+            ? event.target?.closest?.("[data-minion-form-target]") : null;
+        if (formTarget) return this._assignDroppedMinionForm(formTarget,item);
 
         switch (itemData.type) {
             case "principles":
