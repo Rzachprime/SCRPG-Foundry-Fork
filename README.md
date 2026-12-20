@@ -41,7 +41,7 @@ This is an unofficial package and a copy of the rulebook will be required to use
 Open **Compendium Packs → Browse Compendiums** to search available Actor and Item
 packs together. Filter by entry type, source, or, for abilities, zone, timing, and basic action.
 Click an entry name to open it, or drag it to a compatible sheet or sidebar. Results
-show a book and page when the source pack provides that information.
+show the Item picture, and a book and page when the source pack provides them.
 
 The browser respects pack visibility. It does not enable the separate private
 library or make its GM-only packs visible to players.

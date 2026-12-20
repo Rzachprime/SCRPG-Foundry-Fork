@@ -1,5 +1,5 @@
 const DOCUMENT_TYPES = new Set(["Actor", "Item"]);
-const COMMON_FIELDS = ["flags.scrpg.source", "flags.scrpg.page", "flags.scrpg.section"];
+const COMMON_FIELDS = ["img", "flags.scrpg.source", "flags.scrpg.page", "flags.scrpg.section"];
 const ITEM_FIELDS = [...COMMON_FIELDS, "flags.scrpg.villainGroup", "system.aux", "system.type", "system.icon"];
 const ACTOR_TYPES = {
     hero: "Hero", villain: "Villain", scene: "Scene", challenge: "Challenge", adventure: "Adventure",
@@ -59,8 +59,10 @@ export function createBrowserEntry(pack, record, packageTitle) {
     }
     const page = (typeof flag.page === "number" && Number.isFinite(flag.page)) || typeof flag.page === "string"
         ? String(flag.page).trim() : "";
+    const img = cleanText(record.img);
+    const thumbnail = /^(?:icons|systems|modules|worlds)\/(?!\/)[^?#\\]+$/i.test(img) && !img.split("/").includes("..") ? img : "";
     return {
-        id: record._id, uuid: pack.getUuid(record._id), documentType: pack.documentName,
+        id: record._id, uuid: pack.getUuid(record._id), documentType: pack.documentName, thumbnail,
         packId: pack.collection, packName, name: record.name, kind, source, page, zone, action, basicActions,
         search: normalizeSearch([record.name, kind, source, flag.source, flag.section, packName, zone, action, ...basicActions].join(" "))
     };

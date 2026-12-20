@@ -29,6 +29,11 @@
     border: 0; background: transparent; color: inherit; padding: 0; height: auto;
     text-align: left; font-weight: 700; white-space: normal; justify-content: flex-start;
 }
+.scrpg-compendium-results .scrpg-compendium-entry { display: inline-flex; align-items: center; gap: .45rem; max-width: 100%; }
+.scrpg-compendium-thumbnail {
+    width: 32px; height: 32px; flex: 0 0 32px;
+    object-fit: contain; image-rendering: pixelated; border: 0;
+}
 .scrpg-compendium-results .scrpg-compendium-entry:hover { text-decoration: underline; }
 .scrpg-compendium-page { justify-content: center; }
 .scrpg-compendium-page button { width: 2.5rem; }

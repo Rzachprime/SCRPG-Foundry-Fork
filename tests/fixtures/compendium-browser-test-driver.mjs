@@ -28,7 +28,7 @@ const documents = Array.from({length:52},(_,i)=>({
     type: "power", flags:{scrpg:{source:"Core Rulebook",page:100+i}}
 }));
 documents.push({_id:"0000000000000100",name:"Climactic Finish",type:"ability",
-    flags:{scrpg:{source:"The Guise Book",page:37}},system:{aux:"red",type:"A"}});
+    img:"modules/scrpg-private-library/ability-icons/r01-c01.png",flags:{scrpg:{source:"The Guise Book",page:37}},system:{aux:"red",type:"A"}});
 const pack = {
     visible:true, collection:"world.test", documentName:"Item", title:"Test",
     metadata:{}, getIndex:async()=>new Map(documents.map(r=>[r._id,r])),
@@ -76,6 +76,7 @@ try {
     query.dispatchEvent(new Event("input"));
     const entry=$("tbody button");
     check(entry?.textContent==="Climactic Finish","clear + name search did not find ability");
+    check(entry.querySelector("img")?.getAttribute("src")?.endsWith("/r01-c01.png"),"Item thumbnail absent");
     const dt=new DataTransfer();
     entry.dispatchEvent(new DragEvent("dragstart",{bubbles:true,cancelable:true,dataTransfer:dt}));
     const payload=JSON.parse(dt.getData("text/plain"));

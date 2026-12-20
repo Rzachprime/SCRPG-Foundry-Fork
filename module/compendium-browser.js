@@ -24,7 +24,18 @@ function appendEntry(tbody, entry) {
     button.type = "button";
     button.className = "scrpg-compendium-entry";
     button.dataset.uuid = entry.uuid;
-    button.textContent = entry.name;
+    if (entry.thumbnail) {
+        const image = document.createElement("img");
+        image.src = entry.thumbnail;
+        image.alt = "";
+        image.loading = "lazy";
+        image.draggable = false;
+        image.className = "scrpg-compendium-thumbnail";
+        button.append(image);
+    }
+    const label = document.createElement("span");
+    label.textContent = entry.name;
+    button.append(label);
     button.draggable = true;
     button.title = "Open or drag to a compatible sheet or sidebar";
     nameCell.append(button);
