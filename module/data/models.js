@@ -86,7 +86,7 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
             const row = {id:"",uuid:"",name:"",category:"scene",severity:"minor",description:"",effect:""};
             return [key,new fields.ArrayField(new fields.SchemaField(fieldsFor(fields,row,htmlPaths,"twistLog")),options)];
         }
-        if (path === "advancedDoomsdayIds") {
+        if (path === "advancedDoomsdayIds" || path === "summonUuids") {
             return [key,new fields.ArrayField(new fields.StringField({required:true,nullable:false,blank:false}),options)];
         }
         if (path === "resolutionRows") {

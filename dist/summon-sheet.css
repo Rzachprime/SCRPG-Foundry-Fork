@@ -84,3 +84,14 @@
     overflow:hidden;
     text-overflow:ellipsis;
 }
+.scrpg-summons-roster .summon-roster-columns {display:grid;grid-template-columns:minmax(10rem,1fr) minmax(15rem,1.6fr);gap:.65rem;min-height:0;}
+.scrpg-summons-roster .summon-roster-list,.scrpg-summons-roster .summon-roster-inspector {overflow:auto;max-height:30rem;overflow-wrap:anywhere;}
+.scrpg-summons-roster .summon-roster-list ul {list-style:none;padding:0;margin:0;}
+.scrpg-summons-roster .summon-roster-list li {margin:.35rem 0;}
+.scrpg-summons-roster [data-summon-select] {display:flex;align-items:center;text-align:left;gap:.5rem;padding:.3rem;min-height:2.65rem;line-height:1.15;white-space:normal;}
+.scrpg-summons-roster [aria-pressed="true"] {outline:2px solid currentColor;outline-offset:-3px;}
+.scrpg-summons-roster .summon-roster-detail-header {display:flex;align-items:center;gap:.55rem;}
+.scrpg-summons-roster .summon-roster-detail-header p {margin:.25rem 0;}
+.scrpg-summons-roster .summon-roster-detail-header img,.scrpg-summons-roster [data-summon-select] img {width:2.75rem;height:2.75rem;object-fit:contain;flex:none;}
+.scrpg-summons-roster .summon-roster-inspector details {margin:.45rem 0;}
+@media (max-width:520px) {.scrpg-summons-roster .summon-roster-columns {grid-template-columns:minmax(0,1fr);}.scrpg-summons-roster .summon-roster-list {max-height:12rem;}}

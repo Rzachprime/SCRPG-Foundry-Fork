@@ -272,6 +272,7 @@
     "ACTOR.TypeSingleminion": "Minion (Individual)",
     "ACTOR.TypeSidekick": "Sidekick",
     "ACTOR.TypeSummon": "Summon",
+    "ACTOR.TypeSummonsRoster": "Summons Roster",
     "ACTOR.TypeLieutenant": "Lieutenant",
     "ACTOR.TypeMiniongroup": "Minion Control",
     "ACTOR.TypeSingleMinion": "Minion (Individual)",

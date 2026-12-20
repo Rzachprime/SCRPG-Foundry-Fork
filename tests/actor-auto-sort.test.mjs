@@ -52,7 +52,7 @@ test("bootstrap registers the create-only sorter and every manifest Actor type h
     const expected = {
         hero: "Heroes", villain: "Villains", lieutenant: "Lieutenants",
         singleMinion: "Individual Minions", sidekick: "Sidekicks", minionGroup: "Minion Control",
-        minion: "Minion Rosters (Legacy)", summon: "Summons",
+        minion: "Minion Rosters (Legacy)", summon: "Summons", summonsRoster: "Summons Rosters",
         scene: "Scenes", challenge: "Challenges", twist: "Twists", adventure: "Adventures", environment: "Environments"
     };
     assert.deepEqual(Object.keys(manifest.documentTypes.Actor).sort(), Object.keys(expected).sort());

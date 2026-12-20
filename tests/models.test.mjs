@@ -24,7 +24,7 @@ function oldDefaults(group, type) {
 test("manifest declares every legacy document type and rich-text path without a runtime template", async () => {
     await assert.rejects(access(src("template.json")), {code: "ENOENT"});
     for (const [doc, legacyGroup] of Object.entries(legacy)) {
-        assert.deepEqual(Object.keys(manifest.documentTypes[doc]).filter(type=>!["adventure","challenge","twist","sidekick"].includes(type)), legacyGroup.types);
+        assert.deepEqual(Object.keys(manifest.documentTypes[doc]).filter(type=>!["adventure","challenge","twist","sidekick","summonsRoster"].includes(type)), legacyGroup.types);
         for (const type of legacyGroup.types) {
             const paths = manifest.documentTypes[doc][type].htmlFields ?? [];
             assert.deepEqual(paths, HTML_PATHS[doc][type] ?? []);
@@ -237,4 +237,12 @@ test("native Foundry Sidekick schema round-trips hero link, starting die, art te
     assert.deepEqual(Object.fromEntries(["heroUuid","appearance","startingDie","dieType","active","knockedOut"].map(key=>[key,sidekick.toObject()[key]])),
         {heroUuid:"Actor.hero",appearance:"Blue coat",startingDie:"d10",dieType:"d6",active:true,knockedOut:false});
     assert.deepEqual(manifest.documentTypes.Actor.sidekick.htmlFields, HTML_PATHS.Actor.sidekick);
+});
+
+test("native Summons Roster schema saves more than twelve world Actor references", {skip: !root}, async () => {
+    const models = createDataModels(await baseCore());
+    const summonUuids = Array.from({length:24},(_,i)=>"Actor.summon"+i);
+    const roster = new models.Actor.summonsRoster({summonUuids}, {strict:true});
+    assert.deepEqual(roster.toObject().summonUuids, summonUuids);
+    assert.deepEqual(manifest.documentTypes.Actor.summonsRoster.htmlFields, HTML_PATHS.Actor.summonsRoster);
 });

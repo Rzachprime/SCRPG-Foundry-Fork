@@ -146,6 +146,12 @@ step after a scene or clear the knockout at the start of a new issue.
 Forms** on the Hero sheet and drag one onto an editable world Summon, its linked
 Summon row, or an existing minion card. This copies or assigns the form without
 spending a bonus or applying its effects automatically.
+
+To group Summons, create an Actor of type **Summons Roster** and drop world
+Summon Actors onto its sheet. There is no twelve-member limit. Select a Summon
+to inspect its Overview or Combat, or use **Open source sheet** to make
+changes or roll there. Unlinking a Summon doesn't dismiss or delete it.
+
 ### Binding hero ability traits
 
 Drop an Ability on a Hero to assign its printed trait placeholders, such as

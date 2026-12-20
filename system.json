@@ -137,6 +137,7 @@
                     "notes"
                 ]
             },
+            "summonsRoster": {"htmlFields": []},
             "minionGroup": {
                 "htmlFields": [
                     "notes"

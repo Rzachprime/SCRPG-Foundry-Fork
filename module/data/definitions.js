@@ -331,6 +331,7 @@ export const MODEL_DEFAULTS = {
             "durationNotes": "",
             "dismissed": false
         },
+        "summonsRoster": {"summonUuids": []},
         "minionGroup": {
             "alias": "",
             "description": "",
@@ -479,6 +480,7 @@ export const HTML_PATHS = {
         "summon": [
             "notes"
         ],
+        "summonsRoster": [],
         "minionGroup": [
             "notes"
         ]
