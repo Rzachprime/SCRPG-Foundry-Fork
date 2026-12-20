@@ -121,16 +121,17 @@ Mark timers separately from successes. Enable the linked-challenge area and
 drop the next Challenge Actor there. Use **Continue to Next Challenge** after
 resolution. The **Guidelines & Art** tab holds a reference and optional art.
 
-For a **Doomsday Device**, drop the world Challenge Actor onto the Scene Actor's
-**Initiative** section. An unresolved device advances the Scene Tracker by one
-when selected to act, once per round. **Reset for Next Round** lets it advance
-again. This does not mark the Challenge's own timer.
+Drop Actors onto a Scene Actor's **Initiative** section to add participants.
+**Add Scene to Tracker** adds the current Scene Actor itself. A world Doomsday
+Device advances the Scene Tracker by one on its turn while unresolved, once
+per round. **Reset for Next Round** lets it advance again. Tracker-linked
+timer rows and one-success-per-round reminders do not automate progress.
 
-Private Scene Actors have **Twists That Have Occurred**; private Adventure
-Actors have **Current Events**. Drop a Twist or create one there. These entries
-record what happened even if the reusable Twist is edited later. Use **Linked
-Twists** on a Challenge to keep its candidate twists nearby. Do not share a
-planning Actor with players if it contains GM notes or twists.
+The GM's **Notes** tab includes GM notes and **Twists That Have Occurred**.
+The notes are saved in a separate private Journal; they are not the Scene
+Description. Scene Twist history and Adventure **Current Events** are writable
+only on private planning Actors. Drop a Twist, or use **+** to create and
+link a reusable Twist. Challenge sheets have a dedicated **Twists** panel.
 
 ### Sidekicks and Summons
 

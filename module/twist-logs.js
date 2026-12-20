@@ -5,6 +5,10 @@ export const TWIST_LOG_LIMIT = 100;
 const SUPPORTED = new Set(["scene", "adventure", "challenge"]);
 const selected = new WeakMap();
 const busy = new WeakSet();
+const notesBusy = new WeakSet();
+const notesDrafts = new WeakMap();
+const NOTES_MAX = 24000;
+const NOTES_PAGE_FLAG = "sceneGmNotesPage";
 const clean = (value, max) => String(value ?? "").trim().slice(0, max);
 
 export function twistSnapshot(source, id) {
@@ -25,8 +29,9 @@ export function removeTwist(rows, id) {
     return next.length === rows.length ? null : next;
 }
 
-const privateWorldActor = actor => !actor.pack && typeof actor.testUserPermission === "function" &&
-    !Array.from(game.users ?? []).some(user => !user.isGM && actor.testUserPermission(user,"LIMITED"));
+const isPrivate = doc => typeof doc?.testUserPermission === "function" && Number(doc.ownership?.default ?? 0) <= 0 &&
+    !Array.from(game.users ?? []).some(user => !user.isGM && doc.testUserPermission(user,"LIMITED"));
+const privateWorldActor = actor => !actor.pack && !actor.isToken && !actor.parent && isPrivate(actor);
 const editable = sheet => game.user.isGM && sheet.isEditable && sheet.actor.isOwner && privateWorldActor(sheet.actor);
 const actorClass = () => foundry.documents.Actor.implementation;
 const canCreate = () => game.user.isGM && actorClass().canUserCreate(game.user);
@@ -57,20 +62,24 @@ async function addManual(sheet) {
     return editLog(sheet, async actor => {
         if (current(actor).length >= TWIST_LOG_LIMIT) return warn("This Twist log is full.");
         const fields = await foundry.applications.api.DialogV2.input({
-            window:{title:"Log a new Twist"},
-            content:`<p>This creates a reusable Twist in the Actors directory and adds a snapshot here.</p>
+            window:{title:actor.type === "challenge" ? "Create and link a Twist" : "Log a new Twist"},
+            content:`<p>This creates a reusable world Twist in the Actors directory and adds a snapshot here.</p>
                 <label>Name <input type="text" name="name" maxlength="180" required /></label>
                 <label>Category <select name="category"><option value="environment">Environment</option><option value="scene" ${actor.type === "scene" ? "selected" : ""}>Scene</option><option value="challenge" ${actor.type === "challenge" ? "selected" : ""}>Challenge</option><option value="story" ${actor.type === "adventure" ? "selected" : ""}>Story</option></select></label>
                 <label>Severity <select name="severity"><option value="minor">Minor</option><option value="major">Major</option></select></label>
                 <label>Description <textarea name="description" maxlength="6000" rows="3"></textarea></label>
                 <label>Effect <textarea name="effect" maxlength="6000" rows="3"></textarea></label>`,
-            ok:{label:"Create and log"}, rejectClose:false
+            ok:{label:actor.type === "challenge" ? "Create and link" : "Create and log"}, rejectClose:false
         });
         if (!fields || !editable(sheet) || !canCreate()) return;
         const snapshot = twistSnapshot({name:fields.name,system:fields}, id());
         if (!snapshot) return warn("Enter a name and valid category and severity.");
         const {name,category,severity,description,effect} = snapshot;
-        const twist = await actorClass().create({name,type:"twist",system:{category,severity,description,effect}});
+        const folder = game.folders?.find?.(candidate=>candidate.name === "Twists" && candidate.type === "Actor" &&
+            !candidate.pack && !candidate.folder && !candidate._source?.folder);
+        // The standard createActor sorter creates/reuses the world folder if it is absent.
+        const twist = await actorClass().create({name,type:"twist",ownership:{default:0},
+            ...(folder?.id ? {folder:folder.id} : {}),system:{category,severity,description,effect}});
         if (!twist) return;
         if (!editable(sheet)) return warn("The reusable Twist was created, but this log is no longer editable.");
         try { return append(actor,twist); }
@@ -93,6 +102,129 @@ function renderText(value) {
     return safe.content.textContent.trim();
 }
 
+function sceneNotesJournal(actor) {
+    const matches = Array.from(game.journal ?? []).filter(doc=>doc.flags?.scrpg?.sceneGmNotesActorUuid === actor.uuid);
+    if (matches.length > 1) throw Error("More than one journal is linked to this Scene's GM Notes. Resolve the duplicate in Journals before editing.");
+    const journal = matches[0];
+    if (!journal) return {};
+    // Explicitly private for future players as well as every currently configured user.
+    if (!journal.isOwner || !isPrivate(journal)) throw Error("This Scene's GM Notes journal is shared. Make it private in Journals before editing notes here.");
+    const pages = Array.from(journal.pages ?? []).filter(doc=>doc.type === "text" && doc.flags?.scrpg?.[NOTES_PAGE_FLAG]);
+    if (pages.length !== 1) throw Error("This Scene's GM Notes page is missing or duplicated in its linked journal.");
+    const page = pages[0];
+    if (!isPrivate(page)) throw Error("This Scene's GM Notes page is shared. Make it private in Journals before editing notes here.");
+    return {journal,page};
+}
+
+function notesMarkup(text) {
+    const pre = element("pre");
+    pre.append(element("span",text));
+    return pre.outerHTML;
+}
+
+function readNotesMarkup(value) {
+    const safe = document.createElement("template");
+    safe.innerHTML = value;
+    const pre = safe.content.firstElementChild;
+    return pre?.tagName === "PRE" && safe.content.children.length === 1 ? pre.textContent : renderText(value);
+}
+
+function canEditSceneNotes(sheet) {
+    const actor = sheet.actor;
+    return game.user.isGM && actor?.type === "scene" && actor.uuid && !actor.pack && !actor.isToken && !actor.parent &&
+        actor.isOwner && sheet.isEditable;
+}
+
+function attachSceneNotes(sheet,panel,prefix) {
+    const actor = sheet.actor;
+    const heading = element("h2","GM Notes");
+    const section = element("section","",{class:"scrpg-scene-gm-notes","aria-labelledby":`${prefix}-note-heading`});
+    heading.id = `${prefix}-note-heading`;
+    section.append(heading,element("p","Stored in a separate GM-only journal, not in this Scene's description or its Actor data."));
+    panel.append(section);
+    if (!canEditSceneNotes(sheet)) {
+        section.append(element("p","Open an editable world Scene to save GM Notes."));
+        return;
+    }
+    let page;
+    try { ({page} = sceneNotesJournal(actor)); }
+    catch (error) { section.append(element("p",error.message,{role:"status"})); return; }
+    const saved = page?.text?.content ?? "";
+    const initial = notesDrafts.get(sheet) ?? {value:readNotesMarkup(saved),saved};
+    const label = element("label","Notes",{for:`${prefix}-note-input`});
+    const input = element("textarea","",{id:`${prefix}-note-input`,rows:"7",maxlength:String(NOTES_MAX),"data-scrpg-local":"",spellcheck:"true"});
+    input.value = initial.value;
+    input.addEventListener("input",()=>notesDrafts.set(sheet,{...initial,value:input.value}));
+    // This is a journal draft, not a field submitted by the containing Actor form.
+    input.addEventListener("change",event=>event.stopPropagation());
+    const save = element("button","Save GM Notes",{type:"button"});
+    const status = element("p","",{role:"status","aria-live":"polite"});
+    const reload = element("button","Discard draft and reload saved notes",{type:"button"});
+    reload.hidden = true;
+    reload.addEventListener("click",()=>{
+        try {
+            initial.saved = sceneNotesJournal(actor).page?.text?.content ?? "";
+            initial.value = input.value = readNotesMarkup(initial.saved);
+            notesDrafts.delete(sheet);
+            reload.hidden = true;
+            status.textContent = "Saved notes reloaded.";
+        } catch (error) { status.textContent = error.message; }
+    });
+    save.addEventListener("click",async()=>{
+        if (!canEditSceneNotes(sheet) || notesBusy.has(actor)) return;
+        notesBusy.add(actor);
+        save.disabled = input.disabled = true;
+        try {
+            const latest = sceneNotesJournal(actor);
+            if ((latest.page?.text?.content ?? "") !== initial.saved) {
+                reload.hidden = false;
+                throw Error("GM Notes changed elsewhere. Copy this draft if needed, then reload the saved notes.");
+            }
+            const text = input.value.slice(0,NOTES_MAX);
+            const content = notesMarkup(text);
+            if (latest.page) await latest.page.update({"text.content":content});
+            else if (text.trim()) {
+                const Journal = foundry.documents.JournalEntry.implementation;
+                if (!Journal.canUserCreate(game.user)) throw Error("You need permission to create a private Journal before saving these notes.");
+                const created = await Journal.create({name:`GM Notes: ${actor.name}`,ownership:{default:0},
+                    flags:{scrpg:{sceneGmNotesActorUuid:actor.uuid}},pages:[{name:"GM Notes",type:"text",ownership:{default:-1},
+                        flags:{scrpg:{[NOTES_PAGE_FLAG]:true}},text:{format:1,content}}]});
+                if (!created?.id) throw Error("The GM Notes journal was not created. Your draft is still here.");
+            }
+            initial.saved = sceneNotesJournal(actor).page?.text?.content ?? "";
+            initial.value = text;
+            notesDrafts.delete(sheet);
+            status.textContent = "GM Notes saved.";
+        } catch (error) { status.textContent = error.message; }
+        finally { save.disabled = input.disabled = false; notesBusy.delete(actor); }
+    });
+    section.append(label,input,save,reload,status);
+}
+
+async function readableTwist(uuid) {
+    if (!uuid || !game.user.isGM) return null;
+    const target = await fromUuid(uuid).catch(()=>null);
+    return target?.documentName === "Actor" && target.type === "twist" &&
+        target.testUserPermission(game.user,"OBSERVER") ? target : null;
+}
+
+function bindOpenTwist(item,row) {
+    if (!row.uuid) return;
+    void readableTwist(row.uuid).then(target=>{
+        if (!item.isConnected) return;
+        if (!target?.sheet) {
+            item.append(element("p","Source Twist unavailable; preserved snapshot shown."));
+            return;
+        }
+        const button = element("button","Open Twist",{type:"button","aria-label":`Open Twist ${row.name}`});
+        button.addEventListener("click",()=>void readableTwist(row.uuid).then(source=>{
+            if (!source?.sheet) return warn("The source Twist is unavailable. Its snapshot remains here.");
+            return source.sheet.render(source.sheet.isV2 ? {force:true} : true);
+        }).catch(warn));
+        item.append(button);
+    }).catch(warn);
+}
+
 export function bindTwistLog(sheet, html) {
     const actor = sheet.actor;
     if (!game.user.isGM || !actor || !SUPPORTED.has(actor.type)) return;
@@ -101,7 +233,8 @@ export function bindTwistLog(sheet, html) {
     const selector = challenge ? "[data-scrpg-twist-log]" : ".scrpg-scene-plan,.scrpg-adventure-plan";
     const form = root?.matches?.(selector) ? root : root?.querySelector?.(selector);
     if (!form || form.querySelector("[data-twist-log-drop]")) return;
-    const title = challenge ? "Linked Twists" : actor.type === "scene" ? "Twists That Have Occurred" : "Current Events";
+    const title = challenge ? "Twists" : actor.type === "scene" ? "Twists That Have Occurred" : "Current Events";
+    const tabLabel = actor.type === "scene" ? "Notes" : title;
     const prefix = `scrpg-twist-${id()}`;
     const tabBar = element("nav", "", {"data-scrpg-twist-tabs":"",role:"tablist","aria-label":`${actor.type} sections`,class:"scrpg-plan-buttons"});
     const content = element("div","",{id:`${prefix}-main`,role:"tabpanel",class:"scrpg-twist-overview","aria-labelledby":`${prefix}-main-tab`});
@@ -112,7 +245,7 @@ export function bindTwistLog(sheet, html) {
         for (const child of body) content.append(child);
         form.append(tabBar,content,panel);
         const buttons = [element("button","Overview",{id:`${prefix}-main-tab`,role:"tab",type:"button","aria-controls":content.id}),
-            element("button",title,{id:`${prefix}-log-tab`,role:"tab",type:"button","aria-controls":panel.id})];
+            element("button",tabLabel,{id:`${prefix}-log-tab`,role:"tab",type:"button","aria-controls":panel.id})];
         tabBar.append(...buttons);
         const select = (index, focus = false) => {
             selected.set(sheet,index);
@@ -131,15 +264,19 @@ export function bindTwistLog(sheet, html) {
         });
         select(selected.get(sheet) ?? 0);
     }
-    panel.append(element("h2",title));
+    if (actor.type === "scene") attachSceneNotes(sheet,panel,prefix);
+    const heading = element("h2",title);
+    const logHeader=element("div","",{class:"scrpg-twist-log-heading"});
+    logHeader.append(heading);
+    panel.append(logHeader);
     const allowed = editable(sheet);
     panel.append(element("p",privateWorldActor(actor) ? "Keep this planning Actor private. Its log is part of the Actor data." : "This log is read-only until the Actor is in the world and private to GMs."));
     if (allowed) {
         panel.append(element("p",challenge ? "Drop a Twist Actor to add it as a challenge option." : "Drop a Twist Actor here to record what happened. Repeated occurrences can each have an entry."));
         if (canCreate()) {
-            const add = element("button","Add Twist…",{type:"button"});
+            const add = element("button",challenge ? "+" : "Add Twist",{type:"button","aria-label":"Add Twist",title:"Add Twist"});
             add.addEventListener("click",()=>void addManual(sheet).catch(warn));
-            panel.append(add);
+            (challenge ? logHeader : panel).append(add);
         }
         panel.addEventListener("dragover",event=>{event.preventDefault();event.stopPropagation();});
         panel.addEventListener("drop",event=>{
@@ -147,8 +284,8 @@ export function bindTwistLog(sheet, html) {
             const data=foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
             if (!data?.uuid) return warn("Drop a Twist Actor from the Actors directory or a compendium.");
             void editLog(sheet,async actor=>{
-                const target=await fromUuid(data.uuid);
-                if (target?.documentName!=="Actor" || target.type!=="twist" || !target.testUserPermission(game.user,"OBSERVER")) {
+                const target=await readableTwist(data.uuid);
+                if (!target) {
                     return warn("Only readable Twist Actors can be logged here.");
                 }
                 if (editable(sheet)) return append(actor,target);
@@ -173,6 +310,7 @@ export function bindTwistLog(sheet, html) {
                 item.append(remove);
             }
             list.append(item);
+            bindOpenTwist(item,row);
         }
     }
 }
