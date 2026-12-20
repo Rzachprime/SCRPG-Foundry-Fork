@@ -30,6 +30,7 @@
         "dist/SCRPG.css",
         "dist/npc.css",
         "dist/npc-product.css",
+        "dist/token-art.css",
         "dist/hero-layouts.css",
         "dist/hero-bursts.css",
         "dist/hero-book-lettering.css",

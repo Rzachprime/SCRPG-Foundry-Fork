@@ -1,0 +1,89 @@
+/* SCRPG prototype token art editor. */
+.scrpg-token-art {
+    --token-ink: #242b3e;
+    --token-line: #9e8f72;
+    box-sizing: border-box;
+    width: min(44rem, calc(100vw - 1.5rem));
+    max-width: none;
+    max-height: calc(100dvh - 1.5rem);
+    overflow: auto;
+    padding: 0;
+    border: 2px solid #29334a;
+    border-radius: 5px;
+    color: var(--token-ink);
+    background: #fbf6e9;
+    box-shadow: 5px 7px 20px #0007;
+    font: 14px/1.36 system-ui, sans-serif;
+}
+.scrpg-token-art::backdrop { background: #151825a3; }
+.scrpg-token-art .scrpg-token-header {
+    padding: .75rem 1rem;
+    border-bottom: 3px solid #d29a24;
+    color: white;
+    background: #263553;
+}
+.scrpg-token-art .scrpg-token-header h2 {
+    margin: 0;
+    color: inherit;
+    border: 0;
+    font: 400 1.9rem/1.1 "SCRPG Bangers", Impact, sans-serif;
+    letter-spacing: .035em;
+}
+.scrpg-token-art .scrpg-token-header p { margin: .25rem 0 0; }
+.scrpg-token-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: .9rem;
+    padding: .9rem 1rem;
+}
+.scrpg-token-preview { margin: 0; }
+.scrpg-token-preview canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    box-sizing: border-box;
+    border: 1px solid var(--token-line);
+    background: repeating-conic-gradient(#eee9de 0% 25%, #dfd9ca 0% 50%) 0 / 24px 24px;
+}
+.scrpg-token-preview figcaption { margin-top: .4rem; color: #4f5060; font-size: .78rem; text-align: center; }
+.scrpg-token-controls { min-width: 0; display: grid; gap: .55rem; }
+.scrpg-token-controls fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: .45rem .55rem .55rem;
+    border: 1px solid var(--token-line);
+    background: #fffaf0;
+}
+.scrpg-token-controls legend { padding: 0 .25rem; font-weight: 740; }
+.scrpg-token-controls label { display: grid; gap: .12rem; margin: .32rem 0; font-weight: 580; }
+.scrpg-token-controls label.scrpg-token-check { display: flex; align-items: flex-start; gap: .35rem; font-size: .8rem; }
+.scrpg-token-controls :is(input,select) { max-width: 100%; min-width: 0; color: inherit; }
+.scrpg-token-controls :is(input[type="range"],select) { width: 100%; }
+.scrpg-token-art button {
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: .35rem .68rem;
+    border: 1px solid #7e7869;
+    border-radius: 3px;
+    color: var(--token-ink);
+    background: #f4ecda;
+    box-shadow: none;
+    font: 650 .84rem/1.2 system-ui, sans-serif;
+}
+.scrpg-token-art button:hover:not(:disabled) { background: #efe0bf; }
+.scrpg-token-art button[data-save] { color: #fff; border-color: #263553; background: #263553; }
+.scrpg-token-art button[data-save]:hover:not(:disabled) { background: #384976; }
+.scrpg-token-art button:disabled { cursor: not-allowed; opacity: .6; }
+.scrpg-token-art :is(input,select,button):focus-visible { outline: 2px solid #a55214; outline-offset: 2px; }
+.scrpg-token-footer { padding: .5rem 1rem .8rem; border-top: 1px solid var(--token-line); }
+.scrpg-token-footer p { margin: 0 0 .4rem; color: #862f21; }
+.scrpg-token-footer p:empty { display: none; }
+.scrpg-token-footer > div { display: flex; justify-content: flex-end; gap: .45rem; }
+button[data-token-art-editor] { margin-block: .2rem; min-inline-size: 5.4rem; }
+@media (max-width: 550px) {
+    .scrpg-token-body { grid-template-columns: minmax(0, 1fr); }
+    .scrpg-token-preview { width: min(100%,17rem); margin-inline: auto; }
+}

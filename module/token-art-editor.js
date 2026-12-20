@@ -35,21 +35,39 @@ export async function openTokenArtEditor(actor) {
     const FilePicker=foundry.applications.apps.FilePicker;
     const picker=FilePicker.implementation ?? FilePicker;
     const dialog=document.createElement('dialog');
-    dialog.setAttribute('aria-label','Token Art editor');
-    dialog.style.cssText='width:440px;max-width:95vw;padding:16px;z-index:10000;max-height:95vh;overflow:auto;background:#222;color:#fff';
-    dialog.innerHTML=`<h2>Token Art</h2><p>Only future tokens change on Save. Portrait and placed tokens stay unchanged.</p>
-    <canvas width="512" height="512" aria-label="Token preview" style="display:block;width:300px;height:300px;margin:auto;background:repeating-conic-gradient(#777 0% 25%,#999 0% 50%) 0/24px 24px"></canvas>
-    <button type="button" data-art>Choose artwork</button>
-    <label>Or use local artwork <input data-local-art type="file" accept="image/*"></label>
-    <label>Shape <select name="shape"><option value="square">Square</option><option value="circle">Circle</option><option value="hex">Hex</option></select></label>
-    <label>Zoom <input name="zoom" type="range" min="1" max="4" step="0.01" value="1"></label>
-    <label>Horizontal crop <input name="x" type="range" min="-1" max="1" step="0.01" value="0"></label>
-    <label>Vertical crop <input name="y" type="range" min="-1" max="1" step="0.01" value="0"></label>
-    <label>Optional ring PNG <input data-ring type="file" accept="image/png"></label>
-    <button type="button" data-remove>Remove ring</button>
-    <label><input name="clearWhite" type="checkbox">Clear near-white ring pixels (including white highlights)</label>
-    <p>PNG saved to the Data scrpg-token-art folder.</p>
-    <p role="status" aria-live="polite"></p><button type="button" data-save>Save token PNG</button><button type="button" data-cancel>Cancel</button>`;
+    dialog.className = "scrpg-token-art";
+    dialog.setAttribute("aria-label", "Token Art editor");
+    dialog.innerHTML = `<header class="scrpg-token-header">
+        <h2>Token Art</h2>
+        <p>Compose a new prototype token. The portrait and tokens already on a scene stay unchanged.</p>
+    </header>
+    <div class="scrpg-token-body">
+        <figure class="scrpg-token-preview">
+            <canvas width="512" height="512" aria-label="Token preview"></canvas>
+            <figcaption>Live preview · 512 × 512 PNG</figcaption>
+        </figure>
+        <div class="scrpg-token-controls">
+            <fieldset><legend>Artwork</legend>
+                <button type="button" data-art>Browse Foundry artwork</button>
+                <label>Or choose a local image <input data-local-art type="file" accept="image/*"></label>
+            </fieldset>
+            <fieldset><legend>Shape and crop</legend>
+                <label>Shape <select name="shape"><option value="square">Square</option><option value="circle">Round</option><option value="hex">Hex</option></select></label>
+                <label>Zoom <input name="zoom" type="range" min="1" max="4" step="0.01" value="1"></label>
+                <label>Horizontal position <input name="x" type="range" min="-1" max="1" step="0.01" value="0"></label>
+                <label>Vertical position <input name="y" type="range" min="-1" max="1" step="0.01" value="0"></label>
+            </fieldset>
+            <fieldset><legend>Optional ring</legend>
+                <label>Ring image (PNG) <input data-ring type="file" accept="image/png"></label>
+                <label class="scrpg-token-check"><input name="clearWhite" type="checkbox"> Clear near-white pixels, including white highlights</label>
+                <button type="button" data-remove>Remove ring</button>
+            </fieldset>
+        </div>
+    </div>
+    <footer class="scrpg-token-footer">
+        <p role="status" aria-live="polite"></p>
+        <div><button type="button" data-cancel>Cancel</button><button type="button" data-save>Save token PNG</button></div>
+    </footer>`;
     document.body.append(dialog); dialog.showModal();
     const canvas=dialog.querySelector('canvas'), status=dialog.querySelector('[role=status]'), save=dialog.querySelector('[data-save]');
     let art=null,ring=null,busy=false,ready=false,loadSequence=0,loading=false;
@@ -135,6 +153,3 @@ export function registerTokenArtEditor() {
         button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openTokenArtEditor(actor);});portrait.insertAdjacentElement('afterend',button);
     });
 }
-
-
-

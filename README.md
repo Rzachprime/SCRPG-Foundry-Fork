@@ -44,6 +44,18 @@ The following can be enabled in the game settings
 - Unavailable abilities will grey out depending on your status
 - Bonus and Penalty tracking on Power tab
 
+### Token Art
+
+Open **Token Art** beside an actor's portrait to make its prototype token.
+Start from the portrait, browse Foundry artwork, or choose a local image. Choose
+Square, Round, or Hex and adjust zoom and position in the preview. An optional
+PNG ring sits on top; turn on near-white cleanup only for rings where the white
+areas should be transparent.
+
+**Save token PNG** requires actor edit and file upload permissions. It uploads
+the composed image to Data `scrpg-token-art` and points future tokens at that
+image. It never replaces the portrait or changes tokens already on a scene.
+
 ### Hero sheet layouts
 
 In **Game Settings → SCRPG → Hero sheet layout**, choose **Book** (the default),
