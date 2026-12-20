@@ -1,3 +1,4 @@
+import {bindCampaignChatPictures,openCampaignHandout,shareCampaignExcerpt} from "../campaign-handouts.js";
 import {
     CAMPAIGN_PAGE_TYPE, CAMPAIGN_DICE, CAMPAIGN_BLOCK_LIMIT, campaignPageModel,
     campaignLinkable, campaignCanShareLink, campaignLinkGroups, campaignMediaPath, campaignTextTokens
@@ -52,13 +53,6 @@ function blockMarkup(body) {
     return parent.innerHTML;
 }
 
-function previewImage(src, caption) {
-    if (!game.user.isGM || !campaignMediaPath(src,true)) return;
-    const {ImagePopout} = foundry.applications.apps;
-    // This opens locally. Foundry's native Show Players control is a separate click.
-    return new ImagePopout({src,window:{title:caption || "Handout"}}).render({force:true});
-}
-
 async function openCampaignLink(uuid) {
     let target;
     try { target = await fromUuid(uuid); }
@@ -86,21 +80,6 @@ async function shareCampaignLink(uuid) {
     anchor.dataset.uuid = target.uuid;
     anchor.textContent = target.name;
     return foundry.documents.ChatMessage.create({content:anchor.outerHTML,whisper:[]});
-}
-
-async function shareExcerpt() {
-    if (!game.user.isGM) return;
-    const result = await dialog().input({
-        window:{title:"Share an excerpt with players"},
-        content:'<p>Only the text you enter here is posted in public chat. GM notes and linked documents are not included.</p><label>Player-facing text<textarea name="excerpt" rows="7" required></textarea></label>',
-        ok:{label:"Post to chat"}
-    });
-    const excerpt = result?.excerpt?.trim();
-    if (!excerpt) return;
-    const content = document.createElement("div");
-    content.className = "scrpg-campaign-excerpt";
-    content.textContent = excerpt;
-    return foundry.documents.ChatMessage.create({content:content.outerHTML,whisper:[]});
 }
 
 export async function createPrivateCampaignJournal(name, initialPage = "Opening") {
@@ -207,11 +186,14 @@ export function registerCampaignJournal() {
             const {campaignOpen,campaignShare,campaignPreview,campaignAction} = target.dataset;
             if (campaignOpen) return openCampaignLink(campaignOpen);
             if (campaignShare) return shareCampaignLink(campaignShare);
-            if (campaignPreview) return previewImage(campaignPreview,target.dataset.caption);
+            if (campaignPreview) return openCampaignHandout(campaignPreview,target.dataset.caption);
             const block = target.closest("[data-block-key]");
             const key = block?.dataset.blockKey;
             const body = block?.querySelector("[data-block-body]");
-            if (campaignAction === "excerpt") return shareExcerpt();
+            if (campaignAction === "excerpt") {
+                const source = body?.value ?? this.page.system.blocks.find(entry=>entry.key===key)?.body;
+                return shareCampaignExcerpt(source,()=>this.canManage);
+            }
             if (campaignAction === "add-page") {
                 const result = await dialog().input({window:{title:"Add campaign page"},
                     content:'<label>Page name<input name="name" maxlength="180" required /></label>'});
@@ -295,6 +277,7 @@ export function registerCampaignJournal() {
     CONFIG.JournalEntryPage.typeIcons[CAMPAIGN_PAGE_TYPE] = "fa-solid fa-book-open";
     foundry.applications.apps.DocumentSheetConfig.registerSheet(foundry.documents.JournalEntryPage,
         "SCRPG",SCRPGCampaignJournalSheet,{types:[CAMPAIGN_PAGE_TYPE],makeDefault:true,label:"SCRPG.campaignJournal.pageType"});
+    Hooks.on("renderChatMessageHTML",bindCampaignChatPictures);
     Hooks.on("preCreateJournalEntryPage",(page,_data,_options,userId)=>{
         if (page.type !== CAMPAIGN_PAGE_TYPE) return;
         if (!game.users.get(userId)?.isGM) return false;
