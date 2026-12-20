@@ -85,6 +85,7 @@ function registerSystemSettings() {
 };
 
 Hooks.once("init", function () {
+    registerTokenArtEditor();
     console.log("SCRPG | Initialising SCRPG");
 
     CONFIG.SCRPG = SCRPG;
@@ -240,5 +241,6 @@ Handlebars.registerHelper("multiple", function (n, content) {
     }
     return result;
 });
+
 
 
