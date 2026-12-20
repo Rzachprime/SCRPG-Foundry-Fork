@@ -484,6 +484,8 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.doesNotMatch(manualCombat, /data-book-item-id="mirrors"/);
     assert.match(healthCombat, /data-book-zone="yellow"/);
     assert.match(healthCombat, /data-villain-vital="damage"/);
+    assert.match(healthCombat, /data-npc-action="damage-mode" role="switch"\s+aria-checked="true"/);
+    assert.match(combat, /data-npc-action="damage-mode" role="switch"\s+aria-checked="false"/);
     assert.match(combat, /data-band="Yellow" aria-current="true"/);
     assert.equal([...combat.matchAll(/data-npc-action="ability-pool"/g)].length, 2);
     assert.deepEqual([...combat.matchAll(/data-villain-group="([^"]+)"/g)].map(m=>m[1]), ["Ability","Upgrade","Mastery"]);

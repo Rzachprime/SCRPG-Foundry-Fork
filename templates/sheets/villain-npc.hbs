@@ -181,8 +181,8 @@
           <input type="number" min="0" max="{{system.wounds.max}}" step="1" value="{{currentVital}}" data-scrpg-local
             data-villain-vital="{{#if system.ascendingDamage}}damage{{else}}current{{/if}}" {{#unless editable}}readonly{{/unless}} />
         </label>
-        {{#if editable}}<button type="button" class="villain-damage-toggle" data-npc-action="damage-mode"
-            aria-pressed="{{#if system.ascendingDamage}}true{{else}}false{{/if}}">Ascending Damage</button>{{/if}}
+        {{#if editable}}<button type="button" class="villain-damage-toggle" data-npc-action="damage-mode" role="switch"
+            aria-checked="{{#if system.ascendingDamage}}true{{else}}false{{/if}}"><span class="villain-switch-track" aria-hidden="true"></span><span>Ascending Damage</span></button>{{/if}}
         {{#if system.ascendingDamage}}<small>{{system.wounds.value}} Health left</small>{{/if}}
       </section>
     </div>
