@@ -1,5 +1,57 @@
 <section class="scrpg-installer">
     {{#if gm}}
+    {{#if updateMode}}
+    <header class="scrpg-installer-heading"><h2>Update Imported Items</h2>
+        <p>Review Game Text corrections for Abilities linked to their original library entry.</p>
+    </header>
+    {{#if enabled}}
+    <p>Nothing is selected by default. If your text differs from a known earlier version, the assistant saves an independent copy in the GM-only <strong>SCRPG Private Library - Saved Edits</strong> folder before updating the original.</p>
+    <p>Names, IDs, bindings, and other fields stay unchanged. On an insecure HTTP connection, earlier text may be unverifiable; those updates require a saved copy.</p>
+    {{#if unavailable}}<p>{{unavailable}} linked Item(s) could not be matched to their current source and won't be changed.</p>{{/if}}
+    {{#if rows.length}}
+    <div class="scrpg-installer-footer">
+        <button type="button" data-action="selectVerified" {{#unless verifiedCount}}disabled{{/unless}} {{#if updating}}disabled{{/if}}>Select Verified ({{verifiedCount}})</button>
+        <button type="button" data-action="clearUpdates" {{#if updating}}disabled{{/if}}>Clear Selection</button>
+    </div>
+    <ul class="scrpg-installer-categories">
+        {{#each rows}}
+        <li>
+            <label><input type="checkbox" data-update-id value="{{id}}" {{#if selected}}checked{{/if}} {{#if @root.updating}}disabled{{/if}}>
+                <span><strong>{{name}}</strong> � {{#if actor}}{{actor}}{{else}}World Item{{/if}}
+                <small>{{#if needsCopy}}Edited or not verifiable � save a copy first{{else}}Known previous library text{{/if}}</small></span>
+            </label>
+            <details class="scrpg-update-comparison">
+                <summary>Compare Game Text</summary>
+                <dl><dt>Current world text</dt><dd>{{before}}</dd><dt>Updated library text</dt><dd>{{after}}</dd></dl>
+                <small>Source: {{source}}</small>
+            </details>
+        </li>
+        {{/each}}
+    </ul>
+    {{else}}
+    <p>No differences found among available linked Ability Items.</p>
+    {{/if}}
+    {{else}}
+    <p>Enable <strong>SCRPG Private Library</strong> under <strong>Manage Modules</strong>, then refresh.</p>
+    {{/if}}
+    {{#if errors.length}}
+    <details class="scrpg-installer-errors"><summary>Preview issues</summary><ul>{{#each errors}}<li>{{this}}</li>{{/each}}</ul></details>
+    {{/if}}
+    {{#if updateOutcome}}
+    <p role="status">Updated: {{updateOutcome.updated}}. Edited copies saved: {{updateOutcome.preserved}}.</p>
+    {{#if updateOutcome.errors.length}}
+    <details class="scrpg-installer-errors" open><summary>Update issues</summary><ul>{{#each updateOutcome.errors}}<li>{{this}}</li>{{/each}}</ul></details>
+    {{/if}}
+    {{/if}}
+    <footer class="scrpg-installer-footer">
+        <span role="status"><strong data-update-count>{{chosenUpdates}}</strong> selected to update</span>
+        <button type="button" data-action="showInstall" {{#if updating}}disabled{{/if}}>Back to Installer</button>
+        <button type="button" data-action="refresh" {{#if updating}}disabled{{/if}}>Refresh Preview</button>
+        {{#if enabled}}<button type="button" data-action="applyUpdates" {{#unless chosenUpdates}}disabled{{/unless}} {{#if updating}}disabled{{/if}}>
+            {{#if updating}}Updating.{{else}}Update Selected Game Text{{/if}}
+        </button>{{/if}}
+    </footer>
+    {{else}}
     <header class="scrpg-installer-heading">
         <h2>SCRPG Private Library</h2>
         <p>Choose which creation materials to copy from the enabled library into this world.</p>
@@ -13,8 +65,8 @@
             <li>
                 <label>
                     <input type="checkbox" data-category value="{{id}}" {{#if selected}}checked{{/if}} {{#if @root.installing}}disabled{{/if}}>
-                    <span><strong>{{label}}</strong><small>{{pending}} ready to copy · {{installed}} already in this world
-                        {{#if missingPacks}} · {{missingPacks}} pack(s) unavailable in this library version{{/if}}
+                    <span><strong>{{label}}</strong><small>{{pending}} ready to copy ? {{installed}} already in this world
+                        {{#if missingPacks}} ? {{missingPacks}} pack(s) unavailable in this library version{{/if}}
                     </small></span>
                 </label>
             </li>
@@ -38,15 +90,16 @@
     {{/if}}
     {{/if}}
     <footer class="scrpg-installer-footer">
-        {{#if enabled}}<span role="status"><strong data-selected-count>{{pending}}</strong> selected to copy</span>{{/if}}
+        {{#if enabled}}<button type="button" data-action="showUpdates" {{#if installing}}disabled{{/if}}>Update Imported Items</button><span role="status"><strong data-selected-count>{{pending}}</strong> selected to copy</span>{{/if}}
         <button type="button" data-action="refresh" {{#if installing}}disabled{{/if}}>Refresh Preview</button>
         {{#if enabled}}
         <button type="button" data-action="install" {{#unless pending}}disabled{{/unless}} {{#if installing}}disabled{{/if}}>
-            {{#if installing}}Installing…{{else}}Install Selected Content{{/if}}
+            {{#if installing}}Installing.{{else}}Install Selected Content{{/if}}
         </button>
         {{/if}}
     </footer>
+    {{/if}}
     {{else}}
-    <p>Only a Game Master can install private library content.</p>
+    <p>Only a Game Master can install or update private library content.</p>
     {{/if}}
 </section>
