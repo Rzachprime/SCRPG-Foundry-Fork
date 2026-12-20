@@ -137,6 +137,7 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
             sheet._rosterSelection = "member-harbor";
             foundry.utils = {fromUuid:async () => fixtureActor("singleMinion", {
                 documentName:"Actor", img:art("#45627a","#89b7d1"), items:actor.items,
+                prototypeToken:{texture:{src:art("#364955","#6bb989")}}, sheet:{render(){}},
                 system:{description:"Scouts the northern docks for floods.",notes:"Signal before entering."},
                 testUserPermission:()=>true
             })};
