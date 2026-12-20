@@ -3,9 +3,13 @@ const dice=new Set(["d4","d6","d8","d10","d12"]);
 const powerModes=new Set(["main","green1","green2","yellow1","yellow2","red1"]);
 const wired=new WeakSet();
 
-export function heroCreationWritable(sheet) {
+function creationWritable(sheet) {
     const actor=sheet.actor;
-    return sheet.isEditable && actor?.isOwner && actor.type==="hero" && !actor.isToken && !actor.pack;
+    return sheet.isEditable && actor?.isOwner && ["hero","villain"].includes(actor.type) && !actor.isToken && !actor.pack;
+}
+
+export function heroCreationWritable(sheet) {
+    return sheet.actor?.type==="hero" && creationWritable(sheet);
 }
 
 export function readHeroCreationDrag(event) {
@@ -23,12 +27,13 @@ export function readHeroCreationDrag(event) {
 }
 
 export async function applyCreationDrag(sheet,target,data) {
-    if (!heroCreationWritable(sheet) || !data) return false;
+    if (!creationWritable(sheet) || !data) return false;
     if (data.die) {
         const row=target?.closest?.("[data-hero-creation-trait-die]")?.closest?.("[data-item-id]");
         const item=sheet.actor.items.get(row?.dataset.itemId);
         if (!item || !traitTypes.has(item.type) || !dice.has(data.die)) return false;
-        await sheet._updateBookTraitDie(item.id,data.die);
+        if (sheet.actor.type==="villain") await sheet.setVillainTraitDie(item.id,data.die);
+        else await sheet._updateBookTraitDie(item.id,data.die);
         return true;
     }
     const surface=target?.closest?.("[data-hero-trait-surface]");
@@ -43,12 +48,22 @@ export async function applyCreationDrag(sheet,target,data) {
 
 export function bindHeroCreationSheet(sheet,html,open) {
     if (!heroCreationWritable(sheet)) return;
+    return bindCreationDropSurface(sheet,html,open);
+}
+
+export function bindVillainCreationDrops(sheet,html) {
+    if (sheet.actor?.type!=="villain") return;
+    return bindCreationDropSurface(sheet,html);
+}
+
+function bindCreationDropSurface(sheet,html,open) {
+    if (!creationWritable(sheet)) return;
     const root=html?.[0]??html;
     if (!root?.addEventListener || wired.has(root)) return;
     wired.add(root);
     const relevant=target=>target?.closest?.("[data-hero-trait-surface],[data-hero-creation-trait-die]");
     const warn=error=>ui.notifications.warn(error?.message??error);
-    root.addEventListener("click",event=>{
+    if (open) root.addEventListener("click",event=>{
         const button=event.target.closest?.("[data-hero-creation-open]");
         if (!button) return;
         event.preventDefault();

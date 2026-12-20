@@ -6,7 +6,8 @@ import { createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCar
 
 import { attachSummonForm } from "../npcs/summon-forms.js";
 import { TaskCheck } from "../dice.js";
-import { boundAbilityPool, prepareDroppedAbility } from "../ability-bindings.js";
+import { boundAbilityPool, describeAbilityBindings, prepareDroppedAbility, rebindOwnedAbility } from "../ability-bindings.js";
+import { bindVillainCreationDrops } from "../hero-creation-drag.js";
 import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
 
 import { npcCombatModifiers, normalizeNpcCombatModifier, npcCombatModifierTotal, consumeNpcCombatModifiers } from "../npcs/combat-modifiers.js";
@@ -131,6 +132,13 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
 
     activateListeners(html) {
         super.activateListeners(html);
+        bindVillainCreationDrops(this,html);
+        if (this.actor.type==="villain" && this.isEditable && this.actor.isOwner) {
+            html.find("[data-villain-bound-ability]").on("contextmenu",event=>{
+                event.preventDefault();
+                openItem(this.actor.items.get(event.currentTarget.dataset.itemId));
+            });
+        }
         html.find("[data-open-item]").on("click", event => {
             openItem(this.actor.items.get(event.currentTarget.dataset.openItem));
         });
@@ -318,6 +326,9 @@ export class SCRPGVillainSheet extends NPCSheet {
         const powers = this.traitRows("power", sys.powerRowId);
         const qualities = this.traitRows("quality", sys.qualityRowId);
         const statuses = this.traitRows("villainStatus", status.row?.id);
+        for (const row of data.abilities) {
+            row.bindable=describeAbilityBindings(this.actor,this.actor.items.get?.(row.id) ?? this.actor.items.find(item=>item.id===row.id)).length>0;
+        }
         const standardAbilities = data.abilities.filter(i => !["Upgrade", "Mastery"].includes(i.group));
         const healthRanges = villainHealthRanges(sys.wounds.max);
         const statusSlots = statuses.length ? statuses.map(row => ({ ...row, pickerLabel: row.name,
@@ -550,6 +561,7 @@ export class SCRPGVillainSheet extends NPCSheet {
         }
         if (!this.isEditable || !this.actor.isOwner) return;
         const { itemId, bookItemId, bookDie, bookZone, statusSource } = button.dataset;
+        if (action === "rebind-ability") return rebindOwnedAbility(this.actor,this.actor.items.get(itemId));
         if (action === "add-status" || action === "edit-status") return this.openVillainStatusEditor(itemId);
         if (action === "select-trait") return this.selectVillainTrait(itemId, button);
         if (action === "villain-die") return this.setVillainTraitDie(bookItemId, bookDie);

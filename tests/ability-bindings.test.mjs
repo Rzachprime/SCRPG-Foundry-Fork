@@ -32,6 +32,7 @@ globalThis.CONFIG={SCRPG:{}};
 globalThis.ui={notifications:{warn:()=>{}}};
 const {default:HeroSheet}=await import("../module/sheets/SCRPGCharacterSheet.js");
 const {default:AbilitySheet}=await import("../module/sheets/SCRPGItemSheet.js");
+const {SCRPGVillainSheet}=await import("../module/sheets/SCRPGNPCSheets.js");
 const sample="<p>Use [Po<strong>wer</strong>] and [Quality], not [energy/element] or [Boost or Hinder].</p>";
 const power1={id:"FirstPower000001",name:"Fire <spark>",type:"power",system:{dieType:"d8"}};
 const power2={...power1,id:"OtherPower000002",system:{dieType:"d12"}};
@@ -134,6 +135,28 @@ test("clicking hero roll uses live IDs and prompts only for a deleted binding",a
     assert.equal(requests.length,0);
     assert.equal(messages[1].formula,"{d8,d10,d6}");
     assert.equal(messages[1].message.content.names[0],"New Power");
+});
+
+test("a Villain ability keeps its same-name trait identity through reorder and rating changes, then prompts after deletion",async()=>{
+    const {actor,item}=fixture(sample,[{key:"power",itemId:power2.id},{key:"quality",itemId:quality1.id}]);
+    actor.type="villain";
+    actor.system={powerRowId:power1.id,qualityRowId:quality2.id,wounds:{value:18,max:25},statusSource:"manual",manualStatusDie:"d6"};
+    const villainSheet=new SCRPGVillainSheet(actor);
+    const control={dataset:{itemId:item.id}};
+    await villainSheet.handleNPCAction("ability-pool",control);
+    assert.equal(messages[0].formula,"{d12,d10,d6}");
+    const retconned={...power2,name:"Starfire",system:{dieType:"d10"}};
+    actor.items.splice(0,2,retconned,power1);
+    await villainSheet.handleNPCAction("ability-pool",control);
+    assert.equal(messages[1].formula,"{d10,d10,d6}");
+    assert.equal(messages[1].message.content.names[0],"Starfire");
+    actor.items.shift();
+    responses.push(null);
+    await villainSheet.handleNPCAction("ability-pool",control);
+    assert.equal(messages.length,2);
+    assert.match(requests[0].content,/name="power"/);
+    assert.doesNotMatch(requests[0].content,/name="quality"/);
+    assert.equal(item.system.traitBindings[0].itemId,power2.id);
 });
 
 test("mixed trait selector can fill Quality and roll asks only for the complementary Power",async()=>{
