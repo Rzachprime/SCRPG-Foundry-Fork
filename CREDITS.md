@@ -4,6 +4,7 @@
 
 - **Richard Troester (Rzachprime)**: primary fork maintainer and system design.
 - **Astra (OpenAI)**: primary development assistant for the fork.
+- The six Book-layout action icons in `dist/art/actions` are original SVG artwork made for the fork, not artwork taken from the published game or an icon library.
 
 ## Original Foundry system
 
