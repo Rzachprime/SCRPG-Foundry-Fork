@@ -272,3 +272,50 @@
         grid-template-columns: minmax(5.05rem, .6fr) minmax(0, 1.65fr);
     }
 }
+
+.scrpg-npc .npc-page-toggle {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .2rem;
+    margin-block-start: .2rem;
+}
+.scrpg-npc .npc-page-toggle button {
+    margin: 0;
+    min-inline-size: 0;
+    min-block-size: 2rem;
+    padding: .15rem .15rem;
+    font: inherit;
+    font-weight: 600;
+}
+.scrpg-npc .npc-page-toggle button[aria-pressed="true"] {
+    color: #fff8ed;
+    background: #8b2835;
+    border-color: #69212d;
+}
+.scrpg-npc .npc-product-copy .npc-product-combat {
+    background: #f4ece1;
+}
+.scrpg-npc .npc-product-combat .npc-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .28rem .5rem;
+}
+.scrpg-npc .npc-product-combat .npc-combat-ratings p { grid-column: 1 / -1; }
+.scrpg-npc .npc-product-combat .npc-combat-modifiers {
+    border: 1px solid var(--npc-card-edge);
+    background: #f8e7df;
+    margin-block: .4rem;
+    padding: .35rem .5rem;
+}
+.scrpg-npc .npc-product-combat .npc-buttons { margin-block: .3rem; }
+
+.scrpg-npc .npc-product-spread.npc-product-spread-combat {
+    grid-template-columns: clamp(6.25rem, 23%, 10.5rem) minmax(0, 1fr);
+}
+.scrpg-npc .npc-product-spread-combat .npc-product-art-preview {
+    inline-size: min(100%, 6.5rem);
+    justify-self: start;
+}
+@container npc-product (max-width: 355px) {
+    .scrpg-npc .npc-product-spread.npc-product-spread-combat { grid-template-columns: minmax(0, 1fr); }
+    .scrpg-npc .npc-product-spread-combat .npc-product-art-preview { display: none; }
+}

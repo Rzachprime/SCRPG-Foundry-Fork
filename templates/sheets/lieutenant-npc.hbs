@@ -1,32 +1,3 @@
 <form class="npc-sheet lieutenant-sheet npc-product-sheet" autocomplete="off">
-  {{> "systems/scrpg/templates/partials/npc-product-overview.hbs" abilityRoll="roll-ability"}}
-  <section class="npc-section npc-grid">
-    <label>Current die
-      <select name="system.dieType">
-        {{#each savingDie}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-      </select>
-    </label>
-    <label class="npc-check"><input name="system.knockedOut" type="checkbox" {{checked system.knockedOut}} /> Knocked out</label>
-    <p>One die for actions and saves. No Health pool or GYRO track.</p>
-  </section>
-  {{#if editable}}
-  <section class="npc-section">
-    <h3>Basic actions</h3>
-    <div class="npc-buttons">
-      {{#each basicActions}}<button type="button" data-npc-action="roll-action" data-action-name="{{this}}">{{this}}</button>{{/each}}
-    </div>
-  </section>
-  <section class="npc-section">
-    <h3>Damage save · pp. 17, 156</h3>
-    <label>Final damage after reductions <input data-lieutenant-damage data-scrpg-local type="number" min="0" step="1" value="0" /></label>
-    <div class="npc-grid">
-      <label>Save modifier <input name="system.saveModifier" type="number" step="1" value="{{system.saveModifier}}" /></label>
-      <label class="npc-check"><input data-save-twice data-scrpg-local type="checkbox" /> Roll twice, take higher</label>
-    </div>
-    <div class="npc-buttons"><button type="button" data-npc-action="save">Resolve damage</button>
-      <button type="button" data-npc-action="degrade">Step die down (twist)</button>
-    </div>
-    <p>A matching save keeps the die. Failure steps it down; failure on d4 knocks it out. Damage at least twice the die size knocks it out without a roll.</p>
-  </section>
-  {{/if}}
+  {{> "systems/scrpg/templates/partials/npc-product-overview.hbs"}}
 </form>

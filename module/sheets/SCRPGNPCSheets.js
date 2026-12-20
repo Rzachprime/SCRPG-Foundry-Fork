@@ -2,7 +2,27 @@ import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, vil
     villainRollFormula, summarizeRoll, lieutenantSave, lowerLieutenantDie, minionSave, summonDieFromEffect, minionAllowedActions,
     groupCounts, groupReinforce, groupRequestedRolls, groupDamageSaves, prototypePortraitUpdate, GROUP_ROLL_LIMIT, GROUP_CAPACITY, groupSize, groupOccupancy, groupEncounterMode } from "../npcs/rules.js";
 
-import { createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCardSlots, changeRosterSlot } from "../npcs/group-member-cards.js";
+import { createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCardSlots, changeRosterSlot, changeRosterCombatModifiers, applyRosterMemberSave } from "../npcs/group-member-cards.js";
+
+import { npcCombatModifiers, normalizeNpcCombatModifier, npcCombatModifierTotal, consumeNpcCombatModifiers } from "../npcs/combat-modifiers.js";
+
+const combatFields = Object.freeze({bonus: "Boost (next roll)", penalty: "Hinder (next roll)",
+    persistentBonus: "Persistent Boost", persistentPenalty: "Persistent Hinder"});
+const combatFieldsFor = state => Object.entries(npcCombatModifiers(state))
+    .map(([key,value]) => ({key,value,label:combatFields[key]}));
+const combatFormula = (dice, mod) => mod ? dice + (mod < 0 ? " - " : " + ") + Math.abs(mod) : dice;
+const productPages = new Map();
+function rememberedProductPage(actor, slotKey, next) {
+    const game = globalThis.game;
+    const key = "scrpg:npc-page:" + JSON.stringify([game?.world?.id, game?.user?.id, actor.uuid, slotKey]);
+    if (next === "front" || next === "back") {
+        productPages.set(key, next);
+        try { globalThis.localStorage?.setItem(key,next); } catch { /* Session fallback */ }
+    }
+    let saved;
+    try { saved = globalThis.localStorage?.getItem(key); } catch { /* Session fallback */ }
+    return (productPages.get(key) ?? saved) === "back";
+}
 
 const dice = DIE_SIDES.map(n => ({ value: "d" + n, label: "d" + n }));
 const label = (value) => String(value ?? "");
@@ -64,7 +84,29 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
             this.actor.items.get(event.currentTarget.dataset.openItem)?.sheet?.render(true);
         });
         html.find("[data-preview-npc-portrait]").on("click", () => this.previewPortrait());
+        html.find("[data-npc-page]").on("click", event => {
+            const page = event.currentTarget.dataset.npcPage;
+            const slot = event.currentTarget.closest("[data-roster-member-key]")?.dataset.rosterMemberKey;
+            rememberedProductPage(this.actor, slot, page);
+            this._npcPageFocus = page;
+            this.render(false);
+        });
+        if (this._npcPageFocus) {
+            [...html.find("[data-npc-page]")].find(button => button.dataset.npcPage === this._npcPageFocus)?.focus();
+            this._npcPageFocus = undefined;
+        }
         if (!this.isEditable) return;
+        html.find("[data-npc-combat-mod]").on("change", async event => {
+            const input = event.currentTarget;
+            try {
+                await this.updateCombatModifier(input.dataset.npcCombatMod, input.value,
+                    input.closest("[data-roster-member-key]")?.dataset.rosterMemberKey);
+                input.defaultValue = input.value;
+            } catch (error) {
+                input.value = input.defaultValue;
+                notify(error);
+            }
+        });
         html.find("[data-npc-action]").on("click", async event => {
             event.preventDefault();
             if (this._npcBusy || !this.actor.isOwner) return;
@@ -252,8 +294,22 @@ class SingleDieNPCSheet extends NPCSheet {
     get label() { return "lieutenant"; }
     get allowedActions() { return [...BASIC_ACTIONS]; }
 
+    get usesProductCombat() { return ["singleMinion", "lieutenant"].includes(this.actor.type); }
+
     async getData(options) {
-        return { ...await super.getData(options), basicActions: this.allowedActions, inactive: this.inactive };
+        const data = await super.getData(options);
+        return { ...data, basicActions: this.allowedActions, inactive: this.inactive,
+            productPageToggle: this.usesProductCombat, productMinion: this.actor.type === "singleMinion",
+            productBack: this.usesProductCombat && rememberedProductPage(this.actor),
+            combatEditable: data.editable, combatCanRoll: data.editable && !this.inactive,
+            combatModifiers: this.usesProductCombat ? combatFieldsFor(this.actor.system.combatModifiers) : undefined,
+            abilityRoll: "roll-ability"};
+    }
+
+    async updateCombatModifier(field, value) {
+        if (!this.usesProductCombat || !this.actor.isOwner || !this.isEditable) return;
+        const normalized = normalizeNpcCombatModifier(field,value);
+        return this.actor.update({["system.combatModifiers." + field]:normalized}, {render:false});
     }
 
     async handleNPCAction(action, button) {
@@ -266,18 +322,22 @@ class SingleDieNPCSheet extends NPCSheet {
             const name = ability?.name ?? button.dataset.actionName;
             if (action === "roll-ability" && (ability?.type !== "ability" || ability.system.type !== "A")) return;
             if (!ability && !this.allowedActions.includes(name)) return;
-            const roll = new foundry.dice.Roll("d" + dieSides(dieType)).evaluateSync();
+            const modifiers = this.usesProductCombat ? npcCombatModifiers(this.actor.system.combatModifiers) : null;
+            const roll = new foundry.dice.Roll(combatFormula("d" + dieSides(dieType), npcCombatModifierTotal(modifiers))).evaluateSync();
+            if (modifiers?.bonus || modifiers?.penalty) {
+                await this.actor.update({"system.combatModifiers": consumeNpcCombatModifiers(modifiers)});
+            }
             return roll.toMessage({ speaker: this.speaker(), flavor: foundry.utils.escapeHTML(name) });
         }
         if (action === "save") {
-            const damage = this.form.querySelector("[data-lieutenant-damage], [data-single-die-damage]").value;
+            const damage = this.form.querySelector("[data-npc-combat-damage], [data-lieutenant-damage], [data-single-die-damage]").value;
             let result = this.savePolicy(dieType, damage);
             if (result.outcome === "no-damage") return;
             let roll;
             if (result.outcome === "roll-save") {
                 const mod = Number(this.actor.system.saveModifier ?? 0);
                 if (!Number.isSafeInteger(mod) || Math.abs(mod) > 999) throw new Error("Invalid save modifier.");
-                const twice = this.form.querySelector("[data-save-twice]").checked;
+                const twice = this.form.querySelector("[data-npc-combat-twice], [data-save-twice]").checked;
                 const formula = (twice ? "2" + dieType + "kh" : dieType)
                     + (mod < 0 ? " - " + Math.abs(mod) : " + " + mod);
                 roll = new foundry.dice.Roll(formula).evaluateSync();
@@ -408,12 +468,19 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             if (!power && item.type !== "ability") continue;
             const text = power ? item.system.description : item.system.gameText;
             const rows = power ? productPowers : abilities;
-            rows.push({name: item.name, kind: power ? "Power" : item.system.type,
+            rows.push({id:item.id,name: item.name, kind: power ? "Power" : item.system.type,
                 enrichedEffect: await foundry.applications.ux.TextEditor.implementation.enrichHTML(text ?? "")});
         }
         const prototypeImage = source?.prototypeToken?.texture?.src || slot.card?.img;
         return {...slot, sourceAvailable: Boolean(source), canOpenSource: Boolean(source?.sheet),
             npcName: slot.name, productCount: 1, productLabel: "Minion", prototypeImage,
+            productPageToggle: true, productBack: rememberedProductPage(this.actor, slot.key),
+            combatLegacy: !slot.card,
+            combatEditable: this.isEditable && this.actor.isOwner && Boolean(slot.card),
+            combatCanRoll: this.isEditable && this.actor.isOwner && Boolean(slot.card) && !slot.knockedOut,
+            combatModifiers: slot.card ? combatFieldsFor(slot.card.combatModifiers) : undefined,
+            basicActions: source ? minionAllowedActions(source.system.commandedAction) : this.allowedActions,
+            abilityRoll: "member-roll-ability",
             npcPortrait: source?.img || slot.card?.img, showProductToken: Boolean(prototypeImage),
             system: {dieType: slot.value || slot.card?.die, description: source?.system.description,
                 notes: source?.system.notes, alias: source?.system.alias},
@@ -433,7 +500,7 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         const slots = this.rosterSlots(sys);
         const occupancy = groupOccupancy(counts, sys.defeatedCount);
         return { ...data, titleLabel: "Minion Control", basicActions: this.allowedActions,
-            productGroup: true, productCanEditCount: data.editable, productCount: mode, productPerHero: mode === "H",
+            productGroup: true, groupCanRoll: data.editable, productCanEditCount: data.editable, productCount: mode, productPerHero: mode === "H",
             encounterChoices: ["H", ...Array.from({length: GROUP_CAPACITY}, (_, i) => String(i + 1))]
                 .map(value => ({value, label: value === "H" ? "Ⓗ" : value, selected: value === mode})),
             slots, occupancy, capacity: GROUP_CAPACITY, overCapacity: occupancy > GROUP_CAPACITY,
@@ -546,7 +613,72 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         return (twice ? "2" + die + "kh" : die) + (mod < 0 ? " - " + Math.abs(mod) : " + " + mod);
     }
 
+    async updateCombatModifier(field, value, key = this._rosterSelection) {
+        const normalized = normalizeNpcCombatModifier(field,value);
+        return this.queueGroupWrite(() => {
+            const slot = this.rosterSlots().find(slot => slot?.key === key);
+            if (!slot?.card || !this.isEditable || !this.actor.isOwner) return false;
+            const {memberCards,counts,defeatedCount} = this.actor.system;
+            const modifiers = {...npcCombatModifiers(slot.card.combatModifiers), [field]:normalized};
+            const cards = changeRosterCombatModifiers(memberCards, counts, defeatedCount, slot.card.id, modifiers);
+            return this.actor.update({"system.memberCards":cards}, {render:false});
+        });
+    }
+
+    async memberCombat(action, button) {
+        const panel = button.closest("[data-roster-member-key]");
+        const key = panel?.dataset.rosterMemberKey;
+        const payload = {...button.dataset};
+        const combat = panel?.querySelector("[data-npc-combat]");
+        const damage = combat?.querySelector("[data-npc-combat-damage]")?.value;
+        const twice = combat?.querySelector("[data-npc-combat-twice]")?.checked;
+        const modifier = combat?.querySelector("[data-member-save-modifier]")?.value;
+        return this.queueGroupWrite(async () => {
+            if (!this.isEditable || !this.actor.isOwner) return false;
+            const slot = this.rosterSlots().find(entry => entry?.key === key);
+            if (!slot?.card || slot.knockedOut) return false;
+            if (action === "member-save") return this.saveMember(slot, damage, twice, modifier);
+            const source = await this.visibleMemberSource(slot);
+            const ability = action === "member-roll-ability"
+                ? source?.items.find(item => item.id === payload.itemId && item.type === "ability" && item.system.type === "A") : null;
+            const available = source ? minionAllowedActions(source.system.commandedAction) : this.allowedActions;
+            if (action === "member-roll-ability" ? !ability : !available.includes(payload.actionName)) return false;
+            const {memberCards,counts,defeatedCount} = this.actor.system;
+            const modifiers = npcCombatModifiers(slot.card.combatModifiers);
+            const formula = combatFormula("d" + dieSides(slot.value), npcCombatModifierTotal(modifiers));
+            const roll = new foundry.dice.Roll(formula).evaluateSync();
+            if (modifiers.bonus || modifiers.penalty) {
+                const cards = changeRosterCombatModifiers(memberCards, counts, defeatedCount,
+                    slot.card.id, consumeNpcCombatModifiers(modifiers));
+                await this.actor.update({"system.memberCards":cards});
+            }
+            return roll.toMessage({speaker:this.speaker(),
+                flavor:foundry.utils.escapeHTML(slot.name + ": " + (ability?.name ?? payload.actionName))});
+        });
+    }
+
+    async saveMember(slot, damage, twice, modifier) {
+        const sys = this.actor.system;
+        const policy = minionSave(slot.value, damage);
+        if (policy.outcome === "no-damage") return;
+        const mod = Number(modifier ?? 0);
+        if (!Number.isSafeInteger(mod) || Math.abs(mod) > 999) throw new Error("Invalid save modifier.");
+        const roll = policy.outcome === "roll-save"
+            ? new foundry.dice.Roll(combatFormula(twice ? "2" + slot.value + "kh" : slot.value,mod)).evaluateSync()
+            : null;
+        const next = applyRosterMemberSave(sys.memberCards,sys.counts,sys.defeatedCount,slot.card.id,damage,roll?.total);
+        await this.actor.update({"system.memberCards":next.cards,"system.counts":next.counts,
+            "system.defeatedCount":next.defeated});
+        const flavor = foundry.utils.escapeHTML(slot.name + ": damage save (" + Number(damage) + "): "
+            + next.result.outcome.replaceAll("-", " "));
+        if (roll) return roll.toMessage({speaker:this.speaker(),flavor});
+        return foundry.documents.ChatMessage.create({speaker:this.speaker(),content:flavor});
+    }
+
     async handleNPCAction(action, button) {
+        if (["member-roll-action","member-roll-ability","member-save"].includes(action)) {
+            return this.memberCombat(action, button);
+        }
         if (action === "remove-roster-member") {
             return this.changeSlot(this.rosterSlots().find(slot => slot?.key === button.dataset.slotKey), "remove");
         }

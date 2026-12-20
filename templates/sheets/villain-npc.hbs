@@ -74,8 +74,8 @@
     </div>
     {{/if}}
   </section>
-  {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Abilities" entries=standardAbilities editable=editable roll="ability-pool"}}
-  {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Upgrades" entries=upgrades editable=editable roll="ability-pool"}}
-  {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Masteries" entries=masteries editable=editable roll="ability-pool"}}
+  {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Abilities" entries=standardAbilities editable=editable canRoll=editable roll="ability-pool"}}
+  {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Upgrades" entries=upgrades editable=editable canRoll=editable roll="ability-pool"}}
+  {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Masteries" entries=masteries editable=editable canRoll=editable roll="ability-pool"}}
   <section class="npc-section"><label>GM notes <textarea name="system.notes" rows="4">{{system.notes}}</textarea></label></section>
 </form>

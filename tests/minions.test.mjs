@@ -104,7 +104,7 @@ test("minion, summon, horde and hero roster templates render with shared art and
         productCount:1, productAbilityLabel:"Abilities", showProductToken:true, npcPortrait:"minion.webp", prototypeImage:"separate-token.webp" });
     assert.match(minion, /portrait-to-token/);
     assert.doesNotMatch(minion, /data-single-die-damage|name="system.knockedOut"/);
-    assert.match(minion, /name="system.dieType"/);
+    assert.doesNotMatch(minion, /name="system.dieType"/);
     assert.match(minion, /npc-product-banner/);
     assert.match(minion, /data-npc-action="choose-product-token"/);
     assert.match(minion, /separate-token.webp/);

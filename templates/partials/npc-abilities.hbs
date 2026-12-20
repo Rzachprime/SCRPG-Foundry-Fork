@@ -1,15 +1,15 @@
 <section class="npc-section{{#if productAbilities}} npc-product-abilities{{/if}}">
   <h3>{{title}}</h3>
-  <ol class="npc-rows item-list">
+  <ol class="npc-rows{{#unless referenceOnly}} item-list{{/unless}}">
   {{#each entries}}
-    <li class="item npc-row" data-item-id="{{id}}">
+    <li class="{{#unless ../referenceOnly}}item {{/unless}}npc-row" data-item-id="{{id}}">
       <div class="npc-entry">
         <strong>{{name}}</strong> {{#if kind}}<small>{{kind}}{{#if category}} · {{category}}{{/if}}{{#if page}} · p. {{page}}{{/if}}</small>{{/if}}
         <div class="npc-rules">{{{enrichedEffect}}}</div>
       </div>
-      {{#if ../editable}}
       <div class="npc-buttons">
-        {{#if ../roll}}{{#if (eq kind "A")}}<button type="button" data-npc-action="{{../roll}}" data-item-id="{{id}}">Roll dice</button>{{/if}}{{/if}}
+        {{#if ../canRoll}}{{#if ../roll}}{{#if (eq kind "A")}}<button type="button" data-npc-action="{{../roll}}" data-item-id="{{id}}">Roll dice</button>{{/if}}{{/if}}{{/if}}
+        {{#if ../editable}}
         <button type="button" data-open-item="{{id}}">Edit</button>
         <button type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">×</button>
       </div>

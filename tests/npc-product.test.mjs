@@ -162,10 +162,22 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
         const viewOnly = markup({ ...data, editable: false });
         assert.match(viewOnly, /Fireside Ward/);
         assert.doesNotMatch(viewOnly, /data-npc-action="create"|data-open-item="fire"/);
-        if (type === "singleMinion") {
-            assert.match(html,/npc-product-die-picker" name="system.dieType"/);
-            assert.doesNotMatch(html,/Damage save|Basic actions|data-single-die-damage|data-npc-action="roll-ability"/);
-        } else assert.match(html,type==="minionGroup"?/group-ability/:/roll-ability/);
+        if (type === "minionGroup") assert.match(html,/group-ability/);
+        else {
+            assert.match(html,/data-npc-page="front" aria-pressed="true"/);
+            assert.doesNotMatch(html,/data-npc-combat-damage|name="system.dieType"|data-npc-action="roll-ability"/);
+        }
+        const combat = type === "minionGroup" ? markup({...data,memberDetail:{...data.memberDetail,productBack:true}})
+            : markup({...data,productBack:true});
+        const combatCard = type === "minionGroup" ? combat.match(/<section class="npc-section npc-member-detail"[\s\S]*?(?=<details class="npc-section" data-roster-disclosure="appearance")/)?.[0] : combat;
+        assert.match(combatCard ?? "", /data-npc-page="back" aria-pressed="true"/);
+        assert.match(combatCard, /Raise the Signal[\s\S]+data-npc-combat-damage/);
+        assert.match(combatCard, /data-npc-combat-mod="persistentPenalty"/);
+        assert.doesNotMatch(combatCard,/name="system.notes"|Scouts the northern docks|Add Ability/);
+        if (type === "minionGroup") {
+            assert.match(combatCard,/data-npc-action="member-roll-ability"/);
+            assert.doesNotMatch(combatCard,/name="system\./);
+        } else assert.match(combatCard,/name="system.dieType"/);
         assert.equal((html.match(/name="system.notes"/g)??[]).length,1);
         if(type==="minionGroup") {
             assert.match(html,/name="system.encounterMode"/);
@@ -181,7 +193,7 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
             assert.doesNotMatch(nested, /<form|name="system\.|data-npc-action="create"|data-npc-action="choose-portrait"/);
             assert.doesNotMatch(html,/name="system\.counts|reinforce-group|Roster counts and reinforcements/);
         }
-        views.push([type,html]);
+        views.push([type,html,combat]);
     }
     if (process.env.SCRPG_NPC_PREVIEW_HTML) {
         const css=["dist/SCRPG.css","dist/npc.css","dist/npc-product.css","dist/hero-book-lettering.css","dist/fonts/polymath/polymath.css"]
@@ -193,9 +205,11 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
         input,textarea,select,button{font:inherit;color:inherit}textarea,select,input:not([type=checkbox]){width:100%}textarea{min-height:3.9rem}
         .npc-product-sheet label{margin:.12rem 0}
         </style><div class="fixture-caption">Visual fixture (not a Foundry world)</div>
-        ${views.map(([type,markup])=>`<main class="scrpg-npc" data-type="${type}" hidden>${markup}</main>`).join("")}
-        <script>const key=new URLSearchParams(location.search).get("actor") || "lieutenant";
-        document.querySelectorAll("main").forEach(main=>{main.hidden=main.dataset.type!==key});</script></html>`;
+        ${views.map(([type,overview,combat])=>[["front",overview],["back",combat]].map(([page,markup])=>`<main class="scrpg-npc" data-type="${type}" data-page="${page}" hidden>${markup}</main>`).join("")).join("")}
+        <script>const query=new URLSearchParams(location.search), key=query.get("actor") || "lieutenant";
+        const show=page=>document.querySelectorAll("main").forEach(main=>{main.hidden=main.dataset.type!==key||main.dataset.page!==page});
+        show(query.get("page")||"front");
+        document.addEventListener("click",event=>{const button=event.target.closest("[data-npc-page]"); if(button)show(button.dataset.npcPage);});</script></html>`;
         await writeFile(process.env.SCRPG_NPC_PREVIEW_HTML,page,"utf8");
     }
 });
@@ -225,7 +239,8 @@ test("drop adds one active member by die, serializes at twelve, and rejects inva
     assert.equal(actor.system.counts.d8, 1);
     assert.equal(actor.system.defeatedCount, 2);
     assert.deepEqual(actor.system.memberCards, [{id:"dropped000000001",sourceUuid:minion.uuid,
-        name:minion.name,img:"separate-token.svg",die:"d8",knockedOut:false}]);
+        name:minion.name,img:"separate-token.svg",die:"d8",knockedOut:false,
+        combatModifiers:{bonus:0,penalty:0,persistentBonus:0,persistentPenalty:0}}]);
     assert.equal(await sheet._onDropActor({}, drop("missing")), false);
     actor.system.counts.d6 = 3;
     minion.visible = false;
@@ -323,4 +338,70 @@ test("roster button selection and defeated change use independent listeners", as
     assert.equal(sheet._rosterSelection,"member-one");
     assert.equal(actor.system.memberCards.find(item=>item.id==="one").knockedOut,false);
     assert.equal(actor.system.memberCards.find(item=>item.id==="two").knockedOut,true);
+});
+
+test("Overview and Combat preference is remembered separately for an actor and each roster slot", async () => {
+    globalThis.game = {world:{id:"page-test"},user:{id:"viewer"}};
+    const stored = new Map();
+    globalThis.localStorage = {setItem:(key,value)=>stored.set(key,value),getItem:key=>stored.get(key)};
+    const actor = fixtureActor("lieutenant",{uuid:"Actor.LieutenantView"});
+    const sheet = new SCRPGLieutenantSheet(actor);
+    const buttons = new Map();
+    const listeners = {find(selector){return {on(event, fn){buttons.set(selector + event,fn);}};}};
+    sheet.activateListeners(listeners);
+    const show = (page,key) => buttons.get("[data-npc-page]click")({currentTarget:{dataset:{npcPage:page},
+        closest:()=>key ? {dataset:{rosterMemberKey:key}} : null}});
+    assert.equal((await sheet.getData({})).productBack,false);
+    show("back");
+    const otherView = new SCRPGLieutenantSheet(actor);
+    assert.equal((await otherView.getData({})).productBack,true);
+    assert.ok([...stored.values()].includes("back"));
+    const {actor:group,sheet:control} = writableGroup();
+    group.uuid = "Actor.ActorGroupPages";
+    group.system.counts.d6 = 2;
+    group.system.memberCards = ["first","second"].map(id=>({id,name:id,img:"",sourceUuid:"",die:"d6",knockedOut:false}));
+    control.activateListeners(listeners);
+    show("back","member-first");
+    control._rosterSelection = "member-second";
+    assert.equal((await control.getData({})).memberDetail.productBack,false);
+    const reopened = new SCRPGMinionGroupSheet(group);
+    reopened._rosterSelection = "member-first";
+    assert.equal((await reopened.getData({})).memberDetail.productBack,true);
+    delete globalThis.localStorage;
+});
+
+test("nested combat uses the clicked roster member rather than selected or source actor", async () => {
+    const {actor,sheet} = writableGroup();
+    actor.system.counts.d8 = 2;
+    actor.system.saveModifier = 9;
+    actor.system.memberCards = ["first","second"].map(id=>({id,name:id,img:"",sourceUuid:"Actor.Original",
+        die:"d8",knockedOut:false,combatModifiers:{bonus:3,penalty:1,persistentBonus:2,persistentPenalty:1}}));
+    sheet._rosterSelection = "member-first";
+    const source = fixtureActor("singleMinion",{documentName:"Actor",testUserPermission:()=>true,
+        items:[{id:"source-ability",name:"Original ray",type:"ability",system:{type:"A"}}],
+        update:()=>assert.fail("Combat may not update the source Actor")});
+    globalThis.game = {user:{}};
+    foundry.utils = {fromUuid:async()=>source,escapeHTML: text=>text};
+    const rolled = [];
+    foundry.dice = {Roll:class {
+        constructor(formula){this.formula=formula;rolled.push(formula)}
+        evaluateSync(){this.total=5;return this}
+        toMessage(message){return message}
+    }};
+    sheet.speaker = () => ({});
+    const inputs = {"[data-npc-combat-damage]":{value:"8"},
+        "[data-member-save-modifier]":{value:"-1"},"[data-npc-combat-twice]":{checked:true}};
+    const button = {dataset:{itemId:"source-ability"},closest:()=>({dataset:{rosterMemberKey:"member-second"},
+        querySelector:()=>({querySelector:key=>inputs[key]})})};
+    const result = await sheet.handleNPCAction("member-roll-ability",button);
+    assert.match(result.flavor,/second: Original ray/);
+    assert.deepEqual(rolled,["d8 + 3"]);
+    assert.equal(actor.system.memberCards[0].combatModifiers.bonus,3);
+    assert.deepEqual(actor.system.memberCards[1].combatModifiers,{bonus:0,penalty:0,persistentBonus:2,persistentPenalty:1});
+    await sheet.handleNPCAction("member-save",button);
+    assert.deepEqual(rolled,["d8 + 3","2d8kh - 1"]);
+    assert.equal(actor.system.memberCards[0].knockedOut,false);
+    assert.equal(actor.system.memberCards[1].knockedOut,true);
+    assert.equal(actor.system.counts.d8,1);
+    assert.equal(actor.system.defeatedCount,1);
 });

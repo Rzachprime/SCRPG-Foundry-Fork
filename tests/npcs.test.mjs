@@ -177,18 +177,21 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.match(villain, /name="system\.wounds\.value"/);
     assert.match(villain, /data-npc-action="ability-pool"/);
     assert.match(villain, /<p>Test\.<\/p>/);
-    const lieutenant = handlebars.compile(await source("sheets/lieutenant-npc.hbs"))({
+    const lieutenantTemplate = handlebars.compile(await source("sheets/lieutenant-npc.hbs"));
+    const lieutenantData = {
         npcName: "Proof Lieutenant", editable: true, system: { dieType: "d8", description: "Separate description", notes: "Existing notes" },
         productCount:1, productLabel:"Lieutenant", productAbilityLabel:"Abilities", npcPortrait:"art.webp",
-        productLargeArt:true,
+        productLargeArt:true, productBack:true, combatEditable:true, combatCanRoll:true,
         basicActions: ["Attack"], savingDie: [{ value: "d8", label: "d8", selected: true }]
-    });
-    assert.match(lieutenant, /data-lieutenant-damage/);
-    assert.match(lieutenant, /data-save-twice/);
+    };
+    const lieutenant = lieutenantTemplate(lieutenantData);
+    const overview = lieutenantTemplate({...lieutenantData, productBack:false});
+    assert.match(lieutenant, /data-npc-combat-damage/);
+    assert.match(lieutenant, /data-npc-combat-twice/);
     assert.match(lieutenant, /npc-product-count">1/);
     assert.match(lieutenant, /npc-product-spread-large/);
-    assert.match(lieutenant, /name="system.description"[^>]+>Separate description/);
-    assert.match(lieutenant, /name="system.notes"[^>]+>Existing notes/);
+    assert.match(overview, /name="system.description"[^>]+>Separate description/);
+    assert.match(overview, /name="system.notes"[^>]+>Existing notes/);
     assert.doesNotMatch(lieutenant, /system\.wounds/);
 });
 

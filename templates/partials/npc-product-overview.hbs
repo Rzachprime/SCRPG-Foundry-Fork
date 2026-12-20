@@ -18,11 +18,6 @@
     {{/if}}
     <span class="npc-product-rating">{{scrpgDieLabel system.dieType true}}</span>
     <span class="npc-product-type">{{productLabel}}</span>
-    {{#if productCanEditDie}}
-    <select class="npc-product-count-picker npc-product-die-picker" name="system.dieType" aria-label="Minion die" title="Starting die when added to Minion Control">
-      {{#each savingDie}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-    </select>
-    {{/if}}
     {{#if inlineMember}}{{#if knockedOut}}<span class="npc-product-type">Knocked out</span>{{/if}}{{/if}}
   </div>
 </header>
@@ -55,7 +50,7 @@
     </ol>
 </section>
 {{#if memberDetail}}
-<section class="npc-section npc-member-detail" aria-label="Selected minion">
+<section class="npc-section npc-member-detail" aria-label="Selected minion" data-roster-member-key="{{memberDetail.key}}">
   {{> "systems/scrpg/templates/partials/npc-product-overview.hbs" memberDetail inlineMember=true productGroup=false editable=false}}
   <div class="npc-buttons npc-member-detail-actions">
   {{#if memberDetail.canOpenSource}}<button type="button" data-roster-open-source>Open source sheet</button>{{/if}}
@@ -67,7 +62,7 @@
   <summary>Group artwork, description, powers and abilities</summary>
 {{/if}}
 {{#if inlineMember}}{{#unless sourceAvailable}}<p class="npc-rules npc-member-fallback">{{fallback}}</p>{{/unless}}{{/if}}
-<div class="npc-product-spread{{#if productLargeArt}} npc-product-spread-large{{/if}}">
+<div class="npc-product-spread{{#if productLargeArt}} npc-product-spread-large{{/if}}{{#if productBack}} npc-product-spread-combat{{/if}}">
   <aside class="npc-product-art">
     {{#if npcPortrait}}
     {{#if inlineMember}}
@@ -92,8 +87,88 @@
       </div>
     </div>
     {{/if}}
+    {{#if productPageToggle}}
+    <div class="npc-page-toggle" role="group" aria-label="Sheet page">
+      <button type="button" data-npc-page="front" aria-pressed="{{#if productBack}}false{{else}}true{{/if}}">Overview</button>
+      <button type="button" data-npc-page="back" aria-pressed="{{#if productBack}}true{{else}}false{{/if}}">Combat</button>
+    </div>
+    {{/if}}
   </aside>
   <div class="npc-product-copy">
+    {{#if productBack}}
+    {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title=productAbilityLabel entries=abilities editable=false referenceOnly=true canRoll=combatCanRoll roll=abilityRoll productAbilities=true}}
+    <section class="npc-section npc-product-combat" data-npc-combat>
+      <h3>Combat</h3>
+      {{#if combatEditable}}
+      <div class="npc-grid npc-combat-ratings">
+        {{#unless inlineMember}}
+        <label>Current die
+          <select name="system.dieType">
+            {{#each savingDie}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </label>
+        {{#if productMinion}}
+        <label>Basic action
+          <select name="system.commandedAction">
+            {{#each actionChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </label>
+        {{/if}}
+        <label class="npc-check"><input name="system.knockedOut" type="checkbox" {{checked system.knockedOut}} /> Knocked out</label>
+        {{else}}
+        <p>Use the roster checkbox to mark this minion defeated or restore it.</p>
+        {{/unless}}
+      </div>
+      {{#if combatModifiers}}
+      <p>Boosts and Hinders apply to action rolls, not damage saves.</p>
+      <div class="npc-grid npc-combat-modifiers" role="group" aria-label="Boost and Hinder modifiers">
+        {{#each combatModifiers}}
+        <label>{{label}}
+          <input type="number" value="{{value}}" min="0" max="999" step="1" data-scrpg-local data-npc-combat-mod="{{key}}" />
+        </label>
+        {{/each}}
+      </div>
+      {{/if}}
+      {{#if combatCanRoll}}
+      <div class="npc-buttons" role="group" aria-label="Basic actions">
+        {{#each basicActions}}
+        {{#if ../inlineMember}}
+        <button type="button" data-npc-action="member-roll-action" data-action-name="{{this}}">{{this}}</button>
+        {{else}}
+        <button type="button" data-npc-action="roll-action" data-action-name="{{this}}">{{this}}</button>
+        {{/if}}
+        {{/each}}
+      </div>
+      <div class="npc-grid npc-combat-save">
+        <label>Damage after reductions
+          <input type="number" min="0" step="1" value="0" data-scrpg-local data-npc-combat-damage />
+        </label>
+        {{#if inlineMember}}
+        <label>Save modifier <input type="number" step="1" min="-999" max="999" value="0" data-scrpg-local data-member-save-modifier /></label>
+        {{else}}<label>Save modifier <input name="system.saveModifier" type="number" step="1" value="{{system.saveModifier}}" /></label>{{/if}}
+        <label class="npc-check"><input type="checkbox" data-scrpg-local data-npc-combat-twice /> Roll save twice</label>
+      </div>
+      <div class="npc-buttons">
+        {{#if inlineMember}}
+        <button type="button" data-npc-action="member-save">Resolve damage</button>
+        {{else}}
+        <button type="button" data-npc-action="save">Resolve damage</button>
+        {{#if productMinion}}
+        <button type="button" data-npc-action="minor-twist">Pay minor twist</button>
+        {{else}}
+        <button type="button" data-npc-action="degrade">Step die down</button>
+        {{/if}}
+        {{/if}}
+      </div>
+      {{else}}
+      <p>This {{productLabel}} is knocked out.</p>
+      {{/if}}
+      {{else}}
+      {{#if combatLegacy}}<p>This legacy entry uses the group's batch actions and saves.</p>
+      {{else}}<p>Combat controls are available to the owner of this encounter or actor.</p>{{/if}}
+      {{/if}}
+    </section>
+    {{else}}
     <section class="npc-section">
       <h3>Description</h3>
       {{#if editable}}<textarea name="system.description" aria-label="Description" rows="3">{{system.description}}</textarea>
@@ -101,13 +176,14 @@
       {{#if editable}}<label>Alias <input name="system.alias" value="{{system.alias}}" /></label>
       {{else}}{{#if system.alias}}<p><strong>Alias:</strong> {{system.alias}}</p>{{/if}}{{/if}}
     </section>
-    {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Powers" entries=productPowers editable=editable createType="power" createLabel="Add Power" emptyHint="No powers yet. Drag a Power here or add one."}}
-    {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title=productAbilityLabel entries=abilities editable=editable roll=abilityRoll productAbilities=true createType="ability" createLabel="Add Ability" emptyHint="No abilities yet. Drag a compatible Ability here or add one."}}
+    {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Powers" entries=productPowers editable=editable referenceOnly=inlineMember createType="power" createLabel="Add Power" emptyHint="No powers yet. Drag a Power here or add one."}}
+    {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title=productAbilityLabel entries=abilities editable=editable referenceOnly=inlineMember canRoll=groupCanRoll roll=abilityRoll productAbilities=true createType="ability" createLabel="Add Ability" emptyHint="No abilities yet. Drag a compatible Ability here or add one."}}
     <section class="npc-section">
       <h3>Tactics</h3>
       {{#if editable}}<textarea name="system.notes" aria-label="Tactics" rows="4">{{system.notes}}</textarea>
       {{else}}<div class="npc-rules">{{system.notes}}</div>{{/if}}
     </section>
+    {{/if}}
   </div>
 </div>
 {{#if productGroup}}</details>{{/if}}
