@@ -30,7 +30,7 @@ const fakeFoundry = {
     appv1: { sheets: { ActorSheet, ItemSheet } },
     dice: { Roll: FakeRoll },
     documents: {
-        Actor, Item,
+        Actor, Item, Folder: { implementation: {} },
         ChatMessage: { getSpeaker: () => ({ actor: "fixture" }), create: (data) => data }
     },
     utils: core,
@@ -43,7 +43,7 @@ const fakeFoundry = {
     }
 };
 Object.assign(globalThis, {
-    foundry: fakeFoundry, CONFIG: {Actor: {dataModels: {}}, Item: {dataModels: {}}}, Hooks: { once: (key, fn) => hooks.set(key, fn) },
+    foundry: fakeFoundry, CONFIG: {Actor: {dataModels: {}}, Item: {dataModels: {}}}, Hooks: { once: (key, fn) => hooks.set(key, fn), on: (key, fn) => hooks.set(key, fn) },
     Handlebars: { registerHelper() {} },
     game: { actors: [], settings: { register: (...args) => settings.push(args), get: () => true } }
 });
@@ -56,6 +56,7 @@ const schema = JSON.parse(await readFile(src("tests/fixtures/legacy-template.jso
 
 test("registers actor and item sheets without legacy globals, and finds each preloaded template", async () => {
     hooks.get("init")();
+    assert.equal(typeof hooks.get("createActor"), "function");
     assert.deepEqual(registrations.map(([type, scope, cls, options]) =>
         [type.name, scope, cls.name, options.makeDefault]), [
         ["Item", "SCRPG", "SCRPGItemSheet", true], ["Actor", "SCRPG", "SCRPGCharacterSheet", true],

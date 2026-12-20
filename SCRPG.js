@@ -1,4 +1,5 @@
 import { registerDataModels } from "./module/data/models.js";
+import { registerActorAutoSort } from "./module/actor-auto-sort.js";
 import { SCRPG } from "./module/config.js";
 import SCRPGItemSheet from "./module/sheets/SCRPGItemSheet.js";
 import { SCRPGVillainSheet, SCRPGLieutenantSheet, SCRPGMinionSheet, SCRPGSummonSheet, SCRPGMinionGroupSheet } from "./module/sheets/SCRPGNPCSheets.js";
@@ -116,6 +117,7 @@ Hooks.once("init", function () {
     });
 
     registerSystemSettings();
+    registerActorAutoSort({ hooks: Hooks, world: game, Folder: foundry.documents.Folder.implementation });
 
     void preloadHandlebarsTemplates().catch(error => console.error("SCRPG | Template preload failed", error));
 });
