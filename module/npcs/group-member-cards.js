@@ -76,3 +76,40 @@ export function memberCardSlots(cards, counts, defeated = 0, capacity = GROUP_CA
     while (slots.length < capacity) slots.push(null);
     return slots;
 }
+
+/**
+ * Change one roster slot, not an Actor. Linked records are looked up by their
+ * stable card id; an anonymous slot can only consume surplus in its bucket.
+ */
+export function changeRosterSlot(cards, counts, defeated, slot, action, restoreDie = "d6") {
+    if (!slot || !["toggle", "remove"].includes(action)) {
+        throw new RangeError("Choose an occupied minion slot.");
+    }
+    const next = groupCounts(counts);
+    const savedCards = reconcileMemberCards(cards, next, defeated);
+    let knockedOutCount = groupOccupancy(next, defeated) - groupOccupancy(next, 0);
+    const cardId = slot.card?.id;
+    const index = cardId ? savedCards.findIndex(card => card.id === cardId) : -1;
+    if (cardId && index === -1) throw new Error("That minion is no longer in the roster.");
+    const card = savedCards[index];
+    const wasKnockedOut = card ? card.knockedOut : slot.knockedOut === true;
+    const die = card ? card.die : wasKnockedOut ? null : "d" + dieSides(slot.value);
+
+    if (!card) {
+        const named = savedCards.filter(entry => wasKnockedOut
+            ? entry.knockedOut : !entry.knockedOut && entry.die === die).length;
+        const bucket = wasKnockedOut ? knockedOutCount : next[die];
+        if (bucket <= named) throw new Error("That anonymous minion is no longer in the roster.");
+    }
+    if (wasKnockedOut) knockedOutCount--;
+    else next[die]--;
+
+    if (action === "remove") {
+        if (card) savedCards.splice(index, 1);
+    } else {
+        if (wasKnockedOut) next[die ?? ("d" + dieSides(restoreDie))]++;
+        else knockedOutCount++;
+        if (card) savedCards[index] = {...card, knockedOut: !wasKnockedOut};
+    }
+    return {cards: savedCards, counts: next, defeated: knockedOutCount};
+}

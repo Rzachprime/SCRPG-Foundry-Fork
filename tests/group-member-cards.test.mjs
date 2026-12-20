@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {groupDamageSaves,groupOccupancy} from "../module/npcs/rules.js";
-import {createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCardSlots} from "../module/npcs/group-member-cards.js";
+import {createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCardSlots, changeRosterSlot} from "../module/npcs/group-member-cards.js";
 
 const source = {uuid:"Actor.Original",name:"Spark Hound",img:"hound-portrait.webp",
     prototypeToken:{texture:{src:"hound-token.webp"}},system:{dieType:"d8"}};
@@ -39,4 +39,39 @@ test("manual corrections cannot leave extra named cards or ghost knockout entrie
     assert.deepEqual(reconcileMemberCards(cards,{d8:1},0).map(c=>c.id),["first"]);
     assert.equal(memberCardSlots(cards,{d8:14},1).length,12);
     assert.equal(memberCardSlots([],{d6:1},1).filter(Boolean).length,2);
+});
+
+
+test("knocking out and restoring a named slot changes only that member, not its source", () => {
+    const roster = [card("first"), {...card("second"), die:"d10"}];
+    const change = changeRosterSlot(roster,{d8:2,d10:1},0,{card:roster[1]},"toggle");
+    assert.equal(change.counts.d8,2);
+    assert.equal(change.counts.d10,0);
+    assert.equal(change.defeated,1);
+    assert.equal(change.cards[0].knockedOut,false);
+    assert.equal(change.cards[1].knockedOut,true);
+    assert.equal(change.cards[1].die,"d10");
+    assert.equal(groupOccupancy(change.counts,change.defeated),3);
+    const restored = changeRosterSlot(change.cards,change.counts,change.defeated,{card:change.cards[1]},"toggle","d4");
+    assert.equal(restored.counts.d10,1);
+    assert.equal(restored.counts.d4,0);
+    assert.equal(restored.defeated,0);
+    assert.equal(restored.cards[1].knockedOut,false);
+    assert.equal(source.system.dieType,"d8");
+});
+
+test("removing or restoring anonymous old slots cannot discard a named card", () => {
+    const roster=[card("first")];
+    assert.throws(()=>changeRosterSlot(roster,{d8:1},0,{value:"d8"},"remove"),/no longer/);
+    const removed = changeRosterSlot(roster,{d8:2},1,{value:"d8"},"remove");
+    assert.equal(removed.counts.d8,1);
+    assert.equal(removed.cards[0].id,"first");
+    assert.equal(removed.defeated,1);
+    const restored = changeRosterSlot(removed.cards,removed.counts,1,{knockedOut:true},"toggle","d12");
+    assert.equal(restored.counts.d12,1);
+    const gone = changeRosterSlot(restored.cards,restored.counts,0,{card:roster[0]},"remove");
+    assert.equal(gone.counts.d8,0);
+    assert.equal(gone.cards.length,0);
+    assert.equal(gone.counts.d12,1);
+    assert.throws(()=>changeRosterSlot(gone.cards,gone.counts,0,{card:roster[0]},"toggle"),/no longer/);
 });
