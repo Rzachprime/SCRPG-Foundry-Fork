@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {cropRect, registerTokenArtEditor} from '../module/token-art-editor.js';
+test('cover geometry and pan/zoom',()=>{
+ assert.deepEqual(cropRect(1024,512),[-256,0,1024,512]);
+ assert.deepEqual(cropRect(512,1024),[0,-256,512,1024]);
+ assert.deepEqual(cropRect(512,512,2,.5,-.5),[0,-512,1024,1024]);
+});
+test('native render entry inserts only for owned base actors with portrait',()=>{
+ let callback, inserted=0;
+ globalThis.Hooks={on:(name,fn)=>{assert.equal(name,'renderActorSheet');callback=fn;}};
+ globalThis.document={createElement:()=>({dataset:{},setAttribute(){},addEventListener(){}})};
+ const root={querySelector:selector=>selector==='[data-token-art-editor]'?null:{insertAdjacentElement:()=>inserted++}};
+ registerTokenArtEditor();
+ callback({actor:{isOwner:true}},root);assert.equal(inserted,1);
+ callback({actor:{isOwner:false}},root);callback({actor:{isOwner:true,isToken:true}},root);assert.equal(inserted,1);
+});

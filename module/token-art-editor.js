@@ -1,0 +1,91 @@
+/** Token composition is preview-only until Save. Never modifies actor portrait or scene tokens. */
+export function cropRect(width, height, zoom = 1, panX = 0, panY = 0, size = 512) {
+    const scale = Math.max(size / width, size / height) * zoom;
+    return [(size - width * scale) / 2 + panX * size, (size - height * scale) / 2 + panY * size, width * scale, height * scale];
+}
+export function drawToken(canvas, art, ring, options) {
+    const ctx = canvas.getContext('2d', {willReadFrequently: true});
+    const n = canvas.width;
+    ctx.clearRect(0, 0, n, n);
+    ctx.save(); ctx.beginPath();
+    if (options.shape === 'circle') ctx.arc(n/2, n/2, n/2, 0, Math.PI*2);
+    else if (options.shape === 'hex') {
+        for (let i=0; i<6; i++) { const a=Math.PI/3*i; const x=n/2+n/2*Math.cos(a), y=n/2+n/2*Math.sin(a); i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
+        ctx.closePath();
+    } else ctx.rect(0,0,n,n);
+    ctx.clip();
+    if (art) ctx.drawImage(art, ...cropRect(art.width, art.height, options.zoom, options.x, options.y, n));
+    ctx.restore();
+    if (ring) {
+        const layer=document.createElement('canvas'); layer.width=layer.height=n;
+        const lc=layer.getContext('2d'); lc.drawImage(ring,0,0,n,n);
+        if (options.clearWhite) {
+            const pixels=lc.getImageData(0,0,n,n);
+            for(let i=0;i<pixels.data.length;i+=4) if(Math.min(...pixels.data.slice(i,i+3))>=245) pixels.data[i+3]=0;
+            lc.putImageData(pixels,0,0);
+        }
+        ctx.drawImage(layer,0,0);
+    }
+}
+function loadImage(src) {
+    return new Promise((resolve,reject)=>{const img=new Image(); img.crossOrigin='anonymous'; img.onload=()=>resolve(img); img.onerror=()=>reject(new Error('Artwork could not be loaded. Choose local or same-origin artwork.')); img.src=src;});
+}
+export async function openTokenArtEditor(actor) {
+    if (!actor.isOwner || actor.isToken) return;
+    const picker=foundry.applications.apps.FilePicker;
+    const dialog=document.createElement('dialog');
+    dialog.setAttribute('aria-label','Token Art editor');
+    dialog.style.cssText='width:440px;max-width:95vw;padding:16px;z-index:10000;max-height:95vh;overflow:auto;background:#222;color:#fff';
+    dialog.innerHTML=`<h2>Token Art</h2><p>Only future tokens change on Save. Portrait and placed tokens stay unchanged.</p>
+    <canvas width="512" height="512" aria-label="Token preview" style="display:block;width:300px;height:300px;margin:auto;background:repeating-conic-gradient(#777 0% 25%,#999 0% 50%) 0/24px 24px"></canvas>
+    <button type="button" data-art>Choose artwork</button>
+    <label>Shape <select name="shape"><option value="square">Square</option><option value="circle">Circle</option><option value="hex">Hex</option></select></label>
+    <label>Zoom <input name="zoom" type="range" min="1" max="4" step="0.01" value="1"></label>
+    <label>Horizontal crop <input name="x" type="range" min="-1" max="1" step="0.01" value="0"></label>
+    <label>Vertical crop <input name="y" type="range" min="-1" max="1" step="0.01" value="0"></label>
+    <label>Optional ring PNG <input data-ring type="file" accept="image/png"></label>
+    <button type="button" data-remove>Remove ring</button>
+    <label><input name="clearWhite" type="checkbox">Clear near-white ring pixels (including white highlights)</label>
+    <p>PNG saved to the Data scrpg-token-art folder.</p>
+    <p role="status" aria-live="polite"></p><button type="button" data-save>Save token PNG</button><button type="button" data-cancel>Cancel</button>`;
+    document.body.append(dialog); dialog.showModal();
+    const canvas=dialog.querySelector('canvas'), status=dialog.querySelector('[role=status]'), save=dialog.querySelector('[data-save]');
+    let art=null,ring=null,busy=false,ready=false,loadSequence=0;
+    const options=()=>Object.fromEntries(['shape','zoom','x','y','clearWhite'].map(key=>{const el=dialog.querySelector(`[name=${key}]`);return [key,key==='shape'?el.value:key==='clearWhite'?el.checked:Number(el.value)];}));
+    const paint=()=>{try {drawToken(canvas,art,ring,options());canvas.getContext('2d').getImageData(0,0,1,1); ready=!!art;status.textContent='';}catch {ready=false;status.textContent='Image export is blocked. Choose local or same-origin artwork.';}save.disabled=busy||!ready||!game.user.can('FILES_UPLOAD');};
+    const setArt=async src=>{const seq=++loadSequence;ready=false;save.disabled=true;try {const next=await loadImage(src);if(seq!==loadSequence||!dialog.isConnected)return;art=next;canvas.width=512;paint();}catch(e){if(seq===loadSequence)status.textContent=e.message;}};
+    dialog.querySelector('[data-art]').onclick=()=>new picker({type:'image',current:actor.img,allowUpload:false,callback:src=>setArt(src)}).render(true);
+    dialog.querySelector('[data-ring]').onchange=async event=>{const file=event.target.files[0];if(!file)return;const url=URL.createObjectURL(file);try{ring=await loadImage(url);paint();}catch(e){status.textContent=e.message;}finally{URL.revokeObjectURL(url);}};
+    dialog.querySelector('[data-remove]').onclick=()=>{ring=null;dialog.querySelector('[data-ring]').value='';paint();};
+    dialog.querySelectorAll('[name]').forEach(el=>el.addEventListener('input',paint));
+    const close=()=>{if(!busy){dialog.close();dialog.remove();}};
+    dialog.querySelector('[data-cancel]').onclick=close;
+    dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
+    save.onclick=async()=>{
+        if(busy||!ready||!actor.isOwner||!game.user.can('FILES_UPLOAD'))return;
+        busy=true;save.disabled=true;dialog.querySelectorAll('input,select,button').forEach(el=>el.disabled=true);
+        try {
+            const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG export failed.')),'image/png'));
+            const file=new File([blob],`token-${actor.id}-${Date.now()}.png`,{type:'image/png'});
+            try { await picker.browse('data','scrpg-token-art'); } catch { await picker.createDirectory('data','scrpg-token-art'); }
+            const result=await picker.upload('data','scrpg-token-art',file,{}, {notify:false});
+            if(!result?.path)throw new Error('Upload failed. Prototype token unchanged.');
+            if(!actor.isOwner)throw new Error('Ownership changed. PNG uploaded but prototype unchanged.');
+            await actor.update({'prototypeToken.texture.src':result.path});
+            busy=false;close();
+        } catch(e) {status.textContent=e.message;busy=false;dialog.querySelectorAll('input,select,button').forEach(el=>el.disabled=false);save.disabled=!ready;}
+    };
+    await setArt(actor.img);
+    if(!game.user.can('FILES_UPLOAD'))status.textContent='Upload permission is required to save. Preview remains available.';
+}
+export function registerTokenArtEditor() {
+    Hooks.on('renderActorSheet',(sheet,html)=>{
+        const actor=sheet.actor,root=html?.[0]??html;
+        if(!actor?.isOwner||actor.isToken||!root?.querySelector||root.querySelector('[data-token-art-editor]'))return;
+        const portrait=root.querySelector('img[data-edit="img"], .npc-portrait img, img.npc-portrait');
+        if(!portrait)return;
+        const button=document.createElement('button');button.type='button';button.dataset.tokenArtEditor='';button.textContent='Token Art';button.setAttribute('aria-label','Edit prototype token artwork');
+        button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();openTokenArtEditor(actor);});portrait.insertAdjacentElement('afterend',button);
+    });
+}
+
