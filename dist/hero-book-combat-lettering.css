@@ -68,14 +68,14 @@
     .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities :is(.scrpg-health-range, .scrpg-current-burst) {
         box-sizing: border-box;
         justify-self: center;
-        inline-size: min(100%, calc(var(--scrpg-book-status-square, 2.75rem) * 2.06));
+        inline-size: min(100%, calc(var(--scrpg-book-burst-unit, 2.75rem) * 2.06));
         min-block-size: 0;
         block-size: auto;
         aspect-ratio: 140 / 68;
     }
 
     .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .status .current-health .scrpg-current-burst {
-        inline-size: min(100%, calc(var(--scrpg-book-status-square, 2.75rem) * 2.06));
+        inline-size: min(100%, calc(var(--scrpg-book-burst-unit, 2.75rem) * 2.06));
     }
 
     .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-health-ranges .scrpg-health-range .max-update {
@@ -116,4 +116,83 @@
 .SCRPG.sheet.item .scrpg-book-item .scrpg-book-die-options {
     inset-inline-start: 0;
     inset-inline-end: auto;
+}
+
+
+/* Large, centered Status squares and upright Book-style text along the left edge. */
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-roll-grid {
+    --scrpg-book-status-row: 3.7rem;
+    --scrpg-book-status-square: 3.5rem;
+    /* Leave the previously measured Health artwork the same size. */
+    --scrpg-book-burst-unit: 2.75rem;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-status-panel .status-dice {
+    grid-template-columns: .9rem var(--scrpg-book-status-square);
+    justify-content: center;
+    justify-items: center;
+    align-items: center;
+    gap: .22rem .28rem;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-status-panel .scrpg-dice-zone {
+    display: block;
+    width: max-content;
+    padding: 0;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    background: transparent;
+    color: #443d35;
+    font: 750 .64rem/1 system-ui, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .045em;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-status-panel
+    :is(.scrpg-book-die-trigger, .scrpg-book-die-readonly) {
+    box-sizing: border-box;
+    border-width: 3px;
+    border-radius: 0;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-status-panel
+    :is(.scrpg-book-die-trigger, .scrpg-book-die-readonly) .scrpg-polymath-die {
+    font-size: calc(var(--scrpg-book-status-square) * .6);
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .combined-roll {
+    min-block-size: 2.75rem;
+    gap: .24rem .44rem;
+    grid-template-columns: repeat(3,minmax(0,1fr)) 2.6rem;
+    padding: .32rem .5rem;
+    font-size: .94rem;
+    line-height: 1.25;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .combined-roll p {
+    margin: 0;
+    max-width: none;
+    overflow-wrap: anywhere;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .combined-roll .scrpg-polymath-die {
+    font-size: 1.6rem;
+    vertical-align: -.12em;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .combined-roll .make-roll {
+    font-size: 1.35rem;
+}
+
+@container scrpg-hero (max-width: 550px) {
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-roll-grid {
+        --scrpg-book-status-row: 3.1rem;
+        --scrpg-book-status-square: 2.9rem;
+        --scrpg-book-burst-unit: 2.25rem;
+    }
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .combined-roll {
+        grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+        text-align: start;
+    }
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .combined-roll .make-roll { justify-self: end; }
 }
