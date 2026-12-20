@@ -1,20 +1,26 @@
 <div class="status">
-    <h4>{{localize "SCRPG.powerquality.currentHealth"}}</h4>
+    <h4>{{#if actor.system.ascendingDamage}}Current Damage{{else}}{{localize "SCRPG.powerquality.currentHealth"}}{{/if}}</h4>
     <div class="current-health">
         {{#if heroSheetStyled}}<span class="scrpg-current-burst">{{/if}}
         <input class="health-update {{#if (lte actor.system.wounds.value actor.system.health.redHigh)}}red-border red-status-background{{else if (lte actor.system.wounds.value actor.system.health.yellowHigh)}}yellow-border yellow-status-background{{else}}green-border green-status-background{{/if}}"
-            name="system.wounds.value" type="text" value="{{actor.system.wounds.value}}"
-            data-dtype="Number" aria-label="{{localize "SCRPG.powerquality.currentHealth"}}">
+            data-hero-vital="current" type="number" min="0" max="{{actor.system.wounds.max}}" step="1" value="{{heroVital}}" {{#unless heroCanEditVital}}readonly{{/unless}}
+            aria-label="{{#if actor.system.ascendingDamage}}Current Damage{{else}}{{localize "SCRPG.powerquality.currentHealth"}}{{/if}}">
         {{#if heroSheetStyled}}</span>{{/if}}
-        <div class="health-adjust">
+        {{#if heroCanEditVital}}<div class="health-adjust">
             <a class="increase-health">
                 <i class="fas fa-angle-double-up"></i>
             </a>
             <a class="decrease-health">
                 <i class="fas fa-angle-double-down"></i>
             </a>
-        </div>
+        </div>{{/if}}
     </div>
+    {{#if heroCanEditVital}}
+    <button type="button" class="hero-damage-toggle" role="switch" aria-checked="{{#if actor.system.ascendingDamage}}true{{else}}false{{/if}}">
+        <span class="hero-damage-track" aria-hidden="true"></span><span>Ascending Damage</span>
+    </button>
+    {{/if}}
+    {{#if actor.system.ascendingDamage}}<small>{{actor.system.wounds.value}} Health left</small>{{/if}}
 
     {{!-- Dropdown for selecting scene status --}}
     <h4>{{localize "SCRPG.powerquality.sceneStatus"}}</h4>

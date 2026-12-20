@@ -862,3 +862,18 @@
     border-radius: 0;
     object-fit: contain;
 }
+
+.SCRPG.sheet.actor .hero-damage-toggle {
+    display: flex; align-items: center; justify-content: center; gap: .35rem;
+    width: fit-content; max-width: 100%; margin: .25rem auto; padding: .1rem .25rem;
+    min-height: 1.25rem; font-size: .7rem; line-height: 1.1;
+}
+.SCRPG.sheet.actor .hero-damage-track {
+    position: relative; flex: 0 0 1.6rem; height: .85rem; border-radius: 1rem; background: #5a5b60;
+}
+.SCRPG.sheet.actor .hero-damage-track::before {
+    content: ""; position: absolute; top: .125rem; left: .14rem; width: .6rem; height: .6rem;
+    border-radius: 50%; background: #fff;
+}
+.SCRPG.sheet.actor .hero-damage-toggle[aria-checked="true"] .hero-damage-track { background: #296848; }
+.SCRPG.sheet.actor .hero-damage-toggle[aria-checked="true"] .hero-damage-track::before { left: .86rem; }

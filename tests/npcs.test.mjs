@@ -117,7 +117,7 @@ test("minions, lieutenants and groups copy Power/Ability drops and create either
     const rendered = [];
     foundry.dice = { Roll: class {
         constructor(formula) { this.formula = formula; this.total = 4; }
-        evaluateSync() { rolls.push(this.formula); return this; }
+        async evaluate() { rolls.push(this.formula); return this; }
         async toMessage() {}
     } };
     foundry.documents = { ChatMessage: { getSpeaker: () => ({}), async create() {} } };
@@ -253,7 +253,7 @@ function villainFixture(items, system = {}) {
             rolls.push(formula);
             this.dice = formula.match(/d\d+/g).map((die,index)=>({faces:Number(die.slice(1)),total:[2,5,4][index]}));
         }
-        evaluateSync() { return this; }
+        async evaluate() { return this; }
         async toMessage(fields) { chat.push(fields); }
     }};
     globalThis.foundry.documents = {ChatMessage:{getSpeaker: ({actor}) => ({actor:actor.uuid})}};

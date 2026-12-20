@@ -2,8 +2,8 @@
 {{!-- Green health range --}}
 <div class="health-box scrpg-health-range green-border green-status-background">
     <span class="scrpg-health-range-values">
-        <input class="max-update" name="system.wounds.max" type="text"
-            value="{{actor.system.wounds.max}}" data-dtype="Number" aria-label="{{localize "SCRPG.heroSheet.maximumHealth"}}">
+        <input class="max-update" data-hero-vital="maximum" type="number" min="0" step="1" {{#unless heroCanEditVital}}readonly{{/unless}}
+            value="{{actor.system.wounds.max}}" aria-label="{{localize "SCRPG.heroSheet.maximumHealth"}}">
         <span class="scrpg-range-separator">–</span><span>{{actor.system.health.greenLow}}</span>
     </span>
 </div>

@@ -89,6 +89,7 @@ export const MODEL_DEFAULTS = {
                     "four": false
                 }
             },
+            "ascendingDamage": false,
             "gender": "",
             "age": "",
             "height": "",

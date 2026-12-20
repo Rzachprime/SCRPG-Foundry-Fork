@@ -57,6 +57,10 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             data.heroBasicActions = BASIC_ACTIONS.map(name=>({name,key:name.toLowerCase(),legacyIcon:legacyIcons[name]}));
             const layout = game.settings.get("scrpg", "heroSheetLayout");
             data.heroSheetLayout = ["book", "beta", "classic"].includes(layout) ? layout : "book";
+            data.heroCanEditVital = this.isEditable && this.actor.isOwner;
+            data.heroVital = this.actor.system.ascendingDamage
+                ? Math.max(0, this.actor.system.wounds.max - this.actor.system.wounds.value)
+                : this.actor.system.wounds.value;
             data.heroSheetStyled = data.heroSheetLayout !== "classic";
             data.canEditSummonLinks = this.isEditable && this.actor.isOwner;
             const linkAbilities = this.actor.items.filter(item => item.type === "ability");
@@ -395,7 +399,8 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             //roll just status die
             html.find(".roll-status").click(this._onRollStatus.bind(this));
             //update health ranges after max health update
-            html.find(".max-update").focusout(this._onMaxUpdate.bind(this));
+            html.find(".max-update").change(this._onMaxUpdate.bind(this));
+            html.find(".hero-damage-toggle").click(this._onHeroDamageMode.bind(this));
             //update status when health changed
             html.find(".health-update").change(this._onHealthUpdate.bind(this));
             //update status if status die type changed
@@ -839,7 +844,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     _onMakeRoll(event) {
         event.preventDefault();
         let actor = this.actor;
-        dice.TaskCheck(actor);
+        return dice.TaskCheck(actor);
     }
 
     //Rolls just the power die
@@ -853,7 +858,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             rollType = "quality";
         };
         let rollName = this.actor.system.firstDieName;
-        dice.SingleCheck(roll, rollType, rollName, actor);
+        return dice.SingleCheck(roll, rollType, rollName, actor);
     }
 
     //Rolls just the quality die
@@ -867,7 +872,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             rollType = "power";
         };
         let rollName = this.actor.system.secondDieName;
-        dice.SingleCheck(roll, rollType, rollName, actor);
+        return dice.SingleCheck(roll, rollType, rollName, actor);
     }
 
     //Rolls just the status die
@@ -878,7 +883,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         let rollType = "status";
         let rollName = this.actor.system.thirdDieName;
         let actor = this.actor
-        dice.SingleCheck(roll, rollType, rollName, actor);
+        return dice.SingleCheck(roll, rollType, rollName, actor);
     }
 
     // Rolls the minion die
@@ -892,7 +897,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         let roll = item.system.dieType;
         let actor = this.actor;
 
-        dice.SingleCheck(roll, rollType, rollName, actor);
+        return dice.SingleCheck(roll, rollType, rollName, actor);
     }
 
     _onRollAllMinions(event) {
@@ -900,20 +905,21 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         let element = event.currentTarget;
         let actor = this.actor;
 
-        dice.RollAllMinions(actor, element.dataset.group);
+        return dice.RollAllMinions(actor, element.dataset.group);
     }
 
-    //Updates heath ranges when Max health set
+    _onHeroDamageMode(event) {
+        event.preventDefault();
+        return this.actor.update({"system.ascendingDamage": !this.actor.system.ascendingDamage});
+    }
+
     _onMaxUpdate(event) {
         event.preventDefault();
-        let element = event.currentTarget;
-
-        let max = element.value;
-
-        //health ranges as follows
-        //max health: [greenLow, yellowhigh, yellowlow, redhigh]
-        //red low is always 1
-        var health = {
+        const input = event.currentTarget;
+        const {wounds, health} = this.actor.system;
+        const max = this._readHeroVital(input, wounds.max);
+        if (max === null || max === wounds.max) return;
+        const ranges = {
             40: [30, 29, 15, 14],
             39: [30, 29, 15, 14],
             38: [29, 28, 14, 13],
@@ -939,24 +945,39 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             18: [15, 14, 8, 7],
             17: [14, 13, 7, 6]
         };
-
-        //updates actor data with new range values
-        this.actor.update({ "system.health.greenLow": health[max][0] });
-        this.actor.update({ "system.health.yellowHigh": health[max][1] });
-        this.actor.update({ "system.health.yellowLow": health[max][2] });
-        this.actor.update({ "system.health.redHigh": health[max][3] });
+        const range = ranges[max];
+        const thresholds = range ? {...health, greenLow:range[0], yellowHigh:range[1], yellowLow:range[2], redHigh:range[3]} : health;
+        if (max > 0 && !range) ui.notifications.warn("No built-in Hero health ranges for this maximum. Existing thresholds were kept.");
+        const value = wounds.max === 0 ? max : Math.min(max, wounds.value);
+        const thresholdUpdates = range ? Object.fromEntries(
+            ["greenLow", "yellowHigh", "yellowLow", "redHigh"].map(key => ["system.health." + key, thresholds[key]])
+        ) : {};
+        return this._writeHeroHealth(value, {"system.wounds.max":max, ...thresholdUpdates}, thresholds);
     }
 
-    //updates status die when current health changes
+    _readHeroVital(input, previous) {
+        const value = Number(input.value);
+        if (String(input.value).trim() && Number.isSafeInteger(value) && value >= 0) return value;
+        input.value = previous;
+        ui.notifications.warn("Enter a nonnegative whole number.");
+        return null;
+    }
+
+    _writeHeroHealth(value, updates = {}, health = this.actor.system.health) {
+        const system = this.actor.system;
+        return this.actor.update({
+            ...updates, "system.wounds.value":value,
+            ...scene.sceneStatusUpdate({...system, wounds:{...system.wounds, value}, health}, system.scene)
+        });
+    }
+
     _onHealthUpdate(event) {
         event.preventDefault();
-        let element = event.currentTarget;
-        let health = parseFloat(element.value);
-        let scene = this.actor.system.scene;
-        let actor = this.actor;
-
-        status.HealthUpdate(scene, health, actor);
-
+        const {wounds, ascendingDamage} = this.actor.system;
+        const amount = this._readHeroVital(event.currentTarget, ascendingDamage ? wounds.max - wounds.value : wounds.value);
+        if (amount === null) return;
+        const value = ascendingDamage ? Math.max(0, wounds.max - amount) : Math.min(wounds.max, amount);
+        return this._writeHeroHealth(value);
     }
 
     //updates status die when any status die type is changed
@@ -1323,29 +1344,15 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         return this.actor.createEmbeddedDocuments("Item", [itemData]);
     }
 
-    //Increases health by 1 and then updates status
-    _onIncreaseHealth(event) {
+    _adjustHeroVital(event, direction) {
         event.preventDefault();
-        let health = this.actor.system.wounds.value + 1;
-        let scene = this.actor.system.scene;
-        let actor = this.actor;
-        if (health <= this.actor.system.wounds.max) {
-            status.HealthUpdate(scene, health, actor);
-            this.actor.update({ "system.wounds.value": health });
-        }
+        const {wounds, ascendingDamage} = this.actor.system;
+        const health = Math.max(0, Math.min(wounds.max, wounds.value + direction * (ascendingDamage ? -1 : 1)));
+        if (health !== wounds.value) return this._writeHeroHealth(health);
     }
 
-    //Decreased health by 1 and then updates status
-    _onDecreaseHealth(event) {
-        event.preventDefault();
-        let health = this.actor.system.wounds.value - 1;
-        let scene = this.actor.system.scene;
-        let actor = this.actor;
-        if (health >= 0) {
-            status.HealthUpdate(scene, health, actor);
-            this.actor.update({ "system.wounds.value": health });
-        }
-    }
+    _onIncreaseHealth(event) { return this._adjustHeroVital(event, 1); }
+    _onDecreaseHealth(event) { return this._adjustHeroVital(event, -1); }
 
     _queueSummonLinkWrite(callback) {
         const pending = (this._summonLinkWrites ?? Promise.resolve()).then(callback);

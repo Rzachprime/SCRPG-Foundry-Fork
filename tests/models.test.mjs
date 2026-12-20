@@ -46,6 +46,7 @@ test("real Foundry models preserve the defaults for all 25 Actor and Item types"
             const expected = oldDefaults(legacyGroup, type);
             if (type === "hero") {
                 expected.powerless = false;
+                expected.ascendingDamage = false;
                 expected.heroPoints = {...expected.heroPoints, unspent:0};
             }
             if (doc === "Actor" && ["lieutenant", "singleMinion", "minionGroup"].includes(type)) expected.description = "";

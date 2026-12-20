@@ -15,7 +15,7 @@ class ActorSheet { static defaultOptions = {}; }
 class ItemSheet { static defaultOptions = {}; }
 class FakeRoll {
     constructor(formula) { this.formula = formula; }
-    evaluateSync() {
+    async evaluate() {
         this.dice = this.formula.startsWith("{") ? [
             { faces: 12, total: 2 }, { faces: 6, total: 5 }, { faces: 8, total: 5 }
         ] : [{ faces: Number(this.formula.slice(1)), total: 3 }];
@@ -211,4 +211,48 @@ test("parses the manifest using the installed Foundry system schema", { skip: !p
         globalThis.release = previous;
         globalThis.foundry = fakeFoundry;
     }
+});
+
+test("Hero Ascending Damage is display-only and edits update health and the status die together", async () => {
+    const {default: Sheet} = await import(src("module/sheets/SCRPGCharacterSheet.js"));
+    const actor = {system: hp(17, {wounds:{value:17,max:26}, scene:"green", ascendingDamage:false}),
+        updates:[], update(updates) { this.updates.push(updates); }};
+    const sheet = Object.assign(Object.create(Sheet.prototype), {actor});
+    const event = value => ({preventDefault() {}, currentTarget:{value}});
+    sheet._onHeroDamageMode(event());
+    assert.deepEqual(actor.updates.pop(), {"system.ascendingDamage":true});
+    actor.system.ascendingDamage = true;
+    sheet._onHealthUpdate(event("22"));
+    assert.deepEqual(actor.updates.pop(), {"system.wounds.value":4,"system.scene":"green",
+        "system.thirdDieName":"red","system.thirdDie":"d10"});
+    sheet._onIncreaseHealth(event());
+    assert.equal(actor.updates.pop()["system.wounds.value"],16);
+    actor.system.ascendingDamage = false;
+    sheet._onIncreaseHealth(event());
+    assert.equal(actor.updates.pop()["system.wounds.value"],18);
+});
+
+test("Hero max health saves charted and uncharted values without undefined lookups", async () => {
+    const {default: Sheet} = await import(src("module/sheets/SCRPGCharacterSheet.js"));
+    const warnings = [];
+    globalThis.ui = {notifications:{warn: message => warnings.push(message)}};
+    const actor = {system: hp(17,{wounds:{value:17,max:26},scene:"green"}),
+        updates:[], update(updates) { this.updates.push(updates); }};
+    const sheet = Object.assign(Object.create(Sheet.prototype), {actor});
+    const event = value => ({preventDefault() {}, currentTarget:{value}});
+    sheet._onMaxUpdate(event("30"));
+    const charted = actor.updates.pop();
+    assert.equal(charted["system.health.greenLow"],23);
+    assert.equal(charted["system.wounds.max"],30);
+    assert.equal(charted["system.wounds.value"],17);
+    assert.equal(charted["system.thirdDieName"],"yellow");
+    sheet._onMaxUpdate(event("41"));
+    const uncharted = actor.updates.pop();
+    assert.equal(uncharted["system.wounds.max"],41);
+    assert.ok(!("system.health.greenLow" in uncharted));
+    const blank = event("");
+    sheet._onMaxUpdate(blank);
+    assert.equal(blank.currentTarget.value,26);
+    assert.equal(actor.updates.length,0);
+    assert.equal(warnings.length,2);
 });

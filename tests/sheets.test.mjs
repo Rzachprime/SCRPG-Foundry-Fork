@@ -117,7 +117,15 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     const context = await new CharacterSheet(actor).getData({});
     const render = hb.compile(await read("templates/sheets/heroCharacter-sheet.hbs"));
     const html = render(context);
-    assert.match(html, /name="system.wounds.value"[^>]*value="17"/);
+    assert.match(html, /data-hero-vital="current"[^>]*value="17"/);
+    assert.match(html, /role="switch" aria-checked="false"[\s\S]*?Ascending Damage/);
+    system.ascendingDamage = true;
+    const damageHTML = render(await new CharacterSheet(actor).getData({}));
+    assert.match(damageHTML, /data-hero-vital="current"[^>]*value="9"/);
+    assert.match(damageHTML, /aria-label="Current Damage"/);
+    assert.match(damageHTML, /role="switch" aria-checked="true"/);
+    assert.match(damageHTML, /17 Health left/);
+    system.ascendingDamage = false;
     assert.match(html, /name="system.costume"/);
     assert.match(html, /data-book-die="d10"[^>]*data-book-zone="green"[^>]*aria-[^>]*aria-pressed="true"/);
     assert.match(html, /value="yellow" selected/);
@@ -228,7 +236,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         .map(([,action,title,label])=>[action,title,label]),
         ["Attack","Boost","Hinder","Defend","Overcome"].map(action=>[action,action,action]));
     assert.equal([...basic.matchAll(/dist\/art\/actions\//g)].length,5);
-    assert.match(layoutMarkup.book,/scrpg-health-range-values[\s\S]+name="system\.wounds\.max"[\s\S]*scrpg-range-separator/);
+    assert.match(layoutMarkup.book,/scrpg-health-range-values[\s\S]+data-hero-vital="maximum"[\s\S]*scrpg-range-separator/);
     assert.ok(layoutMarkup.book.indexOf("scrpg-combat-mods")<layoutMarkup.book.indexOf("scrpg-abilities-heading"));
     const guiding = layoutMarkup.book.match(/data-item-id="GuidingFlare0001"[\s\S]+?(?=<div class="ability-item item"|<div class="scrpg-book-ability-blank")/)?.[0];
     assert.equal((guiding?.match(/data-action-kind=/g) ?? []).length, 4);
@@ -245,13 +253,13 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     assert.match(layoutMarkup.book, /name="system.heroPoints.unspent"[^>]*type="number"[^>]*value="4"[^>]*aria-label="Unspent Hero Points"/);
     assert.match(layoutMarkup.book, /scrpg-unspent-title" aria-hidden="true">\s*<span>Unspent<\/span>\s*<span>Hero Points<\/span>/);
     assert.match(layoutMarkup.book, /name="system.backIssues.one"[^>]*value="High Tide"/);
-    assert.match(layoutMarkup.book, /scrpg-book-health-ranges[\s\S]+name="system.wounds.max"/);
-    assert.match(layoutMarkup.beta, /scrpg-health-summary[\s\S]+name="system.statusDie.green"[\s\S]+name="system.wounds.value"/);
+    assert.match(layoutMarkup.book, /scrpg-book-health-ranges[\s\S]+data-hero-vital="maximum"/);
+    assert.match(layoutMarkup.beta, /scrpg-health-summary[\s\S]+name="system.statusDie.green"[\s\S]+data-hero-vital="current"/);
     assert.match(layoutMarkup.beta, /scrpg-combat-principles[\s\S]+Protection[\s\S]+Keep the civilians safe/);
     for (const markup of Object.values(layoutMarkup)) {
-        assert.equal([...markup.matchAll(/name="system.wounds.value"/g)].length, 1, "one authoritative current HP control");
-        assert.equal([...markup.matchAll(/name="system.wounds.max"/g)].length, 1, "one authoritative max HP control");
-        assert.match(markup, /class="health-update yellow-border yellow-status-background"\s+name="system.wounds.value"/);
+        assert.equal([...markup.matchAll(/data-hero-vital="current"/g)].length, 1, "one authoritative current HP control");
+        assert.equal([...markup.matchAll(/data-hero-vital="maximum"/g)].length, 1, "one authoritative max HP control");
+        assert.match(markup, /class="health-update yellow-border yellow-status-background"\s+data-hero-vital="current"/);
     }
     assert.doesNotMatch(layoutMarkup.classic, /scrpg-current-burst/);
     assert.match(layoutMarkup.book, /scrpg-polymath-die" data-die="d12">d12</);
@@ -399,8 +407,8 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
             if(tab==="powerabilities"){
                 const abilities=er(".scrpg-combat-abilities"), dice=er(".scrpg-combat-dice"), mods=er(".scrpg-combat-mods");
                 report.modsAfterAbilities = mods.y >= abilities.bottom - 1;
-                report.exactlyOneControl = ["system.wounds.value","system.wounds.max"]
-                    .every(name=>view.querySelectorAll('[name="'+name+'"]').length===1)
+                report.exactlyOneControl = ["current","maximum"]
+                    .every(name=>view.querySelectorAll('[data-hero-vital="'+name+'"]').length===1)
                     && view.querySelectorAll(picker.value==="book" ? '[data-book-status="green"]' : '[name="system.statusDie.green"]').length===1;
                 if(picker.value==="beta"){
                     const portrait=er(".scrpg-combat-portrait"), caption=er(".scrpg-combat-portrait figcaption"),

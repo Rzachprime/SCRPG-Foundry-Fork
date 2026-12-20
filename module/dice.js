@@ -31,7 +31,7 @@ export async function TaskCheck(actor = null, pool = null) {
 
     //Sets the roll formula and rolls it
     let rollFormula = pool?.formula ?? ("{" + d1 + "," + d2 + "," + d3 + "}");
-    let rollResult = new foundry.dice.Roll(rollFormula).evaluateSync();
+    let rollResult = await new foundry.dice.Roll(rollFormula).evaluate();
 
     //Sorts dice in order of highest result
     let diceresults = [...rollResult.dice].sort(function (a, b) { if (b.total - a.total == 0) { return b.faces - a.faces } else { return b.total - a.total } });
@@ -98,7 +98,7 @@ export async function TaskCheck(actor = null, pool = null) {
 export async function SingleCheck(roll = null, rollType = null, rollName = null, actor = null) {
     const messageTemplate = "systems/scrpg/templates/chat/minorroll.hbs";
     let color = game.settings.get("scrpg", "coloredDice");
-    let rollResult = new foundry.dice.Roll(roll).evaluateSync();
+    let rollResult = await new foundry.dice.Roll(roll).evaluate();
     let coloring = "black";
     let mods = actor.mod;
     let modsOn = game.settings.get("scrpg", "mod");
@@ -216,7 +216,7 @@ export async function RollAllMinions(actor = null, group = 1) {
     for (let i = 0; i < actor.heroMinion.length; i++) {
         if (actor.heroMinion[i].system.group == group) {
 
-            rollResult = new foundry.dice.Roll(actor.heroMinion[i].system.dieType).evaluateSync();
+            rollResult = await new foundry.dice.Roll(actor.heroMinion[i].system.dieType).evaluate();
 
             //checks the number of die faces and attachs the corresponding dice image
             if ([4, 6, 8, 10, 12].indexOf(rollResult.dice[0].faces) > -1) {

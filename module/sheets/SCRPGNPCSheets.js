@@ -616,7 +616,7 @@ class SingleDieNPCSheet extends NPCSheet {
             if (action === "roll-ability" && (ability?.type !== "ability" || ability.system.type !== "A")) return;
             if (!ability && !this.allowedActions.includes(name)) return;
             const modifiers = this.usesProductCombat ? npcCombatModifiers(this.actor.system.combatModifiers) : null;
-            const roll = new foundry.dice.Roll(combatFormula("d" + dieSides(dieType), npcCombatModifierTotal(modifiers))).evaluateSync();
+            const roll = await new foundry.dice.Roll(combatFormula("d" + dieSides(dieType), npcCombatModifierTotal(modifiers))).evaluate();
             if (modifiers?.bonus || modifiers?.penalty) {
                 await this.actor.update({"system.combatModifiers": consumeNpcCombatModifiers(modifiers)});
             }
@@ -633,7 +633,7 @@ class SingleDieNPCSheet extends NPCSheet {
                 const twice = this.form.querySelector("[data-npc-combat-twice], [data-save-twice]").checked;
                 const formula = (twice ? "2" + dieType + "kh" : dieType)
                     + (mod < 0 ? " - " + Math.abs(mod) : " + " + mod);
-                roll = new foundry.dice.Roll(formula).evaluateSync();
+                roll = await new foundry.dice.Roll(formula).evaluate();
                 result = this.savePolicy(dieType, damage, roll.total);
             }
             await this.applySave(result.changes);
@@ -939,7 +939,7 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             const {memberCards,counts,defeatedCount} = this.actor.system;
             const modifiers = npcCombatModifiers(slot.card.combatModifiers);
             const formula = combatFormula("d" + dieSides(slot.value), npcCombatModifierTotal(modifiers));
-            const roll = new foundry.dice.Roll(formula).evaluateSync();
+            const roll = await new foundry.dice.Roll(formula).evaluate();
             if (modifiers.bonus || modifiers.penalty) {
                 const cards = changeRosterCombatModifiers(memberCards, counts, defeatedCount,
                     slot.card.id, consumeNpcCombatModifiers(modifiers));
@@ -957,7 +957,7 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         const mod = Number(modifier ?? 0);
         if (!Number.isSafeInteger(mod) || Math.abs(mod) > 999) throw new Error("Invalid save modifier.");
         const roll = policy.outcome === "roll-save"
-            ? new foundry.dice.Roll(combatFormula(twice ? "2" + slot.value + "kh" : slot.value,mod)).evaluateSync()
+            ? await new foundry.dice.Roll(combatFormula(twice ? "2" + slot.value + "kh" : slot.value,mod)).evaluate()
             : null;
         const next = applyRosterMemberSave(sys.memberCards,sys.counts,sys.defeatedCount,slot.card.id,damage,roll?.total);
         await this.actor.update({"system.memberCards":next.cards,"system.counts":next.counts,
@@ -992,7 +992,8 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         const damage = Number(this.form.querySelector("[data-group-damage]").value);
         if (saving && (!Number.isSafeInteger(damage) || damage < 1)) throw new Error("Enter positive whole-number damage.");
         const formula = saving ? this.saveFormula(die) : die;
-        const rolls = Array.from({ length: count }, () => new foundry.dice.Roll(formula).evaluateSync());
+        const rolls = [];
+        for (let i = 0; i < count; i++) rolls.push(await new foundry.dice.Roll(formula).evaluate());
         const results = rolls.map(roll => roll.total);
         let title = (ability?.name ?? button.dataset.actionName ?? "Damage saves") + " (" + count + " × " + die + ")";
         if (saving) {

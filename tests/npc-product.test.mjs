@@ -309,7 +309,7 @@ test("batch damage saves occupy the same roster slots, even for a legacy oversiz
     sheet.form = {querySelector: selector => inputs[selector]};
     sheet.speaker = () => ({});
     foundry.utils.escapeHTML = text => text;
-    foundry.dice = {Roll:class {evaluateSync(){return {total:1};}}};
+    foundry.dice = {Roll:class {async evaluate(){return {total:1};}}};
     foundry.documents = {ChatMessage:{create: message=>message}};
     await sheet.handleNPCAction("group-save", {dataset:{}});
     assert.equal(actor.system.counts.d6, 12);
@@ -385,7 +385,7 @@ test("nested combat uses the clicked roster member rather than selected or sourc
     const rolled = [];
     foundry.dice = {Roll:class {
         constructor(formula){this.formula=formula;rolled.push(formula)}
-        evaluateSync(){this.total=5;return this}
+        async evaluate(){this.total=5;return this}
         toMessage(message){return message}
     }};
     sheet.speaker = () => ({});
