@@ -39,7 +39,7 @@ test("Book Auxiliary renders native archetype, mode, trait and divided-status ho
     system.statusDie.green = "d10";
     system.statusDie.civilianGreen = "d6";
     const actor = {system,power:[{_id:"power-one",name:"Night Vision",system:{aux:"green1",dieType:"d8"}}],
-        ability:[{_id:"ability-one",name:"Seen in the Dark",system:{aux:"green1",type:"A",icon:{},gameText:"Look around."}}]};
+        ability:[{_id:"ability-one",name:"Seen in the Dark",system:{aux:"green1",type:"A",icon:{overcome:true,hinder:true},gameText:"Look around."}}]};
     const ctx = {actor,config:SCRPG,editable:true,bookCanEdit:true};
     const book = render({...ctx,heroSheetLayout:"book"});
     const matchCount = (markup,value)=>(markup.match(new RegExp(value,"g"))??[]).length;
@@ -58,11 +58,13 @@ test("Book Auxiliary renders native archetype, mode, trait and divided-status ho
     assert.match(book,/data-type="ability"\s+data-aux="green1"/);
     assert.match(book,/data-item-id="power-one"[\s\S]*Night Vision[\s\S]*data-die="d8"/);
     assert.match(book,/data-item-id="ability-one"[\s\S]*Seen in the Dark/);
+    assert.match(book, /data-action-kind="overcome"[\s\S]{0,135}alt="Overcome"/);
+    assert.match(book, /data-action-kind="hinder"[\s\S]{0,135}alt="Hinder"/);
     assert.doesNotMatch(book,/>SCRPG\./);
     for (const layout of ["beta","classic"]) {
         const other = render({...ctx,heroSheetLayout:layout});
         assert.match(other,/auxiliary-table/);
-        assert.doesNotMatch(other,/scrpg-book-aux|scrpg-aux-mode-heading/);
+        assert.doesNotMatch(other,/scrpg-book-aux|scrpg-aux-mode-heading|data-action-kind=/);
     }
     const viewOnly = render({...ctx,editable:false,bookCanEdit:false,heroSheetLayout:"book"});
     assert.doesNotMatch(viewOnly,/<button[^>]*(class="set-mode|class="show-|data-type="power"|data-type="ability")/);

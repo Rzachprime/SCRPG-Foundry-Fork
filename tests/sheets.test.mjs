@@ -99,7 +99,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         fixtureItem("quality", "Engineering", {dieType:"d8", selected:"quality"}),
         fixtureItem("quality", "Situational Awareness", {dieType:"d10"}),
         fixtureItem("ability", "Bright Shield", {aux:"green", type:"A", icon:{defend:true}, gameText:"Defend using Light Control. Use your Max die or d6."}),
-        fixtureItem("ability", "Guiding Flare", {aux:"green", type:"A", icon:{boost:true}, gameText:"Boost an ally using Engineering. Use your Mid die."}, "GuidingFlare0001"),
+        fixtureItem("ability", "Guiding Flare", {aux:"green", type:"A", icon:{boost:true,overcome:true,recover:true,hinder:true}, gameText:"Boost an ally using Engineering. Use your Mid die."}, "GuidingFlare0001"),
         fixtureItem("ability", "Overload", {aux:"yellow", type:"A", icon:{attack:true}, gameText:"Attack multiple targets using Light Control. Use your Min die."}),
         fixtureItem("ability", "Last Light", {aux:"red", type:"R", icon:{defend:true}, gameText:"When a nearby ally is Attacked, Defend that ally using Light Control."}),
         fixtureItem("minionForm", "Signal Construct", {description:"A small construct that can carry a light through smoke.", bonus:"one"}),
@@ -216,6 +216,19 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     assert.match(layoutMarkup.book, /class="scrpg-book-trait-name set-power"[^>]*>Light Control<\/button>/);
     assert.doesNotMatch(layoutMarkup.book, /<a\b[^>]*class="[^"]*set-power/);
     assert.doesNotMatch(layoutMarkup.beta, /scrpg-book-die-picker|scrpg-book-ability-blank|data-scrpg-inline-dice/);
+    const actionKinds = ["attack","defend","overcome","hinder","boost","recover"];
+    for (const action of actionKinds) {
+        const label = action[0].toUpperCase() + action.slice(1);
+        assert.match(layoutMarkup.book, new RegExp(`data-action-kind="${action}"[\\s\\S]{0,125}src="systems/scrpg/dist/art/actions/${action}\\.svg" alt="${label}"`));
+    }
+    const guiding = layoutMarkup.book.match(/data-item-id="GuidingFlare0001"[\s\S]+?(?=<div class="ability-item item"|<div class="scrpg-book-ability-blank")/)?.[0];
+    assert.equal((guiding?.match(/data-action-kind=/g) ?? []).length, 4);
+    for (const oldLayout of ["beta","classic"]) {
+        assert.doesNotMatch(layoutMarkup[oldLayout],/data-action-kind=|dist\/art\/actions\//);
+        for (const icon of ["hand-rock","shield-alt","share","angle-double-down","angle-double-up","plus-square"]) {
+            assert.match(layoutMarkup[oldLayout],new RegExp("fas fa-" + icon));
+        }
+    }
     assert.match(layoutMarkup.beta, /value="d10" selected/);
     assert.match(layoutMarkup.classic, /name="system.statusDie.green"/);
     assert.match(layoutMarkup.book, /type="checkbox" name="system.heroPoints.game.one"[^>]*checked/);
@@ -347,7 +360,8 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         </style>
         <div class="fixture"><div class="fixture-controls"><label for="layout">Visual fixture (not a Foundry world)</label>
         <select id="layout"><option value="book">Book</option><option value="beta">Modern Beta</option><option value="classic">Classic</option></select></div>
-        ${examples.map(([key,markup]) => `<div class="SCRPG sheet actor layout" data-layout="${key}">${markup}</div>`).join("")}
+        ${examples.map(([key,markup]) => `<div class="SCRPG sheet actor layout" data-layout="${key}">${markup
+            .replaceAll('src="systems/scrpg/dist/art/actions/', 'src="' + pathToFileURL(resolve("dist/art/actions")).href + "/")}</div>`).join("")}
         </div>
         <script>
         ${inlineDice}

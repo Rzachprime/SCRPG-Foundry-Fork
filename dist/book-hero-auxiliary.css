@@ -206,7 +206,7 @@
 .SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-abilities .ability-table { border: 0; margin: 0; }
 .SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-abilities :is(.ability-title,.ability-item) {
     display: grid;
-    grid-template-columns: 2.6rem minmax(4.25rem, 1.1fr) 2.5rem minmax(0, 3fr) 1.6rem;
+    grid-template-columns: var(--scrpg-book-action-col, 3rem) minmax(4.25rem, 1.1fr) 2.5rem minmax(0, 3fr) 1.6rem;
     align-items: stretch;
     min-height: 1.53rem;
 }

@@ -1,3 +1,8 @@
+{{#*inline "bookActionGlyph"}}
+<img class="scrpg-book-action-glyph" data-action-kind="{{action}}" width="18" height="18"
+    src="systems/scrpg/dist/art/actions/{{action}}.svg" alt="{{localize name}}" title="{{localize name}}" />
+{{/inline}}
+
 {{!-- Creates a table to display the abilities --}}
 
 {{!-- This partial takes a variable called mode which is uses --}}
@@ -40,6 +45,16 @@
         {{#if (eq ability.system.aux ../mode)}}
         <div class="ability-item item" data-item-id="{{ability._id}}">
             <div class="ability-item-child">
+                {{#if (eq @root.heroSheetLayout "book")}}
+                <div class="scrpg-book-action-glyphs">
+                    {{#if (eq system.icon.attack true)}}{{> bookActionGlyph action="attack" name="SCRPG.abilitytypes.attack"}}{{/if}}
+                    {{#if (eq system.icon.defend true)}}{{> bookActionGlyph action="defend" name="SCRPG.abilitytypes.defend"}}{{/if}}
+                    {{#if (eq system.icon.overcome true)}}{{> bookActionGlyph action="overcome" name="SCRPG.abilitytypes.overcome"}}{{/if}}
+                    {{#if (eq system.icon.hinder true)}}{{> bookActionGlyph action="hinder" name="SCRPG.abilitytypes.hinder"}}{{/if}}
+                    {{#if (eq system.icon.boost true)}}{{> bookActionGlyph action="boost" name="SCRPG.abilitytypes.boost"}}{{/if}}
+                    {{#if (eq system.icon.recover true)}}{{> bookActionGlyph action="recover" name="SCRPG.abilitytypes.recover"}}{{/if}}
+                </div>
+                {{else}}
                 {{!-- Icons can be selected here --}}
                 <div class="icon-position">
                     {{#if (eq system.icon.attack true)}}<div class="icon"><i
@@ -57,6 +72,7 @@
                             title={{localize "SCRPG.abilitytypes.recover" }} class="fas fa-plus-square"></i></div>
                     {{/if}}
                 </div>
+                {{/if}}
             </div>
             <div class="ability-item-child">
                 {{name}}
