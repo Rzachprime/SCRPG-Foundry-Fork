@@ -53,6 +53,8 @@
         {{/if}}
         {{#if inlineMember}}
         <label>Manual save modifier <input type="number" step="1" min="-999" max="999" value="{{compactCombat.scratchModifier}}" data-scrpg-local data-member-save-modifier></label>
+        {{else if externalSummon}}
+        <p>Manual save modifier: {{manualSaveModifier}} (edit on the source sheet).</p>
         {{else}}
         <label>Manual save modifier <input name="system.saveModifier" type="number" min="-999" max="999" step="1" value="{{system.saveModifier}}"></label>
         {{/if}}

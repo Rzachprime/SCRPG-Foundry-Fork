@@ -36,21 +36,9 @@
           <p><strong>Current die:</strong> {{detail.die}} · <strong>Save modifier:</strong> {{detail.saveModifier}}</p>
           <p><strong>Basic action(s):</strong> {{detail.actions}}</p>
           {{#if detail.combatCanRoll}}
-            <section data-summon-combat-card>
-              <div class="npc-compact-action-icons" role="group" aria-label="Basic actions">
-              {{#each detail.basicActions}}
-                <button type="button" data-summon-combat="roll-action" data-summon-combat-uuid="{{../selected}}" data-summon-basic-action="{{name}}" aria-label="{{name}}" title="{{name}}">
-                  <img src="systems/scrpg/dist/art/actions/{{key}}.svg" alt="" aria-hidden="true" />
-                </button>
-              {{/each}}
-              </div>
-              <h4>Damage Save</h4>
-              <div class="npc-grid">
-                <label>Incoming damage <input data-summon-damage type="number" min="0" max="10000" step="1" value="0" /></label>
-                <label class="npc-check"><input data-summon-save-twice type="checkbox" /> Roll twice, take higher (if allowed)</label>
-              </div>
-              <button type="button" data-summon-combat="save" data-summon-combat-uuid="{{selected}}">Resolve damage</button>
-            </section>
+            <div data-summon-combat-card="{{selected}}" data-npc-combat>
+              {{> "systems/scrpg/templates/partials/npc-compact-combat.hbs" compactCombat=detail.compactCombat externalSummon=true manualSaveModifier=detail.saveModifier}}
+            </div>
           {{else}}
             {{#if detail.combatEditable}}<p><small>Only active Summons can act or save.</small></p>{{/if}}
           {{/if}}

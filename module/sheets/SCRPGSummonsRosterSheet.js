@@ -1,4 +1,5 @@
 import {minionAllowedActions} from "../npcs/rules.js";
+import {bindCompactNpcCombat, npcCombatView} from "../npcs/compact-combat.js";
 
 const worldActorId = uuid => typeof uuid === "string" && /^Actor\.([a-zA-Z0-9]+)$/.exec(uuid)?.[1];
 const uuidList = value => [...new Set((Array.isArray(value) ? value : []).filter(worldActorId))];
@@ -34,6 +35,10 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
         return this.isEditable && this.actor.isOwner && game.actors.get(this.actor.id) === this.actor;
     }
     get summonUuids() { return uuidList(this.actor.system.summonUuids); }
+    get selectedSummonUuid() {
+        const uuids = this.summonUuids;
+        return uuids.includes(this._summonSelection) ? this._summonSelection : uuids[0];
+    }
 
     _canDragDrop() { return this.rosterEditable; }
     _canDragStart() { return false; }
@@ -72,6 +77,7 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
                 const index = next.indexOf(uuid);
                 if (index < 0) return false;
                 next.splice(index, 1);
+                this._combatProxies?.delete(uuid);
                 if (this._summonSelection === uuid) this._summonSelection = null;
             }
             await this.actor.update({"system.summonUuids": next});
@@ -86,7 +92,7 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
     async getData(options) {
         const context = await super.getData(options);
         const uuids = this.summonUuids;
-        const selected = uuids.includes(this._summonSelection) ? this._summonSelection : uuids[0];
+        const selected = this.selectedSummonUuid;
         const members = uuids.map(uuid => {
             const source = readableSummon(uuid, game, game.user);
             return {
@@ -117,11 +123,11 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
         const status = stateLabel(system);
         const combatEditable = this.rosterEditable && source.isOwner && source.sheet?.isEditable
             && typeof source.sheet.runRosterCombat === "function";
+        const combatCanRoll = combatEditable && status === "Active";
         return {
             name: source.name, img: source.img, token: source.prototypeToken?.texture?.src,
-            status, die: system.dieType, saveModifier: system.saveModifier, combatEditable,
-            combatCanRoll: combatEditable && status === "Active",
-            basicActions: actions.map(name => ({name, key:name.toLowerCase()})),
+            status, die: system.dieType, saveModifier: system.saveModifier, combatEditable, combatCanRoll,
+            compactCombat: combatCanRoll ? npcCombatView(source, actions, "self", this.combatProxy(source)) : null,
             alias: system.alias, origin: system.summonOrigin,
             summoner: summoner?.type === "hero" && summoner.testUserPermission(game.user, "OBSERVER") ? summoner.name : "",
             timing: turnTimings[system.turnTiming], duration: durationModes[system.durationMode],
@@ -133,7 +139,7 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     _onChangeInput(event) {
-        if (event.target?.matches("[data-summon-damage], [data-summon-save-twice]")) return;
+        if (event.target?.hasAttribute("data-scrpg-local")) return;
         return super._onChangeInput(event);
     }
 
@@ -160,7 +166,7 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
                 this.render(false);
             }],
             ["[data-summon-open]", button => this.openSource(button.dataset.summonOpen)],
-            ["[data-summon-combat]", button => this.runSourceCombat(button)],
+            ["[data-summon-combat-card] [data-npc-action]", button => this.runSourceCombat(button)],
             ["[data-summon-unlink]", button => this.changeLink(button.dataset.summonUnlink, false)]
         ]) {
             html.find(selector).on("click", event => {
@@ -177,6 +183,10 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
             Array.from(matching ?? []).find(button => button.dataset[key] === value)?.focus();
         }
 
+        const panel = html[0]?.querySelector("[data-summon-combat-card]");
+        const source = panel && readableSummon(panel.dataset.summonCombatCard, game, game.user);
+        if (source) bindCompactNpcCombat(this.combatProxy(source), panel);
+
         if (this._sourceHooks) return;
         const refresh = document => {
             const actor = document.documentName === "Item" ? document.parent : document;
@@ -186,24 +196,38 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
             .map(event => [event, Hooks.on(event, refresh)]);
     }
 
+    combatProxy(source) {
+        const roster = this;
+        const proxies = this._combatProxies ??= new Map();
+        if (proxies.get(source.uuid)?.actor !== source) {
+            proxies.set(source.uuid, {
+                actor: source,
+                get isEditable() {
+                    return roster.rosterEditable && roster._summonPage === "combat"
+                        && roster.selectedSummonUuid === source.uuid && readableSummon(source.uuid, game, game.user) === source
+                        && source.isOwner && source.sheet?.isEditable && stateLabel(source.system) === "Active";
+                }
+            });
+        }
+        return proxies.get(source.uuid);
+    }
+
     async runSourceCombat(button) {
-        const {summonCombat: command, summonCombatUuid: uuid, summonBasicAction: action} = button.dataset;
-        if (!this.rosterEditable || !this.summonUuids.includes(uuid)) return false;
-        const source = readableSummon(uuid, game, game.user);
-        if (!source?.isOwner || !source.sheet?.isEditable || source.system.dismissed || source.system.knockedOut
-            || typeof source.sheet.runRosterCombat !== "function") return false;
+        const {npcAction: command, actionName: action} = button.dataset;
+        const card = button.closest("[data-summon-combat-card]");
+        const source = readableSummon(card?.dataset.summonCombatCard, game, game.user);
+        if (!source || !this.combatProxy(source).isEditable || typeof source.sheet.runRosterCombat !== "function") return false;
         if (command === "roll-action") {
             if (!minionAllowedActions(source.system.commandedAction).includes(action)) return false;
             return source.sheet.runRosterCombat(command, {action});
         }
         if (command === "save") {
-            const card = button.closest("[data-summon-combat-card]");
-            const damageField = card?.querySelector("[data-summon-damage]");
+            const damageField = card.querySelector("[data-npc-combat-damage]");
             if (!damageField?.value.trim() || !damageField.checkValidity()) {
                 warn("Enter incoming damage as a whole number from 0 to 10000.");
                 return false;
             }
-            const twice = card.querySelector("[data-summon-save-twice]")?.checked;
+            const twice = card.querySelector("[data-npc-combat-twice]")?.checked;
             return source.sheet.runRosterCombat(command, {damage: damageField.value, twice});
         }
         return false;

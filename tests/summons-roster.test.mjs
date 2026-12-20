@@ -15,7 +15,7 @@ class ActorSheet {
     async close() {}
 }
 const hooks=new Map(), warnings=[];
-let dropAllowed=true;
+let dropAllowed=true, chipCounter=0;
 globalThis.Hooks={
     call:(event)=>event==="dropActorSheetData" && dropAllowed,
     on:(event,fn)=>{hooks.set(event,fn);return event;},
@@ -23,7 +23,7 @@ globalThis.Hooks={
 };
 globalThis.ui={notifications:{warn:text=>warnings.push(text)}};
 globalThis.foundry={
-    utils:{mergeObject:(old,next)=>({...old,...next}),escapeHTML:x=>x},
+    utils:{mergeObject:(old,next)=>({...old,...next}),escapeHTML:x=>x,randomID:()=>"npcChip"+(++chipCounter)},
     appv1:{sheets:{ActorSheet}},
     applications:{ux:{TextEditor:{implementation:{
         getDragEventData:event=>JSON.parse(event.dataTransfer.getData("text/plain")),
@@ -110,12 +110,19 @@ test("source and roster permissions are checked on drop, embed, and actual Open 
 
 test("real rendered sheet exposes Overview/Combat, opens the actual selected Actor, refreshes state, and unlinks without deletion",
     {skip:!process.env.FOUNDRY_APP_ROOT},async()=>{
-    const hb=createRequire(join(process.env.FOUNDRY_APP_ROOT,"package.json"))("handlebars");
+    const hb=createRequire(join(process.env.FOUNDRY_APP_ROOT,"package.json"))("handlebars").create();
+    hb.registerHelper("eq",(a,b)=>a===b);
+    const compactPath="templates/partials/npc-compact-combat.hbs";
+    hb.registerPartial("systems/scrpg/"+compactPath,await readFile(new URL("../"+compactPath,import.meta.url),"utf8"));
     const render=hb.compile(await readFile(new URL("../templates/sheets/summons-roster.hbs",import.meta.url),"utf8"));
     const opens=[];
-    const calls=[];
+    const calls=[], chipWrites=[], listeners=new Map();
+    let chipFlags;
     const first=makeSummon(1);
-    const second=makeSummon(2,{isOwner:true,sheet:{isV2:true,isEditable:true,render:options=>opens.push(options),
+    const second=makeSummon(2,{isOwner:true,getFlag:()=>chipFlags,async update(patch) {
+        chipWrites.push(patch);
+        chipFlags={self:patch["flags.scrpg.npcCombatChips.self"]};
+    },sheet:{isV2:true,isEditable:true,render:options=>opens.push(options),
         runRosterCombat:(cmd,data)=>calls.push([cmd,data])},items:[
         {name:"Blazing Volley",type:"ability",system:{type:"A",gameText:"<p>Spell effect.</p>"}},
         {name:"Mirror Spirit",type:"minionForm",system:{description:"<p>Mirrors foes.</p>"}}
@@ -137,22 +144,45 @@ test("real rendered sheet exposes Overview/Combat, opens the actual selected Act
     assert.match(combat,/Blazing Volley/);
     assert.match(combat,/<p>Spell effect.<\/p>/);
     assert.doesNotMatch(combat,/Mirror Spirit/);
-    assert.match(combat,/data-summon-combat="roll-action" data-summon-combat-uuid="Actor.summon2" data-summon-basic-action="Attack"/);
-    assert.match(combat,/data-summon-combat="save"/);
-    assert.doesNotMatch(combat,/data-summon-basic-action="Boost"/);
-    const roll={summonCombat:"roll-action",summonCombatUuid:second.uuid,summonBasicAction:"Attack"};
-    const damage={summonCombat:"save",summonCombatUuid:second.uuid};
+    assert.match(combat,/data-summon-combat-card="Actor.summon2"/);
+    assert.match(combat,/data-npc-action="roll-action" data-action-name="Attack"/);
+    assert.match(combat,/data-npc-action="save"/);
+    assert.match(combat,/data-npc-chip-action="boost"/);
+    assert.doesNotMatch(combat,/data-action-name="Boost"|name="system.saveModifier"/);
+    const roll={npcAction:"roll-action",actionName:"Attack"};
+    const damage={npcAction:"save"};
+    const panel={
+        dataset:{summonCombatCard:second.uuid},
+        querySelector:key=>({
+            "[data-npc-combat-damage]":{value:"3",checkValidity:()=>true},
+            "[data-npc-combat-twice]":{checked:true},
+            "[data-npc-chip-amount]":{value:"2"},
+            "[data-npc-chip-persistent]":{checked:true}
+        })[key],
+        addEventListener:(event,fn)=>listeners.set(event,fn)
+    };
     const nested={closest:selector=>{
         assert.equal(selector,"[data-summon-combat-card]");
-        return {querySelector:key=>key==="[data-summon-damage]" ? {value:"3",checkValidity:()=>true} : {checked:true}};
+        return panel;
     }};
-    await click("[data-summon-combat]",roll);
-    await click("[data-summon-combat]",{...roll,summonBasicAction:"Boost"});
-    await click("[data-summon-combat]",damage,nested);
+    const combatSelector="[data-summon-combat-card] [data-npc-action]";
+    sheet.activateListeners({0:{querySelector:()=>panel,querySelectorAll:()=>[]},find:selector=>({on:(_event,fn)=>handlers.set(selector,fn)})});
+    const addChip=()=>listeners.get("click")({preventDefault(){},target:{closest:()=>({
+        dataset:{npcChipAction:"boost"},closest:selector=>selector==="[data-npc-combat]" ? panel : null
+    })}});
+    addChip();await flush();
+    assert.equal(chipWrites.length,1);
+    assert.deepEqual(chipFlags.self,[{id:"npcChip1",tray:"pool",value:2,persistent:true,label:"Boost"}]);
+    assert.match(render(await sheet.getData()),/data-npc-chip-id="npcChip1"/);
+    await click(combatSelector,roll,nested);
+    await click(combatSelector,{...roll,actionName:"Boost"},nested);
+    await click(combatSelector,damage,nested);
     assert.deepEqual(calls,[["roll-action",{action:"Attack"}],["save",{damage:"3",twice:true}]]);
     second.isOwner=false;
-    await click("[data-summon-combat]",roll);
-    assert.doesNotMatch(render(await sheet.getData()),/data-summon-combat=/);
+    await click(combatSelector,roll,nested);
+    addChip();await flush();
+    assert.equal(chipWrites.length,1);
+    assert.doesNotMatch(render(await sheet.getData()),/data-npc-chip-action=/);
     second.isOwner=true;
     await click("[data-summon-open]",{summonOpen:second.uuid});
     assert.deepEqual(opens,[{force:true}]);
@@ -161,7 +191,7 @@ test("real rendered sheet exposes Overview/Combat, opens the actual selected Act
     hooks.get("updateActor")(second);
     assert.equal(sheet.renderings,before+1);
     assert.match(render(await sheet.getData()),/Dismissed/);
-    await click("[data-summon-combat]",damage,nested);
+    await click(combatSelector,damage,nested);
     assert.equal(calls.length,2);
     await click("[data-summon-select]",{summonSelect:first.uuid});
     assert.match(render(await sheet.getData()),/data-summon-open="Actor.summon1"/);
@@ -176,22 +206,26 @@ test("the real Summon sheet accepts inline commands without a separately open so
     const {SCRPGSummonSheet}=await import("../module/sheets/SCRPGNPCSheets.js");
     const {MODEL_DEFAULTS}=await import("../module/data/definitions.js");
     const source=makeSummon(5,{isOwner:true,system:{...structuredClone(MODEL_DEFAULTS.Actor.summon),dieType:"d8"}});
-    const damageCalls=[], rollCalls=[];
+    const updates=[], rollCalls=[];
+    const chips=[{id:"saveBoost",tray:"save",value:2,persistent:false,label:"Save boost"}];
+    source.getFlag=()=>({self:chips});
+    source.update=async data=>{updates.push(data);};
     foundry.documents={ChatMessage:{getSpeaker:({actor})=>({actor:actor.id})}};
     foundry.dice={Roll:class {
         constructor(formula){this.formula=formula;}
-        async evaluate(){return this;}
+        async evaluate(){this.total=4;return this;}
         async toMessage(message){rollCalls.push({formula:this.formula,...message});}
     }};
     const sheet=new SCRPGSummonSheet(source);
     Object.defineProperty(sheet,"form",{get(){throw Error("Source form is closed");}});
-    sheet.resolveCompactDamage=async (...args)=>damageCalls.push(args);
     assert.equal(await sheet.runRosterCombat("roll-action",{action:"Boost"}),false);
     await sheet.runRosterCombat("roll-action",{action:"Attack"});
     assert.deepEqual(rollCalls,[{formula:"d8",speaker:{actor:source.id},flavor:"Attack"}]);
     await sheet.runRosterCombat("save",{damage:"3",twice:true});
-    assert.deepEqual(damageCalls,[["3",true]]);
+    assert.deepEqual(updates,[{"flags.scrpg.npcCombatChips.self":[],"system.dieType":"d6","system.knockedOut":false}]);
+    assert.match(rollCalls[1].formula,/2d8kh \+ 2/);
+    assert.equal(rollCalls[1].speaker.actor,source.id);
     source.system.knockedOut=true;
     assert.equal(await sheet.runRosterCombat("save",{damage:"3",twice:true}),false);
-    assert.equal(damageCalls.length,1);
+    assert.equal(updates.length,1);
 });
