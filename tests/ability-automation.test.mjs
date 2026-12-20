@@ -75,3 +75,15 @@ test("the roll pipeline rolls once and posts one ready card per supported effect
             p.flags.scrpg.combatEffectRoll]),[["damage",6,"stormroll"],["boost",1,"stormroll"]]);
     } finally {for(const key of ["game","document","foundry"]) delete globalThis[key];}
 });
+
+test("authored roll-time choices use the same runtime as inferred choices, without guessing",()=>{
+    const action=ability("Manual judgment still applies.",{mode:"custom",die:"pool",
+        effects:[{kind:"damage",ranks:[],choices:[["min","max"],["mid"]]},{kind:"boost",ranks:["min"]}]});
+    const plan=abilityAutomationPlan(action,()=>assert.fail("Custom must not infer from prose."));
+    assert.deepEqual(abilityChoiceFields(plan)[0].options,[{id:"0",label:"Min + Max"},{id:"1",label:"Mid"}]);
+    assert.equal(settleAbilityEffects(plan,{}),null);
+    assert.deepEqual(calculatedAbilityEffects(settleAbilityEffects(plan,{effect0:"0"}),[10,6,2]).map(x=>x.amount),[12,1]);
+    assert.deepEqual(calculatedAbilityEffects(settleAbilityEffects(plan,{effect0:"1"}),[10,6,2]).map(x=>x.amount),[6,1]);
+    assert.equal(abilityAutomationPlan(ability("Custom",{mode:"custom",die:"pool",effects:[
+        {kind:"damage",ranks:[],choices:[["max","min"],["min","max"]]}]}),parseAbilityEffects),null);
+});

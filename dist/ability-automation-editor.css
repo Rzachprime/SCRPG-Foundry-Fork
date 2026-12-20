@@ -43,3 +43,14 @@
 .SCRPG.sheet.item .scrpg-ability-automation :is(summary,button,select,input):focus-visible {
     outline:2px solid #43377c;outline-offset:2px;
 }
+
+.SCRPG.sheet.item .scrpg-ability-auto-inference {
+    border:1px solid var(--automation-border);
+    border-inline-start:3px solid #79243c;
+    background:#fffdf7;
+    margin-block:.4rem;
+    padding:.35rem .45rem;
+}
+.SCRPG.sheet.item .scrpg-ability-auto-inference h4 { margin:0;font-weight:750; }
+.SCRPG.sheet.item .scrpg-ability-auto-inference ol { margin:.2rem 0;padding-inline-start:1.45rem; }
+.SCRPG.sheet.item .scrpg-ability-auto-inference button { width:auto;margin-block-start:.2rem; }

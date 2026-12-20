@@ -21,8 +21,9 @@ function validatePlan(input,custom) {
             effects.push({kind:effect.kind,ranks:[]});
         } else if (rankList(effect.ranks) && !effect.choices?.length) {
             effects.push({kind:effect.kind,ranks:[...effect.ranks]});
-        } else if (!custom && Array.isArray(effect.choices) && effect.choices.length>=2 &&
-            effect.choices.length<=3 && effect.choices.every(rankList) && !effect.ranks?.length) {
+        } else if (Array.isArray(effect.choices) && effect.choices.length>=2 &&
+            effect.choices.length<=3 && effect.choices.every(rankList) && !effect.ranks?.length &&
+            new Set(effect.choices.map(choice=>[...choice].sort().join(","))).size===effect.choices.length) {
             effects.push({kind:effect.kind,ranks:[],choices:effect.choices.map(choice=>[...choice])});
         } else return null;
     }

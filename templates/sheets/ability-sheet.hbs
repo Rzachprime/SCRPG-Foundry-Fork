@@ -94,7 +94,22 @@
         </table>
         <details class="scrpg-ability-automation" data-ability-automation-editor>
             <summary>Roll Setup</summary>
-            <p>By default the system reads the Ability’s game text. When it cannot tell how to roll, resolve the Ability manually. Custom setup overrides that reading.</p>
+            <p>By default the system reads the Ability’s game text. When it cannot tell how to roll, resolve the Ability manually. Custom setup overrides that reading. It calculates and posts the effects you configure; apply targets, conditions, and other special rules yourself.</p>
+            <section class="scrpg-ability-auto-inference" aria-label="Inferred Roll Setup">
+                <h4>Inferred from saved game text</h4>
+                {{#if abilityAutomation.inference.diceLabel}}
+                <p><strong>{{abilityAutomation.inference.diceLabel}}</strong></p>
+                <ol>
+                    {{#each abilityAutomation.inference.effects}}
+                    <li><strong>{{label}}:</strong> {{result}}</li>
+                    {{/each}}
+                </ol>
+                {{/if}}
+                {{#if abilityAutomation.inference.explanation}}<p>{{abilityAutomation.inference.explanation}}</p>{{/if}}
+                {{#if abilityAutomation.editable}}{{#if abilityAutomation.inference.seed}}
+                <button type="button" data-ability-auto-seed>Copy to Custom Setup</button>
+                {{/if}}{{/if}}
+            </section>
             <label class="scrpg-ability-auto-field">Automation
                 <select data-ability-auto-mode {{#unless abilityAutomation.editable}}disabled{{/unless}}>
                     {{#each abilityAutomation.modes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
@@ -119,10 +134,24 @@
                             </select>
                         </label>
                         <div class="scrpg-ability-auto-results" data-ability-auto-ranks {{#unless (eq @root.abilityAutomation.die "pool")}}hidden{{/unless}}>
-                            <p>Choose one result or combine several.</p>
-                            <div role="group" aria-label="Effect {{number}} roll results">
-                                {{#each ranks}}<label class="scrpg-ability-auto-check"><input type="checkbox" data-ability-auto-rank value="{{value}}"
-                                    {{#if selected}}checked{{/if}} {{#unless @root.abilityAutomation.editable}}disabled{{/unless}}> {{label}}</label>{{/each}}
+                            <label class="scrpg-ability-auto-field">Results
+                                <select data-ability-auto-rank-mode {{#unless @root.abilityAutomation.editable}}disabled{{/unless}}>
+                                    {{#each rankModes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                                </select>
+                            </label>
+                            <div data-ability-auto-fixed {{#if choose}}hidden{{/if}}>
+                                <p>Choose one result or combine several.</p>
+                                <div role="group" aria-label="Effect {{number}} roll results">
+                                    {{#each ranks}}<label class="scrpg-ability-auto-check"><input type="checkbox" data-ability-auto-rank value="{{value}}"
+                                        {{#if selected}}checked{{/if}} {{#unless @root.abilityAutomation.editable}}disabled{{/unless}}> {{label}}</label>{{/each}}
+                                </div>
+                            </div>
+                            <div data-ability-auto-choices {{#unless choose}}hidden{{/unless}}>
+                                <p>Offer two or three options. The player picks one before rolling.</p>
+                                <div role="group" aria-label="Effect {{number}} roll-time options">
+                                    {{#each choices}}<label class="scrpg-ability-auto-check"><input type="checkbox" data-ability-auto-choice value="{{value}}"
+                                        {{#if selected}}checked{{/if}} {{#unless @root.abilityAutomation.editable}}disabled{{/unless}}> {{label}}</label>{{/each}}
+                                </div>
                             </div>
                         </div>
                     </div>

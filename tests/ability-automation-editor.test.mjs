@@ -65,3 +65,17 @@ test("Foundry Ability template renders the saved setup without adding form field
     assert.doesNotMatch(automation,/\bname=/);
     assert.doesNotMatch(render({item,abilityAutomation:abilityAutomationEditorView({isEditable:false,item})}),/data-ability-auto-save/);
 });
+
+test("custom editor saves a choice between combined damage and single-rank damage",()=>{
+    const {root,slots}=fixture();
+    const available=["min+max","mid"];
+    const original=slots[0];
+    slots[0]={
+        querySelector:key=>key==="[data-ability-auto-rank-mode]" ? {value:"choose"} : original.querySelector(key),
+        querySelectorAll:key=>key==="[data-ability-auto-choice]:checked" ? available.map(value=>({value})) : original.querySelectorAll(key)
+    };
+    const saved=readAbilityAutomationEditor(root);
+    assert.deepEqual(saved.effects,[{kind:"damage",ranks:[],choices:[["min","max"],["mid"]]},{kind:"hinder",ranks:["mid"]}]);
+    available.pop();
+    assert.throws(()=>readAbilityAutomationEditor(root),/two or three/);
+});
