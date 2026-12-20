@@ -1,0 +1,121 @@
+{{#*inline "dividedTraitSlots"}}
+{{#each slots}}
+<label class="scrpg-divided-slot" {{#if ../canSelect}}data-divided-trait-drop="{{key}}"{{/if}}>
+    <span>{{label}}</span>
+    <select data-divided-slot="{{key}}" data-scrpg-local aria-label="{{../groupLabel}}: {{label}}" {{#unless ../canSelect}}disabled{{/unless}}>
+        <option value="">Choose a trait</option>
+        {{#each options}}
+        <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}{{#if die}} ({{die}}){{/if}}</option>
+        {{/each}}
+    </select>
+    {{#if selectedDie}}<span class="scrpg-divided-selected-die SCRPG">{{scrpgDieLabel selectedDie true}}</span>{{/if}}
+</label>
+{{/each}}
+{{/inline}}
+
+<section class="scrpg-divided-combat" aria-label="Divided forms" data-divided-combat>
+    <header class="scrpg-divided-heading">
+        <h3>{{#if (eq mode "psyche")}}Divided Psyche{{else if (eq mode "split")}}Split Form{{else}}Divided Forms{{/if}}</h3>
+        {{#if identities.length}}<span class="scrpg-divided-heading-tag">Auxiliary Combat</span>{{/if}}
+    </header>
+    <div class="scrpg-divided-options" role="group" aria-label="Divided mechanic">
+        {{#each choices}}
+        <label>
+            <input type="checkbox" data-scrpg-local data-divided-mechanic="{{id}}" {{#if checked}}checked{{/if}} {{#unless @root.heroDivided.editable}}disabled{{/unless}}>
+            {{name}}
+        </label>
+        {{/each}}
+    </div>
+    {{#unless mode}}<p class="scrpg-divided-choice-hint">Choose either of the two Green Inherent abilities to set up this Hero.</p>{{/unless}}
+    {{#if conflict}}
+    <p class="scrpg-divided-warning" role="status">Divided Psyche and Split Form cannot be active together. Keep only the mechanic your character uses.</p>
+    {{else if mode}}
+    <div class="scrpg-divided-body">
+        <div class="scrpg-divided-switch">
+            <h4>Current Identity</h4>
+            <div class="scrpg-divided-identities" role="group" aria-label="Current Identity">
+                {{#each identities}}
+                <button type="button" class="scrpg-divided-identity" data-divided-identity="{{id}}" aria-pressed="{{active}}" {{#unless @root.heroDivided.editable}}disabled{{/unless}}>
+                    <i class="fa-solid {{#if active}}fa-square-check{{else}}fa-square{{/if}}" aria-hidden="true"></i>
+                    {{name}}
+                </button>
+                {{/each}}
+            </div>
+        </div>
+        {{#if (eq mode "psyche")}}
+        <p class="scrpg-divided-note">Heroic identity rolls two Powers. Civilian identity rolls two Qualities. Choose or drop traits in the active identity.</p>
+        {{else}}
+        <p class="scrpg-divided-note">Shared traits work in either identity. Only the active identity’s additional traits are available for rolls.</p>
+        {{/if}}
+
+        {{#if rollSlots.length}}
+        <section class="scrpg-divided-roll-picks" aria-label="Select roll traits">
+            <h4>Roll Traits</h4>
+            <div class="scrpg-divided-slots">
+                {{> dividedTraitSlots slots=rollSlots canSelect=editable groupLabel="Roll Traits"}}
+            </div>
+        </section>
+        {{/if}}
+
+        <div class="scrpg-divided-groups{{#if (eq mode "psyche")}} is-psyche{{/if}}">
+            {{#each groups}}
+            <section class="scrpg-divided-group{{#if active}} is-active{{else}} is-inactive{{/if}}"
+                aria-label="{{label}}"
+                {{#if @root.heroDivided.editable}}{{#if editable}}{{#if (eq @root.heroDivided.mode "split")}}data-divided-assignment-drop="{{id}}"{{/if}}{{/if}}{{/if}}>
+                <header>
+                    <h4>{{label}}</h4>
+                    {{#if (eq id "shared")}}
+                    <span class="scrpg-divided-state">Both Identities</span>
+                    {{else}}
+                    <span class="scrpg-divided-state">{{#if active}}Active{{else}}Inactive for Rolls{{/if}}</span>
+                    {{/if}}
+                </header>
+                {{#if slots.length}}
+                <div class="scrpg-divided-slots">
+                    {{> dividedTraitSlots slots=slots canSelect=(and active @root.heroDivided.editable) groupLabel=label}}
+                </div>
+                {{/if}}
+                {{#if (eq @root.heroDivided.mode "split")}}
+                {{#if (eq id "shared")}}<p class="scrpg-divided-shared-hint">Two Powers and two Qualities</p>{{/if}}
+                <ul class="scrpg-divided-traits">
+                    {{#each traitRows}}
+                    <li><span>{{name}}</span>{{#if die}}<span class="SCRPG">{{scrpgDieLabel die true}}</span>{{/if}}</li>
+                    {{else}}<li>No traits assigned.</li>{{/each}}
+                </ul>
+                {{#if @root.heroDivided.editable}}{{#if editable}}<p class="scrpg-divided-drop-hint">Drop a trait here to assign it.</p>{{/if}}{{/if}}
+                {{/if}}
+            </section>
+            {{/each}}
+        </div>
+
+        {{#if (eq mode "split")}}{{#if editable}}
+        <details class="scrpg-divided-assignment">
+            <summary>Set Up Trait Assignments</summary>
+            <p>Assign traits to Shared, Heroic or Civilian even while that identity is inactive. This changes availability, not the current roll.</p>
+            {{#if assignmentRows.length}}
+            <label class="scrpg-divided-search">
+                Filter trait assignments
+                <input type="search" data-divided-filter data-scrpg-local placeholder="Search Powers and Qualities">
+            </label>
+            <ul class="scrpg-divided-assignment-rows">
+                {{#each assignmentRows}}
+                <li data-divided-filter-row="{{name}} {{type}}">
+                    <label>
+                        <span>{{name}}{{#if type}} <small>{{type}}</small>{{/if}}</span>
+                        {{#if die}}<span class="SCRPG">{{scrpgDieLabel die true}}</span>{{/if}}
+                        <select data-divided-assignment="{{id}}" data-scrpg-local aria-label="Assign {{name}}">
+                            {{#each assignments}}
+                            <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+                            {{/each}}
+                        </select>
+                    </label>
+                </li>
+                {{/each}}
+            </ul>
+            <p data-divided-filter-empty hidden>No matching traits.</p>
+            {{else}}<p>Add Powers or Qualities to this Hero first.</p>{{/if}}
+        </details>
+        {{/if}}{{/if}}
+    </div>
+    {{/if}}
+</section>

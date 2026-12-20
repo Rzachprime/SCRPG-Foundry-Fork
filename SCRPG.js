@@ -55,7 +55,8 @@ async function preloadHandlebarsTemplates() {
         "systems/scrpg/templates/partials/book-hero-minions.hbs",
         "systems/scrpg/templates/partials/hero-sidekicks.hbs",
         "systems/scrpg/templates/partials/hero-combat-page.hbs",
-        "systems/scrpg/templates/partials/hero-divided-vitals.hbs"
+        "systems/scrpg/templates/partials/hero-divided-vitals.hbs",
+        "systems/scrpg/templates/partials/hero-divided-combat.hbs"
     ];
 
     return foundry.applications.handlebars.loadTemplates(templatePaths);

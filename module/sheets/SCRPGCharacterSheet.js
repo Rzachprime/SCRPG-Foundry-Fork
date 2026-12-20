@@ -4,7 +4,7 @@ import { planningDifficulty, sceneQuickReference, sceneTurnTransition } from "..
 import { doomsdayTurnPatch, isDoomsdayDevice, sceneClockZone } from "../doomsday-initiative.js";
 import { initiativeActorUuid, initiativeEntry, initiativeParticipant, readInitiativeParticipant, readSceneInitiative } from "../scene-initiative.js";
 import { isChallengeResolved } from "../challenge-resolution.js";
-import { boundAbilityPool, describeAbilityBindings, prepareDroppedAbility, rebindOwnedAbility, traitBindingTags } from "../ability-bindings.js";
+import { boundAbilityPool, boundHeroFormPool, describeAbilityBindings, prepareDroppedAbility, rebindOwnedAbility, traitBindingTags } from "../ability-bindings.js";
 import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
 import * as dice from "../dice.js";
 import * as status from "../status.js";
@@ -13,6 +13,9 @@ import { decorateAbilityText } from "./ability-text.js";
 import { heroMinionItemFromDrop } from "../npcs/hero-minion-drop.js";
 import { heroSidekickData, bindHeroSidekicks } from "../npcs/hero-sidekick-controls.js";
 import { bindHeroCreationSheet, heroCreationWritable } from "../hero-creation-drag.js";
+import { applyHeroMechanic, basicDividedPool, bindDividedControls, heroAuxFormView, heroCurrentFormPool,
+    validateHeroMechanicSources } from "./hero-form-controls.js";
+import { bindDividedAuxFilters } from "./divided-aux-ui.js";
 import { openHeroCreationWizard } from "./SCRPGHeroCreationWizard.js";
 import { attachSummonForm, canAttachForm } from "../npcs/summon-forms.js";
 import { canCreateHeroSummon, createHeroSummon } from "../npcs/hero-summon-create.js";
@@ -74,7 +77,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             data.heroSheetStyled = data.heroSheetLayout !== "classic";
             data.canEditSummonLinks = this.isEditable && this.actor.isOwner;
             data.canCreateHeroSummon=canCreateHeroSummon(this);
-            Object.assign(data,heroSidekickData(this),{gm:Boolean(game.user?.isGM)});
+            Object.assign(data,heroSidekickData(this),heroAuxFormView(this),{gm:Boolean(game.user?.isGM)});
             const linkAbilities = this.actor.items.filter(item => item.type === "ability");
             const types = { summon: "Summon", singleMinion: "Individual Minion",
                 minionGroup: "Minion Group", minion: "Legacy Minion Roster" };
@@ -335,7 +338,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     }
 
     _onChangeInput(event) {
-        if (event.target?.matches?.("[data-summon-link-ability], [data-collection-field]")) return;
+        if (event.target?.matches?.("[data-summon-link-ability], [data-collection-field], [data-scrpg-local]")) return;
         return super._onChangeInput(event);
     }
 
@@ -413,6 +416,14 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             void createHeroSummon(this).catch(error=>ui.notifications.warn(error.message));
         });
         bindHeroCreationSheet(this,html,openHeroCreationWizard);
+        if (this.actor.type==="hero") {
+            bindDividedAuxFilters(html);
+            bindDividedControls(this,html);
+            html.find("[data-hero-open-aux-combat]").on("click",event=>{
+                event.preventDefault();
+                this.activateTab("auxiliary",{group:"primary"});
+            });
+        }
         html.find("[data-collection-field]").on("change", this._onCollectionChange.bind(this));
         html.find("[data-collection-nav]").on("click", this._onCollectionPage.bind(this));
         if (this.actor.type==="scene") {
@@ -682,7 +693,9 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         const button = event.currentTarget;
         const basicAction = button.dataset.heroEffectRoll;
         if (BASIC_ACTIONS.includes(basicAction)) {
-            return dice.TaskCheck(this.actor,{basicAction,flavor:"Basic Action: " + basicAction});
+            const pool = basicDividedPool(this.actor);
+            if (!pool) return;
+            return dice.TaskCheck(this.actor,{...pool,basicAction,flavor:"Basic Action: " + basicAction});
         }
         const item = this.actor.items.get(button.closest(".item")?.dataset.itemId);
         const effectKinds = effectKindsForAbility(item);
@@ -690,7 +703,8 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         if (this._rollingAbility) return;
         this._rollingAbility=true;
         try {
-            const pool = await boundAbilityPool(this.actor,item);
+            const form = heroCurrentFormPool(this.actor);
+            const pool = form ? await boundHeroFormPool(this.actor,item,form) : await boundAbilityPool(this.actor,item);
             if (!pool) return;
             return await dice.TaskCheck(this.actor,{...pool,effectKinds,effectLabel:item.name,
                 flavor:foundry.utils.escapeHTML(item.name)});
@@ -942,7 +956,9 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     _onMakeRoll(event) {
         event.preventDefault();
         let actor = this.actor;
-        return dice.TaskCheck(actor);
+        const pool = basicDividedPool(actor);
+        if (!pool) return;
+        return dice.TaskCheck(actor,Object.keys(pool).length ? pool : null);
     }
 
     //Rolls just the power die
@@ -1599,14 +1615,19 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         // Handle item sorting within the same Actor
         if (this.actor.uuid === item.parent?.uuid) return this._onSortItem(event, itemData);
 
+        let dividedMechanic;
         // Store bindings only on the new owned copy, never on the dropped source.
         if (this.actor.type === "hero" && itemData.type === "ability") {
+            try { dividedMechanic = validateHeroMechanicSources(this.actor,[itemData]); }
+            catch (error) { ui.notifications.warn(error.message); return false; }
             itemData = await prepareDroppedAbility(this.actor,itemData);
             if (!itemData) return false;
         }
         // Create the owned item
         delete itemData._id;
-        return this._onDropItemCreate(itemData, event);
+        const created = await this._onDropItemCreate(itemData, event);
+        if (dividedMechanic && created?.length) await applyHeroMechanic(this.actor,dividedMechanic);
+        return created;
     }
 
     /**    

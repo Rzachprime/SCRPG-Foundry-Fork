@@ -85,8 +85,8 @@ export async function prepareDroppedAbility(actor, source) {
     return bindings && actor.isOwner ? {...source,system:{...system,traitBindings:bindings}} : null;
 }
 
-async function chooseBindings(actor, tags, existing, {title,ok,required=false}) {
-    const fields=tags.map(tag=>({...tag,label:"["+tag.label+"]",options:traits(actor,tag.kind),selected:existingTrait(actor,tag,existing)?.id}));
+async function chooseBindings(actor, tags, existing, {title,ok,required=false,allow=null}) {
+    const fields=tags.map(tag=>({...tag,label:"["+tag.label+"]",options:traits(actor,tag.kind).filter(i=>!allow || allow.has(i.id)),selected:existingTrait(actor,tag,existing)?.id}));
     if (required && fields.some(field=>!field.options.length)) {
         ui.notifications.warn("This character needs an eligible trait for "+fields.filter(f=>!f.options.length).map(f=>f.label).join(", ")+".");
         return null;
@@ -101,7 +101,7 @@ async function chooseBindings(actor, tags, existing, {title,ok,required=false}) 
         const id = result[f.key];
         if (!id && !required) continue;
         const trait = findTrait(actor,f.kind,id);
-        if (!trait) { ui.notifications.warn("That trait is no longer available."); return null; }
+        if (!trait || allow && !allow.has(trait.id)) { ui.notifications.warn("That trait is no longer available."); return null; }
         bindings.push({key:f.key,itemId:trait.id});
     }
     return bindings;
@@ -182,4 +182,67 @@ export async function boundAbilityPool(actor, ability, fallback = null) {
         return null;
     }
     return {formula:`{${dice.join(",")}}`,names:resolved.map(role=>role.name)};
+}
+
+
+/** Alternate forms supply the allowed trait type(s), live IDs and Status, never mutate shared selections. */
+export async function boundHeroFormPool(actor, ability, form) {
+    if (!canChange(actor,ability) || !form?.roster.configured || form.slots.length!==2) {
+        ui.notifications.warn("Set a valid active identity or mode before rolling."); return null;
+    }
+    const tags=traitBindingTags(ability.system.gameText);
+    const prior=ability.system.traitBindings??[];
+    const missing=tags.filter(tag=>!existingTrait(actor,tag,prior));
+    const allowed=new Set(form.slots.flatMap(slot=>slot.traits.map(trait=>trait.id)));
+    const bound=tags.map(tag=>existingTrait(actor,tag,prior)).filter(Boolean);
+    if (bound.some(item=>!allowed.has(item.id))) {
+        ui.notifications.warn("A trait required by this ability is unavailable in the current form.");
+        return null;
+    }
+    const repairs=missing.length ? await chooseBindings(actor,missing,prior,{
+        title:"Complete Ability Bindings",ok:"Use Traits",required:true,allow:allowed
+    }) : [];
+    if (!repairs || !canChange(actor,ability) || !sameTags(tags,traitBindingTags(ability.system.gameText))) return null;
+    const combined=tags.map(tag=>repairs.find(binding=>binding.key===tag.key) ??
+        {key:tag.key,itemId:existingTrait(actor,tag,prior)?.id});
+    if (combined.some(binding=>!allowed.has(binding.itemId))) return null;
+
+    const picks=[null,null];
+    for (const id of new Set(combined.map(binding=>binding.itemId))) {
+        const eligible=form.slots.map((slot,i)=>!picks[i] && slot.traits.some(item=>item.id===id) ? i : -1).filter(i=>i>=0);
+        if (!eligible.length) {ui.notifications.warn("The required traits don't fit this form's two roll slots."); return null;}
+        const preferred=eligible.find(i=>form.slots[i].selectedId===id);
+        picks[preferred??eligible[0]]=id;
+    }
+    for (const [i,slot] of form.slots.entries()) {
+        if (!picks[i] && !picks.includes(slot.selectedId) && slot.traits.some(item=>item.id===slot.selectedId)) picks[i]=slot.selectedId;
+    }
+    const unresolved=[];
+    for (const [i,slot] of form.slots.entries()) {
+        if (picks[i]) continue;
+        const options=slot.traits.filter(item=>!picks.includes(item.id));
+        if (!options.length) {ui.notifications.warn("This form needs two different available traits to roll."); return null;}
+        if (options.length===1) picks[i]=options[0].id;
+        else unresolved.push({i,key:"slot"+i,label:(slot.type==="power"?"Power":"Quality")+" "+(i+1),options});
+    }
+    if (unresolved.length) {
+        const result=await selections("Complete Ability Roll","Choose the remaining traits for the current form.",unresolved,{required:true,ok:"Roll"});
+        if (!result) return null;
+        for (const field of unresolved) {
+            const id=result[field.key];
+            if (picks.includes(id) || !field.options.some(item=>item.id===id)) {
+                ui.notifications.warn("Choose a different trait for each die."); return null;
+            }
+            picks[field.i]=id;
+        }
+    }
+    if (!canChange(actor,ability) || !sameTags(tags,traitBindingTags(ability.system.gameText)) || !form.stillCurrent(picks)) {
+        ui.notifications.warn("The current form or its traits changed. Try the roll again."); return null;
+    }
+    const items=picks.map(id=>actor.items.get(id));
+    const status={name:actor.system.thirdDieName,die:actor.system.thirdDie};
+    const dice=[...items.map(item=>item?.system.dieType),status.die];
+    if (!dice.every(die=>diePattern.test(die))) {ui.notifications.warn("Set the current Status die before rolling."); return null;}
+    if (repairs.length) await ability.update({"system.traitBindings":combined});
+    return {formula:"{"+dice.join(",")+"}",names:[...items.map(item=>item.name),status.name]};
 }

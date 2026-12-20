@@ -1,3 +1,4 @@
+import {applyHeroMechanic,validateHeroMechanicSources} from "./sheets/hero-form-controls.js";
 import { sceneStatusUpdate } from "./scene.js";
 
 const SOURCE_FIELDS = Object.freeze({backgrounds:"background",powerSources:"powerSource",archetypes:"archetype",personality:"personality"});
@@ -130,7 +131,12 @@ export async function appendHeroCreationAbilities(actor, sources) {
     if (pending.has(actor)) throw new Error("A character creation change is already being applied to this Hero.");
     const entries = Array.from(sources ?? [],heroCreationAbilitySource);
     if (!entries.length) return [];
+    const mechanic = validateHeroMechanicSources(actor,entries);
     pending.add(actor);
-    try { return await actor.createEmbeddedDocuments("Item",entries); }
+    try {
+        const created = await actor.createEmbeddedDocuments("Item",entries);
+        if (created?.length && mechanic) await applyHeroMechanic(actor,mechanic);
+        return created;
+    }
     finally { pending.delete(actor); }
 }

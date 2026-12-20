@@ -1,0 +1,101 @@
+/* Only the optional Divided combat controls. Ordinary and modular combat styling is unchanged. */
+.scrpg-divided-combat {
+    --split-ink: #2b2240;
+    --split-edge: #75638b;
+    --split-paper: #fbf6ec;
+    --split-highlight: #68557b;
+    --split-fill: #e7ddec;
+    --split-muted: #e9e5e9;
+    color: var(--split-ink);
+    background: var(--split-paper);
+    border: 2px solid var(--split-edge);
+    margin: .6rem 0;
+    min-width: 0;
+    container: scrpg-divided / inline-size;
+}
+.scrpg-divided-combat :is(h3,h4,p,ul) { color: inherit; margin: 0; border: 0; }
+.scrpg-divided-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .25rem;
+    color: #fffaf0;
+    padding: .35rem .55rem;
+    border-bottom: 2px solid var(--split-edge);
+    background: radial-gradient(circle at 1px 1px,#241a4759 .7px,transparent 1px) left top / 5px 5px,
+        linear-gradient(102deg,#8e719d,#5c476a);
+}
+.scrpg-divided-heading h3 { font: 1.35rem "SCRPG Bangers", Impact, sans-serif; letter-spacing: .08em; }
+.scrpg-divided-heading-tag { font-size: .73rem; text-transform: uppercase; font-weight: 750; letter-spacing: .1em; }
+.scrpg-divided-body { display: grid; gap: .48rem; padding: .5rem; }
+.scrpg-divided-switch { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.scrpg-divided-identities { display: flex; gap: .24rem; flex-wrap: wrap; }
+.scrpg-divided-combat .scrpg-divided-identity {
+    width: auto;
+    min-height: 1.85rem;
+    line-height: 1.3;
+    color: var(--split-ink);
+    background: var(--split-paper);
+    border: 1px solid var(--split-edge);
+    padding: .15rem .43rem;
+}
+.scrpg-divided-combat .scrpg-divided-identity[aria-pressed="true"] { color: #fff; background: var(--split-highlight); }
+.scrpg-divided-groups { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .33rem; min-width: 0; }
+.scrpg-divided-groups.is-psyche { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.scrpg-divided-group, .scrpg-divided-roll-picks, .scrpg-divided-assignment {
+    display: grid;
+    align-content: start;
+    gap: .29rem;
+    padding: .38rem;
+    border: 1px solid var(--split-edge);
+    background: #fffdf7;
+    min-width: 0;
+}
+.scrpg-divided-group > header { display: flex; flex-wrap: wrap; gap: .2rem; align-items: baseline; justify-content: space-between; }
+.scrpg-divided-group.is-active { border-width: 2px; padding: calc(.38rem - 1px); }
+.scrpg-divided-group.is-inactive { background: var(--split-muted); }
+.scrpg-divided-group[data-divided-assignment-drop] { border-style: dashed; }
+.scrpg-divided-state { font-weight: 750; font-size: .68rem; }
+.scrpg-divided-note, .scrpg-divided-drop-hint, .scrpg-divided-shared-hint { font-size: .78rem; }
+.scrpg-divided-drop-hint { padding-top: .2rem; border-top: 1px dotted var(--split-edge); }
+.scrpg-divided-slots { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .24rem; }
+.scrpg-divided-group .scrpg-divided-slots { grid-template-columns: minmax(0,1fr); }
+.scrpg-divided-slot { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .12rem .24rem; align-items: center; }
+.scrpg-divided-slot > span:first-child { grid-column: 1/-1; font-size: .76rem; font-weight: 700; }
+.scrpg-divided-combat :is(select,input[type="search"]) {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    border: 1px solid var(--split-edge);
+    background: #fffdf7;
+    color: var(--split-ink);
+}
+.scrpg-divided-combat select:disabled { color: #4d4455; background: #f3eff3; cursor: not-allowed; }
+.scrpg-divided-combat :is(button,select,input,summary):focus-visible { outline: 2px solid var(--split-highlight); outline-offset: 2px; }
+.scrpg-divided-traits, .scrpg-divided-assignment-rows { list-style: none; padding: 0; }
+.scrpg-divided-traits li { display: flex; align-items: center; justify-content: space-between; gap: .25rem; overflow-wrap: anywhere; }
+.scrpg-divided-assignment { background: var(--split-fill); }
+.scrpg-divided-assignment summary { font-weight: 850; cursor: pointer; }
+.scrpg-divided-assignment-rows { max-height: 16rem; overflow: auto; }
+.scrpg-divided-assignment-rows label {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0,1fr) 2rem minmax(6rem,.55fr);
+    gap: .25rem;
+    padding: .15rem 0;
+    border-bottom: 1px dotted var(--split-edge);
+}
+.scrpg-divided-assignment-rows label select { grid-column: 3; }
+.scrpg-divided-search { display: grid; font-size: .78rem; font-weight: 700; margin: .25rem 0; }
+.scrpg-divided-warning { margin: .5rem!important; padding: .35rem; background: #fbe1d3; border-left: 3px solid #965239!important; }
+@container scrpg-divided (max-width: 520px) {
+    .scrpg-divided-groups:not(.is-psyche) { grid-template-columns: minmax(0,1fr); }
+}
+@container scrpg-divided (max-width: 380px) {
+    .scrpg-divided-groups.is-psyche { grid-template-columns: minmax(0,1fr); }
+    .scrpg-divided-slots { grid-template-columns: minmax(0,1fr); }
+}
+.scrpg-divided-options { display: flex; flex-wrap: wrap; gap: .45rem .75rem; padding: .42rem .5rem 0; }
+.scrpg-divided-options label { display: flex; align-items: center; gap: .25rem; font-weight: 750; }
+.scrpg-divided-choice-hint { padding: .42rem .5rem; }

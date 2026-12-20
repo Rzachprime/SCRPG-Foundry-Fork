@@ -72,14 +72,20 @@
                 <label><input class="set-divided" type="checkbox" name="system.divided" {{checked actor.system.divided}} data-dtype="boolean" />
                     <strong>{{localize "SCRPG.auxiliary.divided"}}</strong></label>
                 {{#if actor.system.divided}}
+                {{#unless heroDivided.show}}
                 <label><input type="checkbox" name="system.dividedPsyche" {{checked actor.system.dividedPsyche}} data-dtype="boolean" />
                     {{localize "SCRPG.auxiliary.dividedPsyche"}}</label>
+                {{/unless}}
                 <label><input type="checkbox" name="system.dividedStatus" {{checked actor.system.dividedStatus}} data-dtype="boolean" />
                     {{localize "SCRPG.auxiliary.dividedStatus"}}</label>
                 {{/if}}
             </div>
         </div>
     </section>
+
+    {{#if heroDivided.show}}
+    {{> "systems/scrpg/templates/partials/hero-divided-combat.hbs" heroDivided}}
+    {{/if}}
 
     {{#if (or actor.system.formchanger actor.system.modular)}}
     <section class="scrpg-aux-frame scrpg-aux-modes">
@@ -154,6 +160,7 @@
                 </div>
             </td>
             {{#if (eq actor.system.divided true)}}
+            {{#unless heroDivided.show}}
             <td>
                 <div class="auxiliary-item">
                     <input type="checkbox" name="system.dividedPsyche" {{checked actor.system.dividedPsyche}}
@@ -161,6 +168,7 @@
                     <p>{{localize "SCRPG.auxiliary.dividedPsyche"}}</p>
                 </div>
             </td>
+            {{/unless}}
             <td>
                 <div class="auxiliary-item">
                     <input type="checkbox" name="system.dividedStatus" {{checked actor.system.dividedStatus}}
@@ -172,6 +180,10 @@
         </tr>
     </table>
 </div><br>
+
+    {{#if heroDivided.show}}
+    {{> "systems/scrpg/templates/partials/hero-divided-combat.hbs" heroDivided}}
+    {{/if}}
 
 {{!-- Displays auxiliary boxes for form-changer --}}
 {{#if (eq actor.system.formchanger true)}}

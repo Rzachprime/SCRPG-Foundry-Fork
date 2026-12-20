@@ -7,7 +7,7 @@
 </div>
 {{/if}}
 <section class="combined-roll box-border" aria-label="Current form dice pool">
-    {{#each heroDivided.rollSlots}}
+    {{#each heroDivided.summarySlots}}
     <p><b>{{label}}:</b> {{#if selectedName}}{{selectedName}} {{scrpgDieLabel selectedDie true}}{{else}}Choose a trait{{/if}}</p>
     {{/each}}
     <p><b>Status:</b> {{actor.system.thirdDieName}} {{scrpgDieLabel actor.system.thirdDie true}}</p>
