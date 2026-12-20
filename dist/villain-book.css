@@ -202,14 +202,18 @@
 .villain-sheet .villain-vitals small { text-align:center; }
 .villain-sheet .villain-visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
-.villain-sheet .villain-mod-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
+.scrpg-npc .villain-sheet .villain-mod-panel { padding-block:.38rem .44rem; }
+.villain-sheet .villain-mod-head { display:flex; justify-content:space-between; align-items:start; gap:.3rem; }
+.villain-sheet .villain-mod-head h3 { width:fit-content; margin:-.9rem 0 .16rem -.15rem; border:1px solid #603b23; padding:.14rem .55rem; }
+.villain-sheet .villain-mod-grid { display:grid; grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr)); gap:.46rem; }
 .villain-sheet .villain-mod-grid h4 { margin:.1rem 0 .24rem; font:1.14rem var(--villain-lettering); }
 .villain-sheet .villain-mod-list { min-width:0; border-inline-start:1px solid var(--villain-rule); padding-inline-start:.45rem; }
 .villain-sheet .villain-mod-flags { display:flex; flex-wrap:wrap; gap:.2rem .5rem; }
 .villain-sheet .villain-mod-flags label { display:flex; gap:.14rem; align-items:center; font-size:.82rem; }
-.villain-sheet .villain-mod-buttons { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.15rem; margin:.25rem 0; }
-.scrpg-npc .villain-sheet .villain-mod-buttons button { padding-inline:.05rem; height:auto; }
-.scrpg-npc .villain-sheet .villain-clear-mods { width:auto; font-size:.75rem; }
+.villain-sheet .villain-mod-buttons { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:.1rem; margin:.14rem 0 0; }
+@container villain (max-width: 650px) { .villain-sheet .villain-mod-buttons { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+.scrpg-npc .villain-sheet .villain-mod-buttons button { padding:.1rem .05rem; height:auto; min-height:1.4rem; line-height:1.04; }
+.scrpg-npc .villain-sheet .villain-clear-mods { width:auto; font-size:.75rem; padding:.1rem .25rem; line-height:1.15; height:auto; }
 .scrpg-npc .villain-sheet .villain-mod-buttons [data-kind="boost"], .villain-sheet .villain-mod-chip[data-kind="boost"] { background:#d6eed6; }
 .scrpg-npc .villain-sheet .villain-mod-buttons [data-kind="hinder"], .villain-sheet .villain-mod-chip[data-kind="hinder"] { background:#f3d2ca; }
 .villain-sheet .villain-mod-chip {

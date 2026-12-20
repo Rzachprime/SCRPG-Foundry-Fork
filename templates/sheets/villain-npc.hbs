@@ -200,7 +200,10 @@
       </section>
     </div>
     <section class="npc-section villain-combat-panel villain-mod-panel" data-villain-mods aria-label="Bonuses and penalties">
-      <h3 class="villain-caption">Bonuses &amp; Penalties</h3>
+      <header class="villain-mod-head">
+        <h3 class="villain-caption">Bonuses &amp; Penalties</h3>
+        {{#if editable}}<button class="villain-clear-mods" type="button" data-npc-action="clear-mods">Clear all</button>{{/if}}
+      </header>
       <div class="villain-mod-grid">
         {{#if editable}}
         <div class="villain-mod-create">
@@ -213,7 +216,6 @@
           <div class="villain-mod-buttons">
             {{#each modifierButtons}}<button type="button" data-npc-action="create-mod" data-mod-value="{{value}}" data-kind="{{#if positive}}boost{{else}}hinder{{/if}}">{{label}}</button>{{/each}}
           </div>
-          <button class="villain-clear-mods" type="button" data-npc-action="clear-mods">Clear all</button>
         </div>
         {{/if}}
         {{> villainModList label="Bonuses" kind="boost" entries=bonuses positive=true}}
