@@ -45,3 +45,9 @@ Official references: https://foundryvtt.com/releases/14.371 and https://foundryv
 3. Insert a die and an image with the buttons. Save and reopen the page; open a link and preview the picture. Verify no public chat message or player image appears merely from opening it.
 4. In a second browser logged in as a player, check the campaign journal is not visible. Verify a private actor has no Share link and the public document keeps its existing permissions when shared. Use **Share Excerpt** to post selected player-facing text. From the picture preview use Foundry's **Show Players** control to share only that picture.
 5. Keep the Campaign Manager journal and its parent ownership GM-only. Use normal Foundry journals for persistent player handouts. Never put private campaign notes in a public compendium.
+
+### Combat effect cards
+
+Basic Attack, Boost, and Hinder create draggable cards from the adjusted Mid result. An action ability flagged Attack, Boost, or Hinder rolls its pool and offers **Post Effect**, because the table still determines how its full game text applies. For reactions, post the final adjusted amount before applying the effect. Neither a roll nor a card changes anyone's sheet on its own.
+
+Drop the card onto an editable Hero or Villain sheet, or target tokens with Foundry's normal Target control and confirm **Apply to Targets**. Players cannot write to enemy sheets they do not own; the GM applies those. Minion/Lieutenant dice saves and the Scene initiative hand-off are not automated here. With a GM and separate player login, confirm private rolls have no visible cards for unauthorized users and one card cannot be applied twice to the same actor.

@@ -1,3 +1,4 @@
+import { basicCombatEffect } from "./combat-cards.js";
 /* Dice rolling functions */
 
 /* Rolls power, quality, and status and outputs to chat */
@@ -77,10 +78,16 @@ export async function TaskCheck(actor = null, pool = null) {
     //renders roll template using mainroll.hbs
     let render = await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData)
 
+    const basicEffect = pool?.basicAction ? basicCombatEffect(pool.basicAction,diceresults,selectedmods) : null;
+    const basicKind = ({Attack:"damage",Boost:"boost",Hinder:"hinder"})[pool?.basicAction];
+    const effectKinds = pool?.effectKinds ?? (basicKind ? [basicKind] : []);
+    const effectDraft = effectKinds.length ? {kinds:effectKinds,
+        ranked:diceresults.map(die=>die.total), label:pool.effectLabel ?? basicEffect?.label ?? "Combat effect"} : null;
     let messageData = {
         speaker: foundry.documents.ChatMessage.getSpeaker(pool ? { actor } : undefined),
         content: render,
-        ...(pool?.flavor ? { flavor: pool.flavor } : {})
+        ...(pool?.flavor ? { flavor: pool.flavor } : {}),
+        ...(effectDraft ? {flags:{scrpg:{combatEffectDraft:effectDraft,...(basicEffect ? {combatEffect:basicEffect} : {})}}} : {})
     };
 
     //push roll result to chat

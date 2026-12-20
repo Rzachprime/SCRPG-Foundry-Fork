@@ -83,6 +83,14 @@
 <div class="ability-list">
 
     {{#if (eq actor.type "hero")}}
+    {{#if @root.editable}}
+    <div class="scrpg-hero-effect-actions" role="group" aria-label="Basic effect rolls">
+      <span>Basic Actions</span>
+      <button type="button" data-hero-effect-roll="Attack">Attack</button>
+      <button type="button" data-hero-effect-roll="Boost">Boost</button>
+      <button type="button" data-hero-effect-roll="Hinder">Hinder</button>
+    </div>
+    {{/if}}
     {{> "systems/scrpg/templates/partials/abilitiestable.hbs" mode="green"}}
     {{> "systems/scrpg/templates/partials/abilitiestable.hbs" mode="yellow"}}
     {{> "systems/scrpg/templates/partials/abilitiestable.hbs" mode="red"}}

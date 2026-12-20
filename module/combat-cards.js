@@ -1,0 +1,201 @@
+import {sceneStatusUpdate} from "./scene.js";
+
+export const EFFECT_MIME = "application/x-scrpg-combat-effect";
+const kinds = {damage:"Damage",boost:"Boost",hinder:"Hinder"};
+const actorTypes = ["hero","villain"];
+const pending = new Set();
+const boundSheets = new WeakSet();
+const receiptLimit = 200;
+
+export function basicCombatEffect(action, rankedDice, selectedMods = []) {
+    const kind = ({Attack:"damage",Boost:"boost",Hinder:"hinder"})[action];
+    const mid = rankedDice[1]?.total;
+    if (!kind || !Number.isInteger(mid)) return null;
+    const total = mid + selectedMods.reduce((sum, item) => sum + (Number(item.system.value) || 0), 0);
+    if (total <= 0) return null;
+    const amount = kind === "damage" ? total : total >= 12 ? 4 : total >= 8 ? 3 : total >= 4 ? 2 : 1;
+    return validateCombatEffect({kind,amount,label:"Basic " + action});
+}
+
+export function effectKindsForAbility(ability) {
+    if (ability?.type !== "ability" || ability.system.type !== "A") return [];
+    const icons = ability.system.icon ?? {};
+    return [["attack","damage"],["boost","boost"],["hinder","hinder"]]
+        .filter(([icon])=>icons[icon]===true).map(([,kind])=>kind);
+}
+
+export function validateCombatEffect(value) {
+    if (!value || !Object.hasOwn(kinds,value.kind)) return null;
+    const amount = Number(value.amount);
+    const limit = value.kind === "damage" ? 10000 : 99;
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > limit) return null;
+    const label = String(value.label ?? "").trim().slice(0,100) || kinds[value.kind];
+    return {kind:value.kind,amount,label,persistent:value.kind!=="damage" && value.persistent===true,
+        exclusive:value.kind!=="damage" && value.exclusive===true};
+}
+
+export async function applyChatEffect(actor, message) {
+    if (!actor?.isOwner || !actorTypes.includes(actor.type)) return {reason:"not-owner"};
+    if (!message?.id || !message.isContentVisible) return {reason:"unavailable"};
+    const effect = validateCombatEffect(message.getFlag("scrpg","combatEffect"));
+    if (!effect) return {reason:"unavailable"};
+    const receipts = actor.getFlag("scrpg","appliedCombatEffects") ?? [];
+    const source = message.getFlag("scrpg","combatEffectRoll");
+    const key = (/^[a-zA-Z0-9_-]+$/.test(source ?? "") ? source : message.id) + ":" + effect.kind;
+    if (receipts.includes(key) || actor.items.some(item=>item.getFlag("scrpg","combatEffectSource")===key)) {
+        return {reason:"already"};
+    }
+    const lock = actor.uuid;
+    if (pending.has(lock)) return {reason:"busy"};
+    pending.add(lock);
+    try {
+        if (effect.kind === "damage") {
+            const oldHealth = actor.system.wounds?.value;
+            if (!Number.isFinite(oldHealth) || oldHealth <= 0) return {reason:"out"};
+            const value = Math.max(0,oldHealth-effect.amount);
+            const changes = {"system.wounds.value":value,
+                "flags.scrpg.appliedCombatEffects":[...receipts.slice(1-receiptLimit),key]};
+            if (actor.type === "hero" && actor.system.health && actor.system.statusDie) {
+                const zone = ["green","yellow","red"].includes(actor.system.scene) ? actor.system.scene : "green";
+                Object.assign(changes,sceneStatusUpdate({...actor.system,wounds:{value}},zone));
+            }
+            await actor.update(changes);
+            return {kind:effect.kind,amount:oldHealth-value,health:value};
+        }
+        const value = effect.kind === "boost" ? effect.amount : -effect.amount;
+        await actor.createEmbeddedDocuments("Item",[{type:"mod",name:effect.label,
+            system:{value,named:true,selected:false,persistent:effect.persistent,exclusive:effect.exclusive},
+            flags:{scrpg:{combatEffectSource:key}}}]);
+        // The created modifier itself records receipt even if writing the actor
+        // receipt fails. Keep the actor receipt after the modifier is spent.
+        await actor.update({"flags.scrpg.appliedCombatEffects":[...receipts.slice(1-receiptLimit),key]});
+        return {kind:effect.kind,amount:effect.amount};
+    } finally { pending.delete(lock); }
+}
+
+function describe(effect) {
+    return effect.kind === "damage" ? effect.amount + " Damage"
+        : kinds[effect.kind] + " " + (effect.kind === "boost" ? "+" : "−") + effect.amount;
+}
+
+async function produceEffect(message,draft) {
+    if (!message.isContentVisible || !(message.isAuthor || game.user.isGM)) return;
+    if (!Array.isArray(draft.kinds) || !Array.isArray(draft.ranked)) return;
+    const allowed = draft.kinds.filter(kind=>typeof kind === "string" && Object.hasOwn(kinds,kind));
+    if (!allowed.length || draft.ranked.length!==3 || !draft.ranked.every(n=>Number.isInteger(n) && n>=1 && n<=12)) return;
+    const options = allowed.map(kind=>'<option value="'+kind+'">'+kinds[kind]+'</option>').join("");
+    const example = draft.ranked.map((n,i)=>["Max","Mid","Min"][i]+" "+n).join(" · ");
+    const result = await foundry.applications.api.DialogV2.input({
+        window:{title:"Post a combat effect"},ok:{label:"Post Effect"},
+        content:'<div class="scrpg-combat-effect-editor"><p>'+example+'</p>'+
+            '<p>Enter the final effect from the ability. For damage, account for Defend and reactions before posting.</p>'+
+            '<label>Effect<select name="kind">'+options+'</select></label>'+
+            '<label>Final amount <input name="amount" type="number" min="1" max="10000" step="1" required /></label>'+
+            '<label>Name <input name="label" maxlength="100" /></label>'+
+            '<label><input name="persistent" type="checkbox" /> Persistent (modifiers)</label>'+
+            '<label><input name="exclusive" type="checkbox" /> Exclusive (modifiers)</label></div>'
+    });
+    if (!result || !allowed.includes(result.kind)) return;
+    const effect=validateCombatEffect({...result,label:result.label || draft.label});
+    if (!effect) return ui.notifications.warn("Enter a valid final amount.");
+    const line=document.createElement("p");
+    line.textContent=effect.label;
+    return foundry.documents.ChatMessage.create({
+        content:line.outerHTML, speaker:message.speaker, whisper:[...message.whisper], blind:message.blind,
+        flags:{scrpg:{combatEffect:effect,combatEffectRoll:message.id}}
+    });
+}
+
+export function targetEffectActors(tokens, gm = false) {
+    return [...new Map([...tokens].filter(token=>gm || !token.document?.hidden)
+        .map(token=>token.actor).filter(actor=>actor?.isOwner && actorTypes.includes(actor.type))
+        .map(actor=>[actor.uuid,actor])).values()];
+}
+
+function reportEffect(result, actor) {
+    if (result.kind) {
+        const suffix=result.kind==="damage" ? " ("+result.health+" Health left)" : "";
+        return ui.notifications.info(describe(result)+" applied to "+actor.name+suffix+".");
+    }
+    const warnings={already:"This card was already applied to this character.",out:"This character has no Health left.",
+        busy:"Another effect is being applied. Try again.",unavailable:"This effect is unavailable.", "not-owner":"You do not control this character."};
+    return ui.notifications.warn(warnings[result.reason]);
+}
+
+async function applyToTargets(message,effect) {
+    const targets=targetEffectActors(game.user.targets ?? [],game.user.isGM);
+    if (!targets.length) return ui.notifications.warn("Target a Hero or Villain token you control first.");
+    const summary=document.createElement("p");
+    summary.textContent="Apply "+describe(effect)+" to "+targets.map(actor=>actor.name).join(", ")+"?";
+    if (!await foundry.applications.api.DialogV2.confirm({window:{title:"Apply combat effect"},content:summary.outerHTML,
+        yes:{label:"Apply"}})) return;
+    for (const actor of targets) reportEffect(await applyChatEffect(actor,message),actor);
+}
+
+function renderEffect(message, html) {
+    if (!message.isContentVisible || !html?.querySelector) return;
+    const draft=message.getFlag("scrpg","combatEffectDraft");
+    const effect=validateCombatEffect(message.getFlag("scrpg","combatEffect"));
+    if (!effect && !draft) return;
+    const inside=html.querySelector(".message-content") ?? html;
+    if (inside.querySelector(".scrpg-combat-effect")) return;
+    const controls=document.createElement("div");
+    controls.className="scrpg-combat-effect";
+    if (effect) {
+        const chip=document.createElement("button");
+        chip.type="button";
+        chip.draggable=true;
+        chip.dataset.effectKind=effect.kind;
+        chip.textContent=describe(effect);
+        chip.title="Drag onto a Hero or Villain sheet";
+        chip.addEventListener("dragstart",event=>{
+            if (!event.dataTransfer) return;
+            event.dataTransfer.effectAllowed="copy";
+            event.dataTransfer.setData(EFFECT_MIME,message.id);
+        });
+        controls.append(chip);
+        const apply=document.createElement("button");
+        apply.type="button";
+        apply.textContent="Apply to Targets…";
+        apply.addEventListener("click",()=>void applyToTargets(message,effect).catch(error=>ui.notifications.warn(error.message)));
+        controls.append(apply);
+    }
+    if (draft && (message.isAuthor || game.user.isGM)) {
+        const button=document.createElement("button");
+        button.type="button";
+        button.textContent=effect ? "Post Adjusted Effect…" : "Post Effect…";
+        button.addEventListener("click",()=>void produceEffect(message,draft).catch(error=>ui.notifications.warn(error.message)));
+        controls.append(button);
+    }
+    const hint=document.createElement("small");
+    hint.textContent=effect ? "Drop on a sheet you control. For a reaction, post an adjusted effect before dropping." :
+        "Use the ability text to determine what to post.";
+    controls.append(hint);
+    inside.append(controls);
+}
+
+export function bindCombatEffectDrop(sheet, html) {
+    const root=html?.[0] ?? html;
+    if (!root?.addEventListener || !sheet.isEditable || !actorTypes.includes(sheet.actor?.type) || boundSheets.has(root)) return;
+    boundSheets.add(root);
+    const supported=event=>Array.from(event.dataTransfer?.types ?? []).includes(EFFECT_MIME);
+    root.addEventListener("dragover",event=>{
+        if (!supported(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect="copy";
+    },true);
+    root.addEventListener("drop",event=>{
+        if (!supported(event)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!sheet.isEditable) return;
+        const message=game.messages.get(event.dataTransfer.getData(EFFECT_MIME));
+        void applyChatEffect(sheet.actor,message).then(result=>reportEffect(result,sheet.actor))
+            .catch(error=>ui.notifications.warn(error.message));
+    },true);
+}
+
+export function registerCombatCards() {
+    Hooks.on("renderChatMessageHTML",renderEffect);
+}

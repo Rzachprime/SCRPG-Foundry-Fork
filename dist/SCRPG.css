@@ -1649,3 +1649,14 @@
 .SCRPG.chat.roll .scene-checked label i {
   font-size: 12px;
 }/*# sourceMappingURL=SCRPG.css.map */
+/* Chat effects are explicit drag sources, not automatic damage on roll. */
+.scrpg-combat-effect { display:flex; flex-wrap:wrap; align-items:center; gap:.26rem; margin:.35rem 0; }
+.scrpg-combat-effect button { width:auto; min-height:1.6rem; padding:.2rem .48rem; }
+.scrpg-combat-effect [draggable="true"] { cursor:grab; border:1px solid #8d2336; font-weight:700; background:#f8d3cf; color:#352020; }
+.scrpg-combat-effect [data-effect-kind="boost"] { background:#d7ebd8; border-color:#38804b; }
+.scrpg-combat-effect [data-effect-kind="hinder"] { background:#f3e4ba; border-color:#846b28; }
+.scrpg-combat-effect small { flex-basis:100%; }
+.scrpg-combat-effect-editor { display:grid; gap:.3rem; }
+.scrpg-combat-effect-editor label { display:flex; align-items:center; gap:.3rem; }
+.scrpg-hero-effect-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem; padding:.35rem .25rem; }
+.scrpg-hero-effect-actions button, .SCRPG .scrpg-effect-roll { width:auto; padding:.15rem .36rem; }

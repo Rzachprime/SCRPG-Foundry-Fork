@@ -1,3 +1,4 @@
+import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
 import * as dice from "../dice.js";
 import * as status from "../status.js";
 import * as scene from "../scene.js";
@@ -387,6 +388,8 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             html.find(".set-villain-status").click(this._onSetVillainStatus.bind(this));
             //roll set power, quality and status
             html.find(".make-roll").click(this._onMakeRoll.bind(this));
+            html.find("[data-hero-effect-roll]").click(this._onCombatEffectRoll.bind(this));
+            bindCombatEffectDrop(this,html);
             //roll just power die
             html.find(".roll-power").click(this._onRollPower.bind(this));
             //roll just quality die
@@ -568,6 +571,21 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         }
 
         return this.actor.createEmbeddedDocuments("Item", [itemData]);
+    }
+
+    _onCombatEffectRoll(event) {
+        event.preventDefault();
+        if (!this.isEditable || !this.actor.isOwner || this.actor.type !== "hero") return;
+        const button = event.currentTarget;
+        const basicAction = button.dataset.heroEffectRoll;
+        if (["Attack","Boost","Hinder"].includes(basicAction)) {
+            return dice.TaskCheck(this.actor,{basicAction,flavor:"Basic Action: " + basicAction});
+        }
+        const item = this.actor.items.get(button.closest(".item")?.dataset.itemId);
+        const effectKinds = effectKindsForAbility(item);
+        if (!effectKinds.length) return;
+        return dice.TaskCheck(this.actor,{effectKinds,effectLabel:item.name,
+            flavor:foundry.utils.escapeHTML(item.name)});
     }
 
     //Rolls an item into the chat

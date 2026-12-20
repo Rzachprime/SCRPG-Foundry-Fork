@@ -5,6 +5,7 @@ import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, vil
 import { createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCardSlots, changeRosterSlot, changeRosterCombatModifiers, applyRosterMemberSave } from "../npcs/group-member-cards.js";
 
 import { TaskCheck } from "../dice.js";
+import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
 
 import { npcCombatModifiers, normalizeNpcCombatModifier, npcCombatModifierTotal, consumeNpcCombatModifiers } from "../npcs/combat-modifiers.js";
 
@@ -369,6 +370,7 @@ export class SCRPGVillainSheet extends NPCSheet {
     activateListeners(html) {
         super.activateListeners(html);
         if (!this.isEditable) return;
+        bindCombatEffectDrop(this,html);
         html.find("[data-villain-vital], [data-villain-manual-die]").on("change", async event => {
             const input = event.currentTarget;
             try {
@@ -569,6 +571,8 @@ export class SCRPGVillainSheet extends NPCSheet {
             return TaskCheck(this.actor, {
                 formula: villainRollFormula(...pool.map(entry => entry.die)),
                 names: pool.map(entry => entry.name),
+                ...(ability ? {effectKinds:effectKindsForAbility(ability),effectLabel:ability.name}
+                    : {basicAction:this._villainBasicAction}),
                 flavor: foundry.utils.escapeHTML(label(ability?.name
                     ?? (this._villainBasicAction ? "Basic Action: " + this._villainBasicAction : "Villain pool")))
             });

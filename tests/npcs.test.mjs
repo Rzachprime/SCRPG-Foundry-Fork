@@ -326,7 +326,10 @@ test("highlighted Villain traits set one die per category and both roll entry po
     await run("pool");
     assert.deepEqual(rolls,["{d10,d8,d12}","{d12,d8,d10}","{d12,d8,d6}","{d12,d8,d10}"]);
     assert.equal(chat[0].flavor,"Basic Action: Hinder");
+    assert.equal(chat[0].flags.scrpg.combatEffect.kind,"hinder");
+    assert.equal(chat[0].flags.scrpg.combatEffect.amount,2);
     assert.equal(chat[1].flavor,"Strike");
+    assert.equal(chat[1].flags,undefined); // The ability is not tagged as an attack or modifier.
     actor.system.statusSource="";
     actor.system.statusRowId="manual";
     assert.equal((await sheet.getData()).statusSource,"manual");
