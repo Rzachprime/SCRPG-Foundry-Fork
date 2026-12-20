@@ -132,7 +132,16 @@
     display:flex; align-items:center; gap:.17rem; padding:.22rem .25rem; min-width:0; border-top:1px solid var(--villain-rule); min-height:2.45rem;
 }
 .villain-sheet .villain-status-description .villain-entry { flex:1; min-width:0; max-width:100%; }
-.villain-sheet .villain-status-description small { display:block; font-weight:400; white-space:pre-line; margin-top:.16rem; }
+.villain-sheet .villain-status-description small { font-weight:400; white-space:pre-line; margin-top:.12rem; }
+.villain-sheet .villain-status-description [data-status-line] {
+    display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden;
+}
+.villain-sheet .villain-status-peek {
+    position:fixed; inset:auto; margin:0; border:1px solid #78564d; border-radius:.2rem;
+    background:#fffdf8; color:#282021; width:min(22rem,calc(100vw - 16px)); max-height:min(17rem,60vh);
+    overflow:auto; padding:.55rem .65rem; box-shadow:2px 3px 8px #241b1860; white-space:pre-line; overflow-wrap:anywhere;
+}
+.villain-sheet .villain-status-peek p { margin:.2rem 0 0; }
 .villain-sheet .villain-status-description button:not(.villain-entry) { flex:none; }
 .villain-sheet .villain-status-rating { justify-content:center; border-inline-start:1px solid var(--villain-rule); }
 .villain-sheet .villain-status-rating :is(.scrpg-book-die-trigger,.scrpg-book-die-readonly) { min-height:2rem; min-width:2rem; border-width:2px; }

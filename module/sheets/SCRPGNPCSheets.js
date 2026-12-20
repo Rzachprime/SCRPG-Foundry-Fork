@@ -379,6 +379,13 @@ export class SCRPGVillainSheet extends NPCSheet {
                 notify(error);
             }
         });
+        if (this._statusPeek) {
+            const id = this._statusPeek;
+            this._statusPeek = undefined;
+            const buttons = [...html.find(".villain-status-select")];
+            const button = buttons.find(element => element.dataset.itemId === id);
+            if (button) requestAnimationFrame(() => this.showStatusPeek(button));
+        }
         const pickers = html.find(".scrpg-book-die-picker");
         pickers.on("keydown", event => {
             if (event.key !== "Escape" || !event.currentTarget.open) return;
@@ -407,11 +414,33 @@ export class SCRPGVillainSheet extends NPCSheet {
         if (open) row?.sheet?.render(true);
     }
 
-    async selectVillainTrait(id) {
+    showStatusPeek(button) {
+        if (!button.isConnected) return;
+        const popup = button.parentElement.querySelector("[data-villain-status-peek]");
+        if (!popup?.showPopover || popup.matches(":popover-open")) return;
+        popup.showPopover();
+        const {left,bottom,top} = button.getBoundingClientRect();
+        const {width,height} = popup.getBoundingClientRect();
+        const x = Math.max(8,Math.min(left,window.innerWidth-width-8));
+        const y = bottom+height+8 <= window.innerHeight ? bottom+4 : Math.max(8,top-height-4);
+        popup.style.left = x + "px";
+        popup.style.top = y + "px";
+    }
+
+    async selectVillainTrait(id, button) {
         if (!this.isEditable || !this.actor.isOwner) return;
         const item = this.actor.items.get(id);
         const field = { power:"powerRowId", quality:"qualityRowId", villainStatus:"statusRowId" }[item?.type];
-        if (field) return this.actor.update({ ["system." + field]: id });
+        if (!field) return;
+        const peek = item.type === "villainStatus" && [...(button?.querySelectorAll?.("[data-status-line]") ?? [])]
+            .some(line => line.scrollHeight > line.clientHeight + 1);
+        if (button?.getAttribute?.("aria-pressed") === "true" || this.actor.system[field] === id) {
+            if (peek) this.showStatusPeek(button);
+            return;
+        }
+        if (peek) this._statusPeek = id;
+        try { return await this.actor.update({ ["system." + field]: id }); }
+        catch (error) { this._statusPeek = undefined; throw error; }
     }
 
     async setVillainStatusDie(slot, die) {
@@ -484,7 +513,7 @@ export class SCRPGVillainSheet extends NPCSheet {
         if (!this.isEditable || !this.actor.isOwner) return;
         const { itemId, bookItemId, bookDie, bookZone, statusSource } = button.dataset;
         if (action === "add-status") return this.addVillainStatus("d4", true);
-        if (action === "select-trait") return this.selectVillainTrait(itemId);
+        if (action === "select-trait") return this.selectVillainTrait(itemId, button);
         if (action === "villain-die") return this.setVillainTraitDie(bookItemId, bookDie);
         if (action === "health-die") return this.setVillainStatusDie(bookZone, bookDie);
         if (action === "status-source") return this.setVillainStatusSource(statusSource);

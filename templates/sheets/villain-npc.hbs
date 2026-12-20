@@ -128,16 +128,17 @@
           <div class="villain-status-description" {{#if selected}}data-active="true"{{/if}}>
             {{#if @root.editable}}
               {{#if id}}
-                <button class="villain-entry" type="button" data-npc-action="select-trait" data-item-id="{{id}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}">
-                  <span>{{name}}</span>{{#if description}}<small>{{description}}</small>{{/if}}
+                <button class="villain-entry villain-status-select" type="button" data-npc-action="select-trait" data-item-id="{{id}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}">
+                  <span data-status-line>{{name}}</span>{{#if description}}<small data-status-line>{{description}}</small>{{/if}}
                 </button>
+                <div class="villain-status-peek" data-villain-status-peek popover="auto"><strong>{{name}}</strong>{{#if description}}<p>{{description}}</p>{{/if}}</div>
                 <button class="villain-edit" type="button" data-open-item="{{id}}" aria-label="Edit {{name}}" title="Edit {{name}}"><span aria-hidden="true">✎</span></button>
                 <button type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">×</button>
               {{else}}
                 <button class="villain-entry" type="button" data-npc-action="add-status">Describe when this die applies</button>
               {{/if}}
             {{else}}
-              <span class="villain-entry">{{name}}{{#if description}}<small>{{description}}</small>{{/if}}</span>
+              <span class="villain-entry" title="{{name}}{{#if description}}: {{description}}{{/if}}"><span data-status-line>{{name}}</span>{{#if description}}<small data-status-line>{{description}}</small>{{/if}}</span>
             {{/if}}
           </div>
           <div class="villain-status-rating" {{#if selected}}data-active="true"{{/if}}>

@@ -478,6 +478,7 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.match(combat, /data-npc-action="select-trait" data-item-id="one" aria-pressed="true"/);
     assert.match(combat, /data-npc-action="select-trait" data-item-id="mirrors" aria-pressed="true"/);
     assert.equal([...combat.matchAll(/data-book-item-id="mirrors"/g)].length,5);
+    assert.match(combat, /data-villain-status-peek popover="auto"><strong>Fewer than two mirrors active<\/strong><p>Use this when/);
     const manualCombat = renderVillain({...villainData, villainPage:"back", statusSource:"manual",
         pool:[...villainData.pool.slice(0,2),{role:"Status",name:"Manual",die:"d8"}],
         statusModes:villainData.statusModes.map(mode=>({...mode,active:mode.value==="manual"}))});
