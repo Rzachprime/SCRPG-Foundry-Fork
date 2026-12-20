@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
-    villainHealth, villainHealthRanges, villainHealthZone, villainRollFormula, summarizeRoll,
+    villainHealth, villainHealthRanges, villainHealthZone, villainHealthEdit, villainRollFormula, summarizeRoll,
     lieutenantSave, lowerLieutenantDie
 } from "../module/npcs/rules.js";
 
@@ -97,6 +97,13 @@ test("drag-and-drop creates independent embedded entries and preserves custom st
         "system.archetype": "Inventor", "system.villainBuild.archetypeHealth": 10,
         "system.statusBasis": "Inventions", "system.statusRowId": "manual", "system.statusSource": "manual"
     });
+    const fragile = {type:"villainArchetype",name:"Health-based example",system:{health:-5},flags:{scrpg:{
+        statusRows:[{name:"Green",die:"d12"},{name:"Yellow",die:"d8"},{name:"Red",die:"d4"}]
+    }}};
+    await villain._onDropItemCreate(fragile);
+    assert.equal(patches.at(-1)["system.statusSource"],"health");
+    assert.deepEqual(patches.at(-1)["system.healthStatusDice"],{green:"d12",yellow:"d8",red:"d4"});
+    assert.equal(custom.system.dieType,"d8");
     const lieutenant = new SCRPGLieutenantSheet();
     lieutenant.actor = { type: "lieutenant", isOwner: false };
     assert.equal(await lieutenant._onDropItemCreate({ type: "ability" }), false);
@@ -227,104 +234,166 @@ test("villain Combat creates separate abilities, upgrades, and repeatable master
     assert.deepEqual(sheet.actor.system.wounds, { value: 20, max: 50 });
 });
 
-test("villain Status toggle remembers both choices and uses the visible picker for every roll", async () => {
-    installNPCSheetFixture();
-    const rolls = [];
-    globalThis.foundry.dice = { Roll: class {
-        constructor(formula) { rolls.push(formula); this.dice = [{total: 4},{total: 4},{total: 4}]; }
-        evaluateSync() { return this; }
-        async toMessage() {}
-    }};
-    globalThis.foundry.documents = { ChatMessage: {getSpeaker: () => ({})} };
-    globalThis.foundry.utils.escapeHTML = text => text;
-    globalThis.foundry.applications = {ux:{TextEditor:{implementation:{enrichHTML: async text=>text}}}};
-    const {SCRPGVillainSheet} = await import("../module/sheets/SCRPGNPCSheets.js");
-    const sheet = new SCRPGVillainSheet();
-    const status = (id, dieType, selected=false) => ({id, name:id, type:"villainStatus", system:{dieType,selected}, getFlag:()=>undefined});
-    const rows = [status("first","d10"), status("old","d12",true)];
-    const attack = {id:"strike", name:"Strike", type:"ability", system:{type:"A"}, getFlag:()=>undefined};
-    const items = [...rows, attack];
-    items.get = id => items.find(i=>i.id===id);
-    sheet.actor = { type:"villain", isOwner:true, uuid:"Actor.status", items,
-        system:{statusSource:"",statusRowId:"",manualStatusDie:"d6",wounds:{value:20,max:50}},
-        async update(values) { for (const [key,value] of Object.entries(values)) this.system[key.split(".")[1]] = value; }
-    };
-    const roll = action => sheet.handleNPCAction(action, {dataset:{itemId:"strike"}});
-    const set = source => sheet.handleNPCAction("status-source", {dataset:{statusSource:source}});
-    await roll("pool"); // Preserve the older checked status row when no ID was saved.
-    await set("manual");
-    assert.equal((await sheet.getData()).manualStatus, true);
-    await roll("ability-pool");
-    await set("archetype");
-    assert.equal((await sheet.getData()).statuses.find(row=>row.selected).id, "old");
-    await roll("pool");
-    sheet.actor.system.statusRowId = "first";
-    await set("manual");
-    await roll("pool");
-    await set("archetype");
-    await roll("ability-pool");
-    assert.equal(sheet.actor.system.statusRowId,"first");
-    assert.equal(sheet.actor.system.manualStatusDie,"d6");
-    items.splice(0,2);
-    assert.equal((await sheet.getData()).manualStatus,true);
-    await roll("pool"); // With no rows left, the visible Manual value is used.
-    assert.deepEqual(rolls, ["{d4,d4,d12}", "{d4,d4,d6}", "{d4,d4,d12}", "{d4,d4,d6}", "{d4,d4,d10}", "{d4,d4,d6}"]);
-    sheet.actor.readOnly = true;
-    await set("manual");
-    assert.equal(sheet.actor.system.statusSource,"archetype");
-    sheet.actor.system.statusSource = "";
-    sheet.actor.system.statusRowId = "manual";
-    assert.equal((await sheet.getData()).manualStatus,true);
+test("villain Health and Ascending Damage write the same wounds without resetting a fight", () => {
+    assert.deepEqual(villainHealthEdit({max:0,value:0},"maximum",50),{max:50,value:50});
+    assert.deepEqual(villainHealthEdit({max:50,value:50},"damage",20),{max:50,value:30});
+    assert.deepEqual(villainHealthEdit({max:50,value:30},"damage",35),{max:50,value:15});
+    assert.deepEqual(villainHealthEdit({max:50,value:15},"damage",99),{max:50,value:0});
+    assert.deepEqual(villainHealthEdit({max:50,value:15},"current",20),{max:50,value:20});
+    assert.deepEqual(villainHealthEdit({max:50,value:15},"maximum",10),{max:10,value:10});
+    assert.throws(()=>villainHealthEdit({max:50,value:15},"current",2.3));
 });
 
-test("villain statuses have one starting slot, preserve row identity, and edit dice independently", async () => {
+function villainFixture(items, system = {}) {
     installNPCSheetFixture();
-    const {SCRPGVillainSheet} = await import("../module/sheets/SCRPGNPCSheets.js");
-    const sheet = new SCRPGVillainSheet();
-    const items = [];
-    items.get = id => items.find(item => item.id === id);
-    sheet.actor = {type:"villain",isOwner:true,items,system:{wounds:{value:40,max:60},statusSource:"",statusRowId:""},
-        async update(values) { for (const [k,v] of Object.entries(values)) this.system[k.split(".")[1]]=v; },
-        async createEmbeddedDocuments(type,[data]) {
-            assert.equal(type,"Item");
-            const item = {...data,id:String(items.length+1),getFlag:()=>null,async update(patch) {
-                if ("name" in patch) this.name=patch.name;
-                if ("system.dieType" in patch) this.system.dieType=patch["system.dieType"];
-            }};
+    const rolls = [], chat = [], mods = [];
+    globalThis.game = {settings:{get:()=>true}};
+    globalThis.foundry.dice = { Roll: class {
+        constructor(formula) {
+            rolls.push(formula);
+            this.dice = formula.match(/d\d+/g).map((die,index)=>({faces:Number(die.slice(1)),total:[2,5,4][index]}));
+        }
+        evaluateSync() { return this; }
+        async toMessage(fields) { chat.push(fields); }
+    }};
+    globalThis.foundry.documents = {ChatMessage:{getSpeaker: ({actor}) => ({actor:actor.uuid})}};
+    globalThis.foundry.utils.escapeHTML = text => text;
+    globalThis.foundry.applications = {
+        ux:{TextEditor:{implementation:{enrichHTML:async text=>text}}},
+        handlebars:{renderTemplate:async (template,data)=>{mods.push({template,data}); return "formatted roll";}}
+    };
+    items.get = id => items.find(item=>item.id===id);
+    const actor = {
+        type:"villain",uuid:"Actor.status",isOwner:true,items,
+        system:{statusSource:"",statusRowId:"",manualStatusDie:"d6",wounds:{value:20,max:50},...system},
+        async update(values) {
+            for (const [key,value] of Object.entries(values)) {
+                const [_,field,nested] = key.split(".");
+                if (nested) this.system[field][nested]=value; else this.system[field]=value;
+            }
+        },
+        async createEmbeddedDocuments(kind,[data]) {
+            assert.equal(kind,"Item");
+            const item = {...data,id:"new"+items.length,getFlag:()=>null,
+                async update(patch) { this.system.dieType=patch["system.dieType"]; }};
             items.push(item);
             return [item];
+        },
+        async updateEmbeddedDocuments(kind,patches) {
+            assert.equal(kind,"Item");
+            for (const patch of patches) this.items.get(patch._id).system.selected=patch["system.selected"];
+        },
+        async deleteEmbeddedDocuments(kind,ids) {
+            assert.equal(kind,"Item");
+            for (const id of ids) items.splice(items.indexOf(items.get(id)),1);
         }
     };
-    let rename;
-    sheet.activateListeners({find(selector) {
-        return Object.assign([], {on(event, callback) {
-            if (selector === "[data-villain-status-name]" && event === "change") rename=callback;
-        }});
-    }});
+    return {actor,rolls,chat,mods};
+}
+
+const villainTrait = (id, type, dieType, selected = false) => ({
+    id,name:id,type,system:{dieType,selected},getFlag:()=>null,
+    async update(patch) { this.system.dieType=patch["system.dieType"]; }
+});
+
+test("highlighted Villain traits set one die per category and both roll entry points agree", async () => {
+    const items = [villainTrait("Flight","power","d10"),villainTrait("Force","power","d12"),
+        villainTrait("Command","quality","d8"),villainTrait("Open","villainStatus","d10"),
+        villainTrait("Closed","villainStatus","d12",true),
+        {id:"strike", name:"Strike", type:"ability", system:{type:"A"}, getFlag:()=>undefined}];
+    const {actor,rolls,chat} = villainFixture(items);
+    const {SCRPGVillainSheet} = await import("../module/sheets/SCRPGNPCSheets.js");
+    const sheet = new SCRPGVillainSheet();
+    sheet.actor = actor;
+    const run = (action,dataset={}) => sheet.handleNPCAction(action,{dataset});
+    await run("select-trait",{itemId:"Flight"});
+    await run("select-trait",{itemId:"Command"});
+    assert.deepEqual((await sheet.getData()).pool.map(d=>d.die),["d10","d8","d12"]);
+    await run("pool");
+    await run("select-trait",{itemId:"Force"});
+    await run("select-trait",{itemId:"Open"});
+    await run("ability-pool",{itemId:"strike"});
+    assert.deepEqual((await sheet.getData()).powers.filter(i=>i.selected).map(i=>i.id),["Force"]);
+    await run("status-source",{statusSource:"manual"});
+    await sheet.setVillainStatusDie("manual","d6");
+    assert.equal((await sheet.getData()).statusSource,"manual");
+    await run("pool");
+    await run("status-source",{statusSource:"archetype"});
+    await run("pool");
+    assert.deepEqual(rolls,["{d10,d8,d12}","{d12,d8,d10}","{d12,d8,d6}","{d12,d8,d10}"]);
+    assert.equal(chat[1].flavor,"Strike");
+    actor.system.statusSource="";
+    actor.system.statusRowId="manual";
+    assert.equal((await sheet.getData()).statusSource,"manual");
+    actor.readOnly=true;
+    await run("select-trait",{itemId:"Flight"});
+    assert.equal(actor.system.powerRowId,"Force");
+});
+
+test("Health mode tracks the current band and preserves independent Status dice", async () => {
+    const {actor,rolls} = villainFixture([], {statusSource:"archetype",wounds:{value:50,max:50},healthStatusDice:{green:"d12",yellow:"d8",red:"d4"}});
+    const {SCRPGVillainSheet} = await import("../module/sheets/SCRPGNPCSheets.js");
+    const sheet = new SCRPGVillainSheet();
+    sheet.actor = actor;
+    const run = (action,dataset={}) => sheet.handleNPCAction(action,{dataset});
+    assert.deepEqual((await sheet.getData()).statusSlots,[{id:"",name:"",dieType:"d4",pickerLabel:"New Status"}]);
+    await run("add-status");
+    await run("add-status");
+    await run("villain-die",{bookItemId:"new1",bookDie:"d10"});
+    await run("select-trait",{itemId:"new1"});
+    await run("status-source",{statusSource:"health"});
+    await run("damage-mode");
     let vm = await sheet.getData();
-    assert.deepEqual(vm.statusSlots,[{id:"",name:"",dieType:"d4",pickerLabel:"New Status"}]);
-    assert.deepEqual(vm.healthBands.map(r=>[r.zone,r.label,r.active]),[["Green","60–41",false],["Yellow","40–17",true],["Red","16–1",false]]);
-    await rename({currentTarget:{dataset:{villainStatusName:""},value:"Four towers standing"}});
-    assert.equal(sheet.actor.system.statusRowId,"1");
-    await sheet.handleNPCAction("add-status",{dataset:{}});
-    await rename({currentTarget:{dataset:{villainStatusName:"2"},value:"Towers destroyed"}});
-    await sheet.handleNPCAction("villain-die",{dataset:{bookItemId:"1",bookDie:"d12"}});
-    await sheet.handleNPCAction("villain-die",{dataset:{bookItemId:"2",bookDie:"d6"}});
-    await sheet.handleNPCAction("villain-die",{dataset:{bookItemId:"2",bookDie:"d20"}});
-    vm = await sheet.getData();
-    assert.deepEqual(vm.statusSlots.map(r=>[r.name,r.dieType,r.selected]),[
-        ["Four towers standing","d12",true],["Towers destroyed","d6",false]
-    ]);
+    assert.equal(vm.currentVital,0);
     assert.equal(vm.activeStatusDie,"d12");
-    sheet.actor.system.statusRowId="2";
-    assert.equal((await sheet.getData()).activeStatusDie,"d6");
-    await sheet.handleNPCAction("status-source",{dataset:{statusSource:"manual"}});
-    await sheet.handleNPCAction("manual-villain-die",{dataset:{bookDie:"d8"}});
-    assert.equal((await sheet.getData()).activeStatusDie,"d8");
-    assert.equal(items[1].system.dieType,"d6");
-    sheet.actor.readOnly=true;
-    await rename({currentTarget:{dataset:{villainStatusName:"2"},value:"do not save"}});
-    assert.equal(items[1].name,"Towers destroyed");
+    await run("pool");
+    await sheet.changeVillainHealth("damage",20);
+    vm=await sheet.getData();
+    assert.equal(vm.currentVital,20);
+    assert.equal(vm.hpZone,"Yellow");
+    await run("pool");
+    await run("health-die",{bookZone:"red",bookDie:"d6"});
+    await sheet.changeVillainHealth("damage",35);
+    await run("pool");
+    await sheet.changeVillainHealth("damage",50);
+    assert.equal((await sheet.getData()).hpZone,"Out");
+    await run("pool"); // No automatic die when Out or unlisted.
+    await sheet.changeVillainHealth("damage",15);
+    await run("damage-mode");
+    assert.equal((await sheet.getData()).currentVital,35);
+    await sheet.changeVillainHealth("maximum",42);
+    assert.equal((await sheet.getData()).canRollPool,false);
+    await run("pool");
+    await run("status-source",{statusSource:"archetype"});
+    await run("pool");
+    assert.deepEqual(rolls,["{d4,d4,d12}","{d4,d4,d8}","{d4,d4,d6}","{d4,d4,d10}"]);
+    assert.equal(actor.system.statusRowId,"new1");
+});
+
+test("Villain Boosts and Hinders use Hero roll display, one-use consumption and exclusive selection", async () => {
+    const mod = (id,value,{persistent=false,exclusive=false,selected=false}={}) =>
+        ({id,name:id,type:"mod",system:{named:true,value,persistent,exclusive,selected}});
+    const items = [mod("previous",1,{exclusive:true,selected:true}),mod("new",2,{exclusive:true}),
+        mod("repeat",-2,{persistent:true,selected:true}), mod("unused",-1)];
+    const {actor,rolls,mods} = villainFixture(items,{statusSource:"manual"});
+    const {SCRPGVillainSheet} = await import("../module/sheets/SCRPGNPCSheets.js");
+    const sheet = new SCRPGVillainSheet();
+    sheet.actor = actor;
+    const run = (action,dataset={}) => sheet.handleNPCAction(action,{dataset});
+    const fields = {"[data-mod-name]":{value:"  Cover "},"[data-mod-persistent]":{checked:true},"[data-mod-exclusive]":{checked:false}};
+    await sheet.handleNPCAction("create-mod",{dataset:{modValue:"1"},closest:()=>({querySelector:key=>fields[key]})});
+    assert.deepEqual(items.at(-1).system,{value:1,named:true,selected:false,persistent:true,exclusive:false});
+    assert.equal(items.at(-1).name,"Cover");
+    await run("select-mod",{itemId:"new"});
+    assert.equal(items.get("previous").system.selected,false);
+    await run("pool");
+    assert.equal(mods[0].template,"systems/scrpg/templates/chat/mainroll.hbs");
+    assert.deepEqual(mods[0].data.selectedmods.map(i=>i.id),["new","repeat"]);
+    assert.equal(mods[0].data.coloring,"red");
+    assert.deepEqual(rolls,["{d4,d4,d6}"]);
+    assert.equal(items.get("new"),undefined);
+    assert.equal(items.get("repeat").system.selected,false);
+    assert.ok(items.get("unused"));
 });
 
 const root = process.env.FOUNDRY_APP_ROOT;
@@ -349,6 +418,12 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
         npcName: "The Glass Regent", editable: true, actor: { img: portrait }, prototypeImage: portrait,
         hpZone: "Yellow", healthCalculation: 50, villainPage: "front",
         config: {dieTypes:["d4","d6","d8","d10","d12"]},
+        statusSource:"archetype", canRollPool:true, currentVital:20,
+        statusModes:[{value:"archetype",label:"Archetype",active:true},{value:"manual",label:"Manual"},{value:"health",label:"Health"}],
+        manualDice:[{value:"d4",label:"d4"},{value:"d8",label:"d8",selected:true},{value:"d12",label:"d12"}],
+        healthStatusRows:[{name:"Green",zone:"green",dieType:"d12"},{name:"Yellow",zone:"yellow",dieType:"d8",active:true},
+            {name:"Red",zone:"red",dieType:"d4"}],
+        pool:[{role:"Power",name:"Flight",die:"d10"},{role:"Quality",name:"Command",die:"d8"},{role:"Status",name:"Two mirrors active",die:"d8"}],
         activeStatusDie: "d8", hasHealthRanges: true,
         healthBands: [{zone:"Green",label:"50–35"}, {zone:"Yellow",label:"34–16",active:true}, {zone:"Red",label:"15–1"}],
         dossierFields: [
@@ -367,8 +442,10 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
         qualities: [{ id: "orders", name: "Command", dieType: "d8", selected: true }],
         statuses: [{ id: "mirrors", name: "Two mirrors active", dieType: "d8", selected: true },
             { id: "more", name: "Three or more mirrors active", dieType: "d12" },
-            { id: "fewer", name: "Fewer than two mirrors active", dieType: "d6" }],
-        mods: [{ id: "barrier", name: "Reflective Barrier", value: 2 }],
+            { id: "fewer", name: "Fewer than two mirrors active", dieType: "d6", description:"Use this when the heroes break the remaining mirrors or block their line of sight." }],
+        bonuses:[{id:"barrier",name:"Reflective Barrier",named:true,selected:true,persistent:true,value:2}],
+        penalties:[{id:"broken",name:"Broken Mirror",named:true,value:-1}],
+        modifierButtons:[1,2,3,4,-1,-2,-3,-4].map(value=>({value,label:value>0?"+"+value:String(value),positive:value>0})) ,
         standardAbilities: [{ id: "two", name: "Shatter the Floor", kind: "A", actions: [{key:"attack",label:"Attack"}], enrichedEffect: "<p>Test.</p><p>The Regent sends a wave of glass across the floor.</p>" },
             {id: "watch", name: "A Thousand Reflections", kind: "I", enrichedEffect: "<p>Keep this ability in view while mirror constructs are active.</p>"}],
         upgrades: [{ id: "repair", name: "Mirror Renewal", kind: "A", group: "Upgrade", enrichedEffect: "<p>Rebuild a shattered mirror.</p>" }],
@@ -382,25 +459,31 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.match(villain, /data-npc-page="front" aria-pressed="true"/);
     assert.match(combat, /data-npc-page="back" aria-pressed="true"/);
     assert.match(setup, /data-npc-page="setup" aria-pressed="true"/);
-    for (const name of ["value","max"]) {
-        assert.equal(combat.split('name="system.wounds.'+name+'"').length-1,1);
-        assert.doesNotMatch(villain, /system\.wounds/);
-    }
-    assert.match(villain, /Biography[\s\S]*Motivations[\s\S]*Lairs[\s\S]*Typical Minions[\s\S]*Tactics/);
+    assert.equal([...combat.matchAll(/data-villain-vital="/g)].length,2);
+    assert.doesNotMatch(villain, /data-villain-vital/);
+    assert.match(villain, /Status Basis[\s\S]*Biography[\s\S]*Motivations[\s\S]*Lairs[\s\S]*Typical Minions[\s\S]*Tactics/);
     assert.doesNotMatch(villain, /Powers|Qualities|Status Dice|Game Text/);
-    assert.match(combat, /Powers[\s\S]*Qualities[\s\S]*Status Descriptions[\s\S]*Status Dice[\s\S]*Current Health[\s\S]*Current Status/);
+    assert.doesNotMatch(combat, /name="system\.statusBasis"|name="system\.(powerRowId|qualityRowId|statusRowId)"/);
+    assert.match(combat, /Powers[\s\S]*Qualities[\s\S]*Status Descriptions[\s\S]*Status Dice[\s\S]*Dice Pool[\s\S]*Current Health[\s\S]*Bonuses &amp; Penalties[\s\S]*Abilities/);
     assert.match(combat, /data-die="d10"/);
     assert.match(combat, /actions\/attack\.svg/);
-    assert.match(combat, /<option value="one" selected>Flight/);
-    assert.equal([...combat.matchAll(/data-villain-status-name="/g)].length,3);
+    assert.match(combat, /data-npc-action="select-trait" data-item-id="one" aria-pressed="true"/);
+    assert.match(combat, /data-npc-action="select-trait" data-item-id="mirrors" aria-pressed="true"/);
     assert.equal([...combat.matchAll(/data-book-item-id="mirrors"/g)].length,5);
-    const manualCombat = renderVillain({...villainData, villainPage:"back", manualStatus:true});
+    const manualCombat = renderVillain({...villainData, villainPage:"back", statusSource:"manual",
+        pool:[...villainData.pool.slice(0,2),{role:"Status",name:"Manual",die:"d8"}],
+        statusModes:villainData.statusModes.map(mode=>({...mode,active:mode.value==="manual"}))});
+    const healthCombat = renderVillain({...villainData, villainPage:"back", statusSource:"health",
+        pool:[...villainData.pool.slice(0,2),{role:"Status",name:"Yellow",die:"d8"}],
+        statusModes:villainData.statusModes.map(mode=>({...mode,active:mode.value==="health"})),
+        system:{...villainData.system,ascendingDamage:true},currentVital:30});
     assert.match(combat, /data-status-source="archetype"\s+aria-pressed="true"/);
-    assert.match(combat, /<select name="system\.statusRowId"/);
-    assert.doesNotMatch(combat, /data-npc-action="manual-villain-die"/);
+    assert.doesNotMatch(combat, /data-villain-manual-die/);
     assert.match(manualCombat, /data-status-source="manual"\s+aria-pressed="true"/);
-    assert.match(manualCombat, /data-npc-action="manual-villain-die"/);
-    assert.doesNotMatch(manualCombat, /<select name="system\.statusRowId"/);
+    assert.match(manualCombat, /data-villain-manual-die/);
+    assert.doesNotMatch(manualCombat, /data-book-item-id="mirrors"/);
+    assert.match(healthCombat, /data-book-zone="yellow"/);
+    assert.match(healthCombat, /data-villain-vital="damage"/);
     assert.match(combat, /data-band="Yellow" aria-current="true"/);
     assert.equal([...combat.matchAll(/data-npc-action="ability-pool"/g)].length, 2);
     assert.deepEqual([...combat.matchAll(/data-villain-group="([^"]+)"/g)].map(m=>m[1]), ["Ability","Upgrade","Mastery"]);
@@ -409,7 +492,7 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.doesNotMatch(combat, /Health calculator|name="system\.notes"/);
     assert.doesNotMatch(setup, /data-npc-action="(?:pool|ability-pool)"/);
     assert.match(setup, /Health calculator/);
-    assert.match(combat, /Reflective Barrier[\s\S]*villain-rating">\s*2/);
+    assert.match(combat, /Reflective Barrier \+2/);
     assert.match(setup, /name="system\.notes"/);
     for (const villainPage of ["front","back","setup"]) {
         assert.doesNotMatch(renderVillain({...villainData, villainPage, editable: false}), /data-npc-action=/);
@@ -417,7 +500,7 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     if (process.env.SCRPG_VILLAIN_PREVIEW_HTML) {
         const css = await Promise.all(["hero-book-lettering.css","fonts/polymath/polymath.css","npc.css","villain-book.css","hero-layouts.css"].map(path =>
             '<link rel="stylesheet" href="' + new URL("../dist/" + path, import.meta.url).href + '">'));
-        for (const [page, markup] of Object.entries({front:villain, combat, manual:manualCombat, setup})) {
+        for (const [page, markup] of Object.entries({front:villain, combat, manual:manualCombat, health:healthCombat, setup})) {
           await writeFile(process.env.SCRPG_VILLAIN_PREVIEW_HTML.replace(".html", "-" + page + ".html"), `<!doctype html><meta charset="utf-8">
             <meta name="viewport" content="width=device-width,initial-scale=1"><title>SCRPG Villain sheet preview</title>
             ${css.join("")}<style>*{box-sizing:border-box}body{margin:0;font:14px system-ui;background:#33313c}

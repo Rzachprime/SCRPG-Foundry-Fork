@@ -52,6 +52,16 @@ export function villainHealthZone(hp, max) {
     return ranges.find(range => health >= range.min && health <= range.max)?.zone ?? null;
 }
 
+// Both entry modes update the same Health record used by actors and tokens.
+export function villainHealthEdit(wounds, field, value) {
+    const amount = integer(value, "Health or damage");
+    const { max, value: current } = wounds;
+    if (field === "maximum") return { max: amount, value: max === 0 ? amount : Math.min(current, amount) };
+    if (field === "damage") return { max, value: Math.max(0, max - amount) };
+    if (field === "current") return { max, value: Math.min(max, amount) };
+    throw new RangeError("Unknown health field.");
+}
+
 export function lowerLieutenantDie(die) {
     const idx = DIE_SIDES.indexOf(dieSides(die));
     return idx === 0 ? { knockedOut: true } : { die: "d" + DIE_SIDES[idx - 1], knockedOut: false };

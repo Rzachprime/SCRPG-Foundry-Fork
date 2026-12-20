@@ -753,9 +753,9 @@
     border-width: 2px;
     font-size: 1.18rem;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-green { --die-outline: #258041; --scrpg-die-ink: #1a6c37; }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-yellow { --die-outline: #ae7900; --scrpg-die-ink: #7c5700; }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-red { --die-outline: #bf3f4c; --scrpg-die-ink: #a12937; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-green { --die-outline: #258041; --scrpg-die-ink: #1a6c37; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-yellow { --die-outline: #ae7900; --scrpg-die-ink: #7c5700; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-red { --die-outline: #bf3f4c; --scrpg-die-ink: #a12937; }
 :is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-options {
     position: absolute;
     z-index: 5;

@@ -52,6 +52,8 @@ test("real Foundry models preserve the defaults for all 25 Actor and Item types"
             if (doc === "Actor" && ["lieutenant", "singleMinion"].includes(type)) expected.combatModifiers = npcCombatModifiers();
             if (doc === "Actor" && type === "villain") {
                 expected.statusSource = "";
+                expected.healthStatusDice = {green:"d8",yellow:"d8",red:"d8"};
+                expected.ascendingDamage = false;
                 expected.dossier = {biography:"", motivations:"", lairs:"", typicalMinions:"", tactics:"", appearance:"", connections:""};
             }
             if (doc === "Actor" && type === "minionGroup") Object.assign(expected, {encounterMode:"", memberCards:[], encounterCount:0, encounterOnePerHero:false});

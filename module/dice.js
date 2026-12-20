@@ -1,7 +1,7 @@
 /* Dice rolling functions */
 
 /* Rolls power, quality, and status and outputs to chat */
-export async function TaskCheck(actor = null) {
+export async function TaskCheck(actor = null, pool = null) {
 
     let d1 = actor.system.firstDie;
     let d2 = actor.system.secondDie;
@@ -12,7 +12,7 @@ export async function TaskCheck(actor = null) {
     let poweredMode = actor.system.poweredMode;
     let civilianMode = actor.system.civilianMode;
     let type = actor.type;
-    let mods = actor.mod;
+    let mods = pool ? actor.items.filter(item => item.type === "mod") : actor.mod;
     let color = game.settings.get("scrpg", "coloredDice");
     let modsOn = game.settings.get("scrpg", "mod");
     let coloring = "black";
@@ -29,7 +29,7 @@ export async function TaskCheck(actor = null) {
     const messageTemplate = "systems/scrpg/templates/chat/mainroll.hbs";
 
     //Sets the roll formula and rolls it
-    let rollFormula = "{" + d1 + "," + d2 + "," + d3 + "}";
+    let rollFormula = pool?.formula ?? ("{" + d1 + "," + d2 + "," + d3 + "}");
     let rollResult = new foundry.dice.Roll(rollFormula).evaluateSync();
 
     //Sorts dice in order of highest result
@@ -56,7 +56,7 @@ export async function TaskCheck(actor = null) {
     }
 
     //assign the names of power, quality and status
-    let names = [power, quality, status];
+    let names = pool?.names ?? [power, quality, status];
 
     let chatData = {
         dice: diceresults,
@@ -78,8 +78,9 @@ export async function TaskCheck(actor = null) {
     let render = await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData)
 
     let messageData = {
-        speaker: foundry.documents.ChatMessage.getSpeaker(),
-        content: render
+        speaker: foundry.documents.ChatMessage.getSpeaker(pool ? { actor } : undefined),
+        content: render,
+        ...(pool?.flavor ? { flavor: pool.flavor } : {})
     };
 
     //push roll result to chat
@@ -266,13 +267,13 @@ export async function OutRoll(out = null) {
 //helper functions
 async function RemoveUsedMods(actor) {
     //Delete mods afterwards
-    let toDelId = actor.items.filter(it => it.type == "mod" && it.system.selected && !it.system.persistent).map(m => m._id);
+    let toDelId = actor.items.filter(it => it.type == "mod" && it.system.selected && !it.system.persistent).map(m => m.id ?? m._id);
     if (toDelId.length) await actor.deleteEmbeddedDocuments("Item", toDelId);
 }
 
 async function UnselectPersistentMods(actor) {
     //unselects mods after roll
-    let toUnselectId = actor.items.filter(it => it.type == "mod" && it.system.selected && it.system.persistent).map(m => m._id);
+    let toUnselectId = actor.items.filter(it => it.type == "mod" && it.system.selected && it.system.persistent).map(m => m.id ?? m._id);
     if (toUnselectId.length) {
         await actor.updateEmbeddedDocuments("Item", toUnselectId.map(_id => ({ _id, "system.selected": false })));
     }

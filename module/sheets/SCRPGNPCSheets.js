@@ -1,8 +1,10 @@
-import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, villainHealthRanges, villainHealthZone,
-    villainRollFormula, summarizeRoll, lieutenantSave, lowerLieutenantDie, minionSave, summonDieFromEffect, minionAllowedActions,
+import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, villainHealthRanges, villainHealthZone, villainHealthEdit,
+    villainRollFormula, lieutenantSave, lowerLieutenantDie, minionSave, summonDieFromEffect, minionAllowedActions,
     groupCounts, groupReinforce, groupRequestedRolls, groupDamageSaves, prototypePortraitUpdate, GROUP_ROLL_LIMIT, GROUP_CAPACITY, groupSize, groupOccupancy, groupEncounterMode } from "../npcs/rules.js";
 
 import { createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCardSlots, changeRosterSlot, changeRosterCombatModifiers, applyRosterMemberSave } from "../npcs/group-member-cards.js";
+
+import { TaskCheck } from "../dice.js";
 
 import { npcCombatModifiers, normalizeNpcCombatModifier, npcCombatModifierTotal, consumeNpcCombatModifiers } from "../npcs/combat-modifiers.js";
 
@@ -32,19 +34,41 @@ function rememberedProductPage(actor, slotKey, next) {
     return pages.includes(page) ? page : "front";
 }
 
-// Empty statusSource preserves older actors that used statusRowId="manual"
-// or a checked status item to express their choice.
-function villainStatusSelection(actor) {
-    const { statusSource, statusRowId, manualStatusDie } = actor.system;
+function villainStatusText(html) {
+    if (!html || typeof document === "undefined") return "";
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    const content = template.content;
+    content.querySelectorAll("script,style,.secret").forEach(node => node.remove());
+    content.querySelectorAll("p,li,br").forEach(node => node.after("\n"));
+    return content.textContent.trim();
+}
+
+const villainHealthZones = ["Green", "Yellow", "Red"];
+const villainStatusModes = ["archetype", "manual", "health"];
+
+function villainStatusSelection(actor, hpZone) {
+    const { statusSource, statusRowId, manualStatusDie, healthStatusDice } = actor.system;
     const rows = actor.items.filter(i => i.type === "villainStatus");
     const selected = statusRowId ? rows.find(row => row.id === statusRowId)
         : rows.find(row => row.system.selected);
-    const useArchetype = rows.length > 0 && (statusSource === "archetype" || (!statusSource && Boolean(selected)));
-    const row = useArchetype ? selected ?? rows[0] : undefined;
-    return { source: useArchetype ? "archetype" : "manual", row, rows,
-        selected, die: row?.system.dieType ?? manualStatusDie ?? "d4" };
+    const source = statusSource || (statusRowId === "manual" || (!selected && rows.length)
+        || (!rows.length && manualStatusDie && manualStatusDie !== "d4") ? "manual" : "archetype");
+    const row = source === "archetype" ? selected ?? rows[0] : undefined;
+    if (source === "health") return { source, rows, selected, name: hpZone || "No health band",
+        die: villainHealthZones.includes(hpZone) ? healthStatusDice?.[hpZone.toLowerCase()] ?? "d8" : null };
+    if (source === "manual") return { source, rows, selected, name: "Manual", die: manualStatusDie ?? "d4" };
+    return { source, rows, selected, row, name: row?.name ?? "Default", die: row?.system.dieType ?? "d4" };
 }
 
+function villainPool(actor, status) {
+    const slots = [["Power", "power", actor.system.powerRowId], ["Quality", "quality", actor.system.qualityRowId]];
+    const sources = slots.map(([role,type,id]) => {
+        const item = actor.items.find(row => row.id === id && row.type === type);
+        return { role, name: item?.name || "Default", die: item?.system.dieType ?? "d4" };
+    });
+    return [...sources, {role:"Status", name:status.name, die:status.die}];
+}
 const dice = DIE_SIDES.map(n => ({ value: "d" + n, label: "d" + n }));
 const label = (value) => String(value ?? "");
 const notify = (error) => ui.notifications.warn(error.message ?? String(error));
@@ -69,7 +93,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
             group: i.getFlag("scrpg", "villainGroup"),
             actions: type === "ability" && this.actor.type === "villain"
                 ? villainActionIcons.filter(({key}) => i.system.icon?.[key] === true) : undefined,
-            effect: type === "power" ? i.system.description : i.system.gameText
+            effect: ["power","villainStatus"].includes(type) ? i.system.description : i.system.gameText
         }));
     }
 
@@ -239,6 +263,16 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
         };
         const state = this.actor.items.filter(i => i.type === "villainStatus");
         if (!isApproach && Array.isArray(source?.statusRows)) {
+            // Some archetypes (e.g. Fragile) explicitly use three named Health
+            // bands. Import these exact dice without assuming that other status
+            // descriptions are Health bands.
+            const healthDice = Object.fromEntries(source.statusRows
+                .map(row => [label(row.name).trim().toLowerCase().replace(/:$/, ""), row.die]));
+            if (source.statusRows.length === 3 && ["green","yellow","red"].every(zone => Object.hasOwn(healthDice, zone))) {
+                for (const die of Object.values(healthDice)) dieSides(die);
+                updates["system.healthStatusDice"] = healthDice;
+                updates["system.statusSource"] = "health";
+            }
             const seen = new Set(state.map(i => i.name + "|" + i.system.dieType));
             const newRows = [];
             for (const row of source.statusRows) {
@@ -259,35 +293,59 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
 }
 
 export class SCRPGVillainSheet extends NPCSheet {
+    static get defaultOptions() {
+        return { ...super.defaultOptions, width: 820 };
+    }
+
     async getData(options) {
         const data = await super.getData(options);
         const sys = this.actor.system;
-        const status = villainStatusSelection(this.actor);
+        const hpZone = villainHealthZone(sys.wounds.value, sys.wounds.max);
+        const status = villainStatusSelection(this.actor, hpZone);
         const powers = this.traitRows("power", sys.powerRowId);
         const qualities = this.traitRows("quality", sys.qualityRowId);
         const statuses = this.traitRows("villainStatus", status.row?.id);
         const standardAbilities = data.abilities.filter(i => !["Upgrade", "Mastery"].includes(i.group));
-        const hpZone = villainHealthZone(sys.wounds.value, sys.wounds.max);
         const healthRanges = villainHealthRanges(sys.wounds.max);
-        const statusSlots = statuses.length ? statuses.map(row => ({ ...row, pickerLabel: row.name }))
+        const statusSlots = statuses.length ? statuses.map(row => ({ ...row, pickerLabel: row.name,
+            description: villainStatusText(row.effect) }))
             : [{ id: "", name: "", dieType: "d4", pickerLabel: "New Status" }];
+        const mods = this.actor.items.filter(i => i.type === "mod").map(i => {
+            const {value, named, persistent, exclusive, selected} = i.system;
+            return {id:i.id, name:i.name, value, named, persistent, exclusive, selected};
+        });
+        const modifierButtons = [1, 2, 3, 4, -1, -2, -3, -4]
+            .map(value => ({ value, label: value > 0 ? "+" + value : String(value), positive: value > 0 }));
         return {
             ...data, abilities: undefined, villainPage: rememberedProductPage(this.actor),
             powers, qualities, statuses, standardAbilities,
-            manualStatus: status.source === "manual",
+            statusSource: status.source,
+            statusModes: villainStatusModes.map(value => ({
+                value, label: value[0].toUpperCase() + value.slice(1), active: value === status.source
+            })),
             statusSlots,
+            manualDice: dice.map(d => ({ ...d, selected: d.value === (sys.manualStatusDie ?? "d4") })),
+            pool: villainPool(this.actor, status),
+            canRollPool: Boolean(data.editable && status.die),
+            currentVital: sys.ascendingDamage ? Math.max(0, sys.wounds.max - sys.wounds.value) : sys.wounds.value,
+            bonuses: mods.filter(i => i.value >= 0),
+            penalties: mods.filter(i => i.value < 0),
+            modifierButtons,
             config: { dieTypes: dice.map(d => d.value) },
             dossierFields: Object.entries(villainDossierFields).map(([key, title]) => ({
                 key, title, value: sys.dossier?.[key]
             })),
-            healthBands: ["Green", "Yellow", "Red"].map(zone => {
+            healthBands: villainHealthZones.map(zone => {
                 const range = healthRanges.find(r => r.zone === zone);
                 return { zone, active: hpZone === zone, label: !range ? "—"
                     : range.max === range.min ? String(range.min) : range.max + "–" + range.min };
             }),
             hasHealthRanges: healthRanges.length > 0,
             activeStatusDie: status.die,
-            mods: this.actor.items.filter(i => i.type === "mod").map(i => ({ id: i.id, name: i.name, value: i.system.value })),
+            healthStatusRows: villainHealthZones.map(name => {
+                const zone = name.toLowerCase();
+                return { name, zone, active: hpZone === name, dieType: sys.healthStatusDice?.[zone] ?? "d8" };
+            }),
             upgrades: data.abilities.filter(i => i.group === "Upgrade"),
             masteries: data.abilities.filter(i => i.group === "Mastery"),
             hpZone,
@@ -296,23 +354,23 @@ export class SCRPGVillainSheet extends NPCSheet {
     }
 
     async setVillainStatusSource(source) {
-        if (!this.isEditable || !this.actor.isOwner || !["manual", "archetype"].includes(source)) return;
+        if (!this.isEditable || !this.actor.isOwner || !villainStatusModes.includes(source)) return;
         const status = villainStatusSelection(this.actor);
-        if (source === "archetype" && !status.rows.length) return;
         const updates = { "system.statusSource": source };
         // Remember the row across manual rolls. Older actors with the manual
         // sentinel, or a removed row, start with the first available row.
-        if (source === "archetype" && !status.selected) updates["system.statusRowId"] = status.rows[0].id;
+        if (source === "archetype" && !status.selected) updates["system.statusRowId"] = status.rows[0]?.id ?? "";
         return this.actor.update(updates);
     }
 
     activateListeners(html) {
         super.activateListeners(html);
         if (!this.isEditable) return;
-        html.find("[data-villain-status-name]").on("change", async event => {
+        html.find("[data-villain-vital], [data-villain-manual-die]").on("change", async event => {
             const input = event.currentTarget;
             try {
-                await this.editStatus(input.dataset.villainStatusName, { name: input.value.trim() });
+                if (input.dataset.villainVital) await this.changeVillainHealth(input.dataset.villainVital, input.value);
+                else await this.setVillainStatusDie("manual", input.value);
             } catch (error) {
                 input.value = input.defaultValue;
                 notify(error);
@@ -330,32 +388,82 @@ export class SCRPGVillainSheet extends NPCSheet {
         });
     }
 
-    async editStatus(id, changes) {
+    async changeVillainHealth(field, value) {
         if (!this.isEditable || !this.actor.isOwner) return;
-        if (id) {
-            const row = this.actor.items.get(id);
-            if (row?.type === "villainStatus" && changes.name) return row.update({ name: changes.name });
-            if (row?.type === "villainStatus" && changes.name === "") this.render(false);
-            return;
-        }
+        const wounds = villainHealthEdit(this.actor.system.wounds, field, value);
+        return this.actor.update({"system.wounds.max": wounds.max, "system.wounds.value": wounds.value});
+    }
+
+    async addVillainStatus(die = "d4", open = false) {
+        if (!this.isEditable || !this.actor.isOwner || !dice.some(d => d.value === die)) return;
         const first = !this.actor.items.some(item => item.type === "villainStatus");
-        if (first && changes.name === "") return;
         const [row] = await this.actor.createEmbeddedDocuments("Item", [{
-            type: "villainStatus", name: changes.name || "New Status",
-            system: { dieType: changes["system.dieType"] ?? "d4", selected: false }
+            type: "villainStatus", name: "New Status", system: { dieType: die, selected: false }
         }]);
-        if (row?.id && first && !this.actor.system.statusSource && !this.actor.system.statusRowId) {
-            return this.actor.update({ "system.statusSource": "archetype", "system.statusRowId": row.id });
+        if (row?.id && first) await this.actor.update({ "system.statusSource": "archetype", "system.statusRowId": row.id });
+        if (open) row?.sheet?.render(true);
+    }
+
+    async selectVillainTrait(id) {
+        if (!this.isEditable || !this.actor.isOwner) return;
+        const item = this.actor.items.get(id);
+        const field = { power:"powerRowId", quality:"qualityRowId", villainStatus:"statusRowId" }[item?.type];
+        if (field) return this.actor.update({ ["system." + field]: id });
+    }
+
+    async setVillainStatusDie(slot, die) {
+        if (!this.isEditable || !this.actor.isOwner || !dice.some(d => d.value === die)) return;
+        if (slot === "manual") return this.actor.update({ "system.manualStatusDie": die });
+        if (villainHealthZones.some(zone => zone.toLowerCase() === slot)) {
+            return this.actor.update({ ["system.healthStatusDice." + slot]: die });
         }
     }
 
     async setVillainTraitDie(id, die) {
         if (!this.isEditable || !this.actor.isOwner || !dice.some(d => d.value === die)) return;
-        if (!id) return this.editStatus("", { "system.dieType": die });
+        if (!id) return this.addVillainStatus(die);
         const item = this.actor.items.get(id);
-        if (["power", "quality", "villainStatus"].includes(item?.type)) {
-            return item.update({ "system.dieType": die });
+        if (["power", "quality", "villainStatus"].includes(item?.type)) return item.update({ "system.dieType": die });
+    }
+
+    async createVillainMod(button) {
+        const value = Number(button.dataset.modValue);
+        if (![1,2,3,4,-1,-2,-3,-4].includes(value)) return;
+        const controls = button.closest("[data-villain-mods]");
+        if (!controls) return;
+        const input = controls.querySelector("[data-mod-name]");
+        const name = input.value.trim();
+        await this.actor.createEmbeddedDocuments("Item", [{
+            type:"mod", name: name || (value > 0 ? "Boost" : "Hinder"), system:{
+                value, named:Boolean(name), selected:false,
+                persistent:controls.querySelector("[data-mod-persistent]").checked,
+                exclusive:controls.querySelector("[data-mod-exclusive]").checked
+            }
+        }]);
+    }
+
+    async selectVillainMod(id) {
+        const item = this.actor.items.get(id);
+        if (item?.type !== "mod") return;
+        const selected = !item.system.selected;
+        const updates = [{_id:id, "system.selected": selected}];
+        if (selected && item.system.exclusive) {
+            for (const other of this.actor.items) {
+                if (other.id !== id && other.type === "mod" && other.system.selected && other.system.exclusive
+                    && Math.sign(other.system.value) === Math.sign(item.system.value)) {
+                    updates.push({_id:other.id, "system.selected":false});
+                }
+            }
         }
+        return this.actor.updateEmbeddedDocuments("Item", updates);
+    }
+
+    async clearVillainMods() {
+        const ids = this.actor.items.filter(item => item.type === "mod").map(item => item.id);
+        if (!ids.length || !await foundry.appv1.api.Dialog.confirm({
+            title:"Clear modifiers", content:"<p>Remove all Boosts and Hinders from this villain?</p>"
+        })) return;
+        return this.actor.deleteEmbeddedDocuments("Item", ids);
     }
 
     async createVillainAbility(group) {
@@ -370,16 +478,17 @@ export class SCRPGVillainSheet extends NPCSheet {
         if (action === "create" && button.dataset.itemType === "ability") {
             return this.createVillainAbility(button.dataset.villainGroup ?? "Ability");
         }
-        if (action === "add-status") return this.editStatus("", {});
-        if (action === "villain-die") return this.setVillainTraitDie(button.dataset.bookItemId, button.dataset.bookDie);
-        if (action === "manual-villain-die") {
-            const die = button.dataset.bookDie;
-            if (this.isEditable && this.actor.isOwner && dice.some(d => d.value === die)) {
-                return this.actor.update({ "system.manualStatusDie": die });
-            }
-            return;
-        }
-        if (action === "status-source") return this.setVillainStatusSource(button.dataset.statusSource);
+        if (!this.isEditable || !this.actor.isOwner) return;
+        const { itemId, bookItemId, bookDie, bookZone, statusSource } = button.dataset;
+        if (action === "add-status") return this.addVillainStatus("d4", true);
+        if (action === "select-trait") return this.selectVillainTrait(itemId);
+        if (action === "villain-die") return this.setVillainTraitDie(bookItemId, bookDie);
+        if (action === "health-die") return this.setVillainStatusDie(bookZone, bookDie);
+        if (action === "status-source") return this.setVillainStatusSource(statusSource);
+        if (action === "damage-mode") return this.actor.update({"system.ascendingDamage": !this.actor.system.ascendingDamage});
+        if (action === "create-mod") return this.createVillainMod(button);
+        if (action === "select-mod") return this.selectVillainMod(itemId);
+        if (action === "clear-mods") return this.clearVillainMods();
         if (action === "recalculate") {
             const sys = this.actor.system;
             const max = villainHealth(sys.villainBuild ?? { approachHealth: 0, archetypeHealth: 0, heroCount: 4, upgradeHealth: 0 });
@@ -389,22 +498,17 @@ export class SCRPGVillainSheet extends NPCSheet {
             return this.actor.update({ "system.wounds.value": this.actor.system.wounds.max });
         }
         if (action === "pool" || action === "ability-pool") {
-            const sys = this.actor.system;
-            const power = this.actor.items.get(sys.powerRowId);
-            const quality = this.actor.items.get(sys.qualityRowId);
-            const status = villainStatusSelection(this.actor);
-            const ability = action === "ability-pool" ? this.actor.items.get(button.dataset.itemId) : null;
-            if (ability && ability.system.type !== "A") return;
-            const formula = villainRollFormula(
-                power?.type === "power" ? power.system.dieType : "d4",
-                quality?.type === "quality" ? quality.system.dieType : "d4",
-                status.die
-            );
-            const roll = new foundry.dice.Roll(formula).evaluateSync();
-            const summary = summarizeRoll(roll.dice);
-            const flavor = foundry.utils.escapeHTML(label(ability?.name ?? "Villain pool"))
-                + " — Max " + summary.max + " · Mid " + summary.mid + " · Min " + summary.min;
-            return roll.toMessage({ speaker: this.speaker(), flavor });
+            const { value, max } = this.actor.system.wounds;
+            const status = villainStatusSelection(this.actor, villainHealthZone(value, max));
+            const ability = action === "ability-pool" ? this.actor.items.get(itemId) : null;
+            if (action === "ability-pool" && (ability?.type !== "ability" || ability.system.type !== "A")) return;
+            if (!status.die) return ui.notifications.warn("No Status die for the current Health band.");
+            const pool = villainPool(this.actor, status);
+            return TaskCheck(this.actor, {
+                formula: villainRollFormula(...pool.map(entry => entry.die)),
+                names: pool.map(entry => entry.name),
+                flavor: foundry.utils.escapeHTML(label(ability?.name ?? "Villain pool"))
+            });
         }
         return super.handleNPCAction(action, button);
     }

@@ -182,6 +182,8 @@ export const MODEL_DEFAULTS = {
             "statusBasis": "",
             "statusRowId": "",
             "statusSource": "",
+            "healthStatusDice": { "green": "d8", "yellow": "d8", "red": "d8" },
+            "ascendingDamage": false,
             "powerRowId": "",
             "qualityRowId": "",
             "manualStatusDie": "d4",

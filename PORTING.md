@@ -35,5 +35,5 @@ Official references: https://foundryvtt.com/releases/14.371 and https://foundryv
 ### Villain sheet smoke test
 
 - On **Dossier**, save some biography, motivations, lairs, minions and tactics. Reopen the actor and check that the new fields and any old GM Notes still exist.
-- On **Combat**, add a Status description, give it a die, add another, and select each in **Current Status**. Test a pool roll and an action roll, then switch to **Manual** and back. Changing Health should highlight a different band, not choose a new Status die for the GM.
+- On **Combat**, click Power, Quality and Status rows to set the pool. Edit a die without changing which row is selected. Test a pool roll and an action roll in Archetype, Manual and Health modes. In Health mode only, thresholds automatically switch the current die. At 50 maximum and 20 current Health, toggling Ascending Damage must show 30 damage, and toggling back must show 20 Health. Add an ordinary and a Persistent modifier; select and roll, confirm both appear in chat, then check that the ordinary one was consumed and the Persistent one was only deselected.
 - With 50 Max Health the bands are Green 50–35, Yellow 34–16, Red 15–1. Check 100+ and 0 Current Health as well. A Max Health not printed in the Core Rulebook p. 239 chart (such as 42) shows no ranges rather than assuming a rounding rule.
