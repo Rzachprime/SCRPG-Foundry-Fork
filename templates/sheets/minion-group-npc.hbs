@@ -1,12 +1,5 @@
-<form class="npc-sheet minion-group-sheet" autocomplete="off">
-  <header class="npc-head">
-    <img src="{{npcPortrait}}" title="{{npcName}}" alt="" />
-    <div><p class="npc-kicker">Sentinel Comics · Minion Group</p>
-      <input name="name" value="{{npcName}}" aria-label="Group name" />
-      <label>Alias <input name="system.alias" value="{{system.alias}}" /></label>
-    </div>
-  </header>
-  {{> "systems/scrpg/templates/partials/npc-portrait.hbs"}}
+<form class="npc-sheet minion-group-sheet npc-product-sheet" autocomplete="off">
+  {{> "systems/scrpg/templates/partials/npc-product-overview.hbs" abilityRoll="group-ability"}}
   <section class="npc-section">
     <h3>Horde roster</h3>
     <p><strong>{{activeCount}} active</strong> · {{system.defeatedCount}} knocked out. Use this sheet for minions with the same identity and abilities.</p>
@@ -51,7 +44,4 @@
     <p>Failed saves knock members out. Successful saves move survivors down one bucket; d4 survivors stay in d4.</p>
   </section>
   {{/if}}
-  {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Shared abilities" entries=abilities editable=editable roll="group-ability"}}
-  {{#if editable}}<button type="button" data-npc-action="create" data-item-type="ability">Add shared ability</button>{{/if}}
-  <section class="npc-section"><label>Notes <textarea name="system.notes" rows="4">{{system.notes}}</textarea></label></section>
 </form>

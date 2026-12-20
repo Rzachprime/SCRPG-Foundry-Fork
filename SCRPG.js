@@ -33,6 +33,7 @@ async function preloadHandlebarsTemplates() {
         "systems/scrpg/templates/partials/minionsheetbuttons.hbs",
         "systems/scrpg/templates/partials/npc-abilities.hbs",
         "systems/scrpg/templates/partials/npc-portrait.hbs",
+        "systems/scrpg/templates/partials/npc-product-overview.hbs",
         "systems/scrpg/templates/partials/summon-creation-chart.hbs",
         "systems/scrpg/templates/partials/hero-summons.hbs"
     ];

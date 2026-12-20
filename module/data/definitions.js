@@ -233,6 +233,7 @@ export const MODEL_DEFAULTS = {
         },
         "lieutenant": {
             "alias": "",
+            "description": "",
             "dieType": "d8",
             "knockedOut": false,
             "notes": "",
@@ -240,6 +241,7 @@ export const MODEL_DEFAULTS = {
         },
         "singleMinion": {
             "alias": "",
+            "description": "",
             "dieType": "d6",
             "knockedOut": false,
             "saveModifier": 0,
@@ -262,11 +264,14 @@ export const MODEL_DEFAULTS = {
         },
         "minionGroup": {
             "alias": "",
+            "description": "",
             "dieType": "d6",
             "commandedAction": "",
             "saveModifier": 0,
             "notes": "",
             "defeatedCount": 0,
+            "encounterCount": 0,
+            "encounterOnePerHero": false,
             "counts": {
                 "d4": 0,
                 "d6": 0,

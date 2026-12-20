@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import { readFile, readdir, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { test } from "node:test";
+import { MODEL_DEFAULTS } from "../module/data/definitions.js";
+import { SCRPG } from "../module/config.js";
+
+const root = process.env.FOUNDRY_APP_ROOT;
+const seen = [];
+const href = name => new URL("../" + name, import.meta.url);
+globalThis.foundry = {
+    appv1: { sheets: {
+        ActorSheet: class {
+            constructor(actor) { this.actor = actor; this.isEditable = actor.isOwner; }
+            getData() { return {actor: this.actor}; }
+        },
+        ItemSheet: class {}
+    } },
+    applications: {
+        apps: {
+            FilePicker: {implementation: class {
+                constructor(config) { this.config = config; }
+                async browse() { seen.push(["picker", this.config.current]); await this.config.callback("chosen.webp"); }
+            }},
+            ImagePopout: class {
+                constructor(options) { this.options = options; }
+                render(options) { seen.push(["preview", this.options, options]); return this; }
+                shareImage() { assert.fail("Preview must never broadcast"); }
+            }
+        },
+        ux: {TextEditor:{implementation:{enrichHTML:async text=>text}}}
+    }
+};
+globalThis.ui = {notifications:{info(){},warn(){}}};
+globalThis.CONFIG = {SCRPG};
+const {SCRPGLieutenantSheet,SCRPGMinionSheet,SCRPGMinionGroupSheet,SCRPGSummonSheet} =
+    await import(href("module/sheets/SCRPGNPCSheets.js"));
+
+const fixtureActor = (type, details = {}) => ({
+    type, name:"Test actor", img:"portrait.svg", prototypeToken:{texture:{src:"separate-token.svg"}},
+    visible:true, isOwner:true, uuid:"Actor.TestActor001",
+    system:structuredClone(MODEL_DEFAULTS.Actor[type]),
+    items:[], ...details
+});
+
+test("product counts are reference metadata, not roster mutations", async () => {
+    const group = fixtureActor("minionGroup", {update:()=>assert.fail("Reading authoring metadata wrote an Actor")});
+    group.system.counts.d6 = 7;
+    group.system.encounterCount = 4;
+    const groupSheet = new SCRPGMinionGroupSheet(group);
+    let data = await groupSheet.getData({});
+    assert.equal(data.productCount, 4);
+    assert.equal(data.activeCount, 7);
+    group.system.encounterOnePerHero = true;
+    data = await groupSheet.getData({});
+    assert.equal(data.productPerHero, true);
+    assert.equal(data.activeCount, 7);
+    assert.deepEqual(group.system.counts, {d4:0,d6:7,d8:0,d10:0,d12:0});
+    group.system.encounterCount = 0;
+    assert.equal((await groupSheet.getData({})).productCount, 7);
+    const lieutenant = await new SCRPGLieutenantSheet(fixtureActor("lieutenant")).getData({});
+    assert.equal(lieutenant.productCount, 1);
+    assert.equal(lieutenant.productLargeArt, true);
+    const minion = await new SCRPGMinionSheet(fixtureActor("singleMinion")).getData({});
+    assert.equal(minion.productLargeArt, false);
+    globalThis.game = {actors:[]};
+    const summon = await new SCRPGSummonSheet(fixtureActor("summon")).getData({});
+    assert.equal(summon.productNPC, false);
+});
+
+test("portrait preview is local, and portrait/token writes stay independent", async () => {
+    seen.length = 0;
+    const group = fixtureActor("minionGroup", {async update(patch) { seen.push(["patch", patch]); }});
+    const sheet = new SCRPGMinionGroupSheet(group);
+    sheet.previewPortrait();
+    await sheet.handleNPCAction("choose-portrait");
+    await sheet.handleNPCAction("choose-product-token");
+    assert.deepEqual(seen, [
+        ["preview", {src:"portrait.svg",uuid:group.uuid,window:{title:group.name}}, {force:true}],
+        ["picker", "portrait.svg"], ["patch", {img:"chosen.webp"}],
+        ["picker", "separate-token.svg"], ["patch", {"prototypeToken.texture.src":"chosen.webp"}]
+    ]);
+    group.isOwner = false;
+    group.visible = false;
+    sheet.previewPortrait();
+    await sheet.handleNPCAction("choose-portrait");
+    await sheet.handleNPCAction("choose-product-token");
+    assert.equal(seen.length, 5);
+});
+
+test("product sheet fixture renders actual data, controls and distinct art", {skip:!root}, async () => {
+    const hb = createRequire(join(root,"package.json"))("handlebars").create();
+    globalThis.Handlebars = hb;
+    globalThis.Hooks = {once(){}};
+    await import(href("SCRPG.js"));
+    hb.registerHelper("eq",(a,b)=>a===b);
+    hb.registerHelper("checked",value=>value?"checked":"");
+    for(const partial of await readdir(href("templates/partials/"))) {
+        hb.registerPartial("systems/scrpg/templates/partials/"+partial,await readFile(href("templates/partials/"+partial),"utf8"));
+    }
+    const art = (base, highlight) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200"><rect width="160" height="200" fill="#e5d6b4"/><circle cx="86" cy="61" r="46" fill="${highlight}"/><path d="M0 154L160 65v28L0 181z" fill="#f3e8d5"/><path d="M51 43l28-15 28 15 12 35-18 34H62L42 78zM20 181l10-50 38-20h32l32 18 12 52z" fill="${base}"/><path d="M56 65l54-5v11l-53 8z" fill="${highlight}"/><path d="M56 137h54l-13 26H69z" fill="#f1e5cb"/></svg>`);
+    const ability = (name,id,gameText,type="A") => ({id,name,type:"ability",system:{type,gameText},getFlag(){}});
+    const types = [
+        ["lieutenant","lieutenant-npc", SCRPGLieutenantSheet,"Copper Warden","#343042","#f4a845"],
+        ["singleMinion","minion-npc", SCRPGMinionSheet,"Harbor Scout","#2a4357","#89b7d1"],
+        ["minionGroup","minion-group-npc", SCRPGMinionGroupSheet,"Lantern Runners","#3e394c","#d65e62"]
+    ];
+    const views=[];
+    for (const [type,template,Sheet,name,base,highlight] of types) {
+        const actor=fixtureActor(type,{name,img:art(base,highlight),prototypeToken:{texture:{src:art("#364955","#6bb989")}}});
+        actor.system.alias = type === "lieutenant" ? "Ari Vale" : "";
+        actor.system.description = type === "lieutenant" ? "A rescue engineer who keeps a late watch over the harbor floodgates." : "Harbor workers trained to spot trouble, signal the watch, and keep people clear of the piers.";
+        actor.system.notes = type === "lieutenant" ? "Stay near the sluice mechanism. Draw attention away from workers repairing it." : "Use the lower walkways as cover. Sound the warning bell if the upper bridge is cut off.";
+        actor.items = [ability("Raise the Signal","signal","Use the lantern to draw the watch to your position."),
+            ability("Hold the Line","line","Guard the exit until everyone has cleared it.","R")];
+        if(type==="minionGroup"){actor.system.counts.d6=5;actor.system.encounterCount=4;actor.system.encounterOnePerHero=true;}
+        const sheet=new Sheet(actor);
+        const markup=hb.compile(await readFile(href("templates/sheets/"+template+".hbs"),"utf8"));
+        const data=await sheet.getData({});
+        const html=markup(data);
+        assert.match(html,/npc-product-banner[\s\S]+npc-product-statline/);
+        assert.match(html,/scrpg-polymath-die/);
+        assert.match(html,/Description[\s\S]+Abilities[\s\S]+Tactics/);
+        assert.match(html,/data-preview-npc-portrait/);
+        assert.match(html,/data-npc-action="choose-product-token"/);
+        assert.match(html,/data-npc-action="portrait-to-token"/);
+        assert.match(html,/data-open-item="signal"/);
+        assert.match(html,/data-npc-action="remove" data-item-id="signal"/);
+        assert.match(html,/data-npc-action="create" data-item-type="ability"/);
+        assert.match(html,type==="minionGroup"?/group-ability/:/roll-ability/);
+        assert.equal((html.match(/name="system.notes"/g)??[]).length,1);
+        if(type==="minionGroup")assert.match(html,/npc-product-per-hero" title="One per hero"/);
+        views.push([type,html]);
+    }
+    if (process.env.SCRPG_NPC_PREVIEW_HTML) {
+        const css=["dist/SCRPG.css","dist/npc.css","dist/npc-product.css","dist/hero-book-lettering.css","dist/fonts/polymath/polymath.css"]
+            .map(file=>`<link rel="stylesheet" href="${pathToFileURL(resolve(file)).href}">`).join("");
+        const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+        <title>SCRPG NPC card preview</title>${css}<style>
+        *{box-sizing:border-box}body{margin:12px auto;max-width:760px;background:#394551;color:#fff;font:14px system-ui;padding:0 6px}
+        main[hidden]{display:none}.fixture-caption{padding:.2rem .4rem .45rem}.npc-product-sheet button{cursor:pointer}
+        input,textarea,select,button{font:inherit;color:inherit}textarea,select,input:not([type=checkbox]){width:100%}textarea{min-height:3.9rem}
+        .npc-product-sheet label{margin:.12rem 0}
+        </style><div class="fixture-caption">Visual fixture (not a Foundry world)</div>
+        ${views.map(([type,markup])=>`<main class="scrpg-npc" data-type="${type}" hidden>${markup}</main>`).join("")}
+        <script>const key=new URLSearchParams(location.search).get("actor") || "lieutenant";
+        document.querySelectorAll("main").forEach(main=>{main.hidden=main.dataset.type!==key});</script></html>`;
+        await writeFile(process.env.SCRPG_NPC_PREVIEW_HTML,page,"utf8");
+    }
+});

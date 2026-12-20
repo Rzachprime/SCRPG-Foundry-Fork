@@ -92,25 +92,34 @@ test("minion, summon, horde and hero roster templates render with shared art and
     const hb = createRequire(join(root, "package.json"))("handlebars").create();
     hb.registerHelper("checked", x => x ? "checked" : "");
     hb.registerHelper("eq", (a, b) => a === b);
+    hb.registerHelper("scrpgDieLabel", x => x);
     const source = path => readFile(new URL("../templates/" + path, import.meta.url), "utf8");
-    for (const name of ["npc-portrait", "npc-abilities", "summon-creation-chart"]) {
+    for (const name of ["npc-portrait", "npc-abilities", "npc-product-overview", "summon-creation-chart"]) {
         hb.registerPartial("systems/scrpg/templates/partials/" + name + ".hbs", await source("partials/" + name + ".hbs"));
     }
     const single = hb.compile(await source("sheets/minion-npc.hbs"));
     const data = { npcName: "Test", system: { dieType: "d8" }, editable: true, basicActions: ["Attack"] };
-    const minion = single({ ...data, titleLabel: "Minion" });
+    const minion = single({ ...data, titleLabel: "Minion", productNPC:true, productLabel:"Minion",
+        productCount:1, productAbilityLabel:"Abilities", npcPortrait:"minion.webp", prototypeImage:"separate-token.webp" });
     assert.match(minion, /portrait-to-token/);
     assert.match(minion, /data-single-die-damage/);
+    assert.match(minion, /npc-product-banner/);
+    assert.match(minion, /data-npc-action="choose-product-token"/);
+    assert.match(minion, /separate-token.webp/);
     assert.doesNotMatch(minion, /data-summon-creation-result/);
     const summon = single({ ...data, titleLabel: "Summon", isSummon: true });
     assert.match(summon, /summonerId/);
     assert.match(summon, /0 or less/);
     assert.match(summon, /Dismiss summon/);
+    assert.doesNotMatch(summon, /npc-product-banner|system.description|choose-product-token/);
     assert.doesNotMatch(summon, /Pay minor twist/);
     const horde = hb.compile(await source("sheets/minion-group-npc.hbs"))({
-        ...data, activeCount: 10, buckets: [{ value: "d8", label: "d8", count: 10 }]
+        ...data, activeCount: 10, productGroup:true, productPerHero:true, productLabel:"Minions",
+        buckets: [{ value: "d8", label: "d8", count: 10 }]
     });
     assert.match(horde, /10 active/);
+    assert.match(horde, /npc-product-per-hero" title="One per hero"/);
+    assert.match(horde, /system.encounterCount/);
     assert.match(horde, /system\.counts\.d8/);
     assert.match(horde, /data-npc-action="group-save"/);
     const hero = hb.compile(await source("partials/hero-summons.hbs"))({

@@ -5,6 +5,7 @@ import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, vil
 const dice = DIE_SIDES.map(n => ({ value: "d" + n, label: "d" + n }));
 const label = (value) => String(value ?? "");
 const notify = (error) => ui.notifications.warn(error.message ?? String(error));
+const productLabels = Object.freeze({ lieutenant: "Lieutenant", singleMinion: "Minion", minionGroup: "Minions" });
 
 class NPCSheet extends foundry.appv1.sheets.ActorSheet {
     static get defaultOptions() {
@@ -34,8 +35,12 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
         for (const ability of abilities) {
             ability.enrichedEffect = await foundry.applications.ux.TextEditor.implementation.enrichHTML(ability.effect ?? "");
         }
+        const productLabel = productLabels[this.actor.type];
         return {
             ...context, system, npcName: this.actor.name, editable: this.isEditable,
+            productNPC: Boolean(productLabel), productLabel,
+            productLargeArt: ["lieutenant", "minionGroup"].includes(this.actor.type),
+            productCount: 1, productAbilityLabel: abilities.length === 1 ? "Ability" : "Abilities",
             npcPortrait: this.actor.img, prototypeImage: this.actor.prototypeToken?.texture?.src,
             dice, basicActions: BASIC_ACTIONS, abilities,
             savingDie: dice.map(d => ({ ...d, selected: d.value === system.dieType }))
@@ -54,6 +59,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
         html.find("[data-open-item]").on("click", event => {
             this.actor.items.get(event.currentTarget.dataset.openItem)?.sheet?.render(true);
         });
+        html.find("[data-preview-npc-portrait]").on("click", () => this.previewPortrait());
         if (!this.isEditable) return;
         html.find("[data-npc-action]").on("click", async event => {
             event.preventDefault();
@@ -98,17 +104,34 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
         return super._onDropItemCreate(data, event);
     }
 
+    previewPortrait() {
+        if (!productLabels[this.actor.type] || !this.actor.visible || !this.actor.img) return;
+        const { ImagePopout } = foundry.applications.apps;
+        // Opening the local popout does not share. The native GM-only Show
+        // Players control remains available in the popout window.
+        return new ImagePopout({ src: this.actor.img, uuid: this.actor.uuid,
+            window: { title: this.actor.name } }).render({ force: true });
+    }
+
+    chooseArtwork(current, buildUpdate) {
+        if (!this.actor.isOwner) return;
+        const picker = new foundry.applications.apps.FilePicker.implementation({
+            type: "image", current,
+            callback: async path => {
+                try {
+                    if (this.actor.isOwner && path) await this.actor.update(buildUpdate(path));
+                } catch (error) { notify(error); }
+            }
+        });
+        return picker.browse();
+    }
+
     async handleNPCAction(action, button) {
         if (action === "choose-portrait") {
-            const picker = new foundry.applications.apps.FilePicker.implementation({
-                type: "image", current: this.actor.img,
-                callback: async path => {
-                    try {
-                        if (this.actor.isOwner && path) await this.actor.update({ img: path });
-                    } catch (error) { notify(error); }
-                }
-            });
-            return picker.browse();
+            return this.chooseArtwork(this.actor.img, img => ({ img }));
+        }
+        if (action === "choose-product-token" && productLabels[this.actor.type]) {
+            return this.chooseArtwork(this.actor.prototypeToken?.texture?.src, prototypePortraitUpdate);
         }
         if (action === "portrait-to-token") {
             await this.actor.update(prototypePortraitUpdate(this.actor.img));
@@ -358,10 +381,13 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         const counts = groupCounts(sys.counts);
         const actionChoices = [{ id: "", name: "Any basic action (autonomous)" },
             ...BASIC_ACTIONS.map(name => ({ id: name, name }))];
+        const activeCount = Object.values(counts).reduce((sum, count) => sum + count, 0);
         return { ...data, titleLabel: "Minion Group", basicActions: this.allowedActions,
+            productGroup: true, productCount: sys.encounterCount > 0 ? sys.encounterCount : activeCount,
+            productPerHero: sys.encounterOnePerHero,
             actionChoices: selectOptions(actionChoices, sys.commandedAction), buckets: dice.map(d => ({
                 ...d, count: counts[d.value], selected: sys.dieType === d.value
-            })), activeCount: Object.values(counts).reduce((sum, count) => sum + count, 0), rollLimit: GROUP_ROLL_LIMIT
+            })), activeCount, rollLimit: GROUP_ROLL_LIMIT
         };
     }
 

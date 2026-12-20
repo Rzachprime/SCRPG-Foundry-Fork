@@ -47,6 +47,8 @@ test("real Foundry models preserve the defaults for all 25 Actor and Item types"
                 expected.powerless = false;
                 expected.heroPoints = {...expected.heroPoints, unspent:0};
             }
+            if (doc === "Actor" && ["lieutenant", "singleMinion", "minionGroup"].includes(type)) expected.description = "";
+            if (doc === "Actor" && type === "minionGroup") Object.assign(expected, {encounterCount:0, encounterOnePerHero:false});
             assert.deepEqual(source, expected, type);
             count++;
         }

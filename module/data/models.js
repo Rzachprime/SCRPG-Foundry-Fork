@@ -74,7 +74,7 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
         if (initial === null) return [key, new fields.AnyField({...options, nullable: true, serializable: true})];
         if (typeof initial === "boolean") return [key, new fields.BooleanField(options)];
         if (typeof initial === "number") {
-            const constraints = path === "heroPoints.unspent" ? {min: 0, integer: true} : {};
+            const constraints = ["heroPoints.unspent", "encounterCount"].includes(path) ? {min: 0, integer: true} : {};
             return [key, new fields.NumberField({...options, ...constraints})];
         }
         if (typeof initial !== "string") throw new TypeError("Unsupported SCRPG model default: " + path);

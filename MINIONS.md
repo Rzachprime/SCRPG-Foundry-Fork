@@ -13,3 +13,18 @@ The build can be loaded in an isolated Foundry v14 system directory. Existing vi
 - The villain, lieutenant, individual minion, horde and summon sheets have **Choose portrait** and **Use portrait for new tokens**. The second control copies artwork to the prototype token; it does not change tokens already on a scene, token dimensions, or actor permissions. A horde's prototype token represents the group and does not create one token per counted member.
 - A Hero's **Summons** tab accepts any Summon or Minion Actor from the world Actors directory. Import compendium actors first. Link separate actors for separately tracked summons. Each entry shows the current linked Actor portrait and can be assigned to a specific ability on that Hero. Use Open sheet to operate the linked Actor; unlinking neither deletes the actor nor copies it. No ownership is granted. A shared actor link shows the same actor to every permitted hero, so duplicate a template in Actors when independent state is needed.
 - The Minion-Maker table is shown in the Summons tab and on each Summon. Source text and table references are kept separate from automatic rulings; assigning an ability does not spend it or automatically spawn/delete actors or tokens.
+
+### Product-style NPC sheets
+
+Lieutenant, Individual Minion, and Minion Group sheets have editable portraits,
+an independent prototype token image, and Description, Abilities, and Tactics
+sections. Existing Notes appear as Tactics. Click a portrait for a local
+Foundry preview; the popout's **Show Players** action is available only to the
+GM. Updating either art field leaves tokens already on the canvas untouched.
+
+A Minion Group can display a fixed encounter count or an **H** (one per hero).
+This is reference text. It does not change active counts, add actors, or place
+tokens. A fixed count of zero displays the active count instead. The group
+prototype image is shared by that group Actor; the die buckets are counts, not
+individual token records. Create Individual Minion actors when members need
+different portraits or token art.

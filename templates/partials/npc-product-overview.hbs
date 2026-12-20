@@ -1,0 +1,58 @@
+<header class="npc-product-banner">
+  <label class="npc-product-name">
+    <input name="name" value="{{npcName}}" title="{{npcName}}" aria-label="{{productLabel}} name" />
+  </label>
+  <div class="npc-product-statline SCRPG">
+    {{#if productPerHero}}
+    <abbr class="npc-product-per-hero" title="One per hero" aria-label="One per hero">H</abbr>
+    {{else}}
+    <strong class="npc-product-count">{{productCount}}</strong>
+    {{/if}}
+    <span class="npc-product-rating">{{scrpgDieLabel system.dieType true}}</span>
+    <span class="npc-product-type">{{productLabel}}</span>
+  </div>
+</header>
+<div class="npc-product-spread{{#if productLargeArt}} npc-product-spread-large{{/if}}">
+  <aside class="npc-product-art">
+    {{#if npcPortrait}}
+    <button type="button" class="npc-product-art-preview" data-preview-npc-portrait aria-label="Preview portrait for {{npcName}}">
+      <img src="{{npcPortrait}}" alt="" />
+    </button>
+    {{/if}}
+    {{#if editable}}<button type="button" data-npc-action="choose-portrait">Choose portrait</button>{{/if}}
+    <div class="npc-product-token">
+      {{#if prototypeImage}}<img class="npc-token-preview" src="{{prototypeImage}}" alt="Prototype token preview" />{{/if}}
+      <div><strong>Prototype token</strong>
+        {{#if editable}}
+        <div class="npc-buttons">
+          <button type="button" data-npc-action="choose-product-token">Choose token image</button>
+          <button type="button" data-npc-action="portrait-to-token">Use portrait for new tokens</button>
+        </div>
+        {{/if}}
+      </div>
+    </div>
+  </aside>
+  <div class="npc-product-copy">
+    <section class="npc-section">
+      <h3>Description</h3>
+      {{#if editable}}<textarea name="system.description" aria-label="Description" rows="3">{{system.description}}</textarea>
+      {{else}}<div class="npc-rules">{{system.description}}</div>{{/if}}
+      {{#if editable}}<label>Alias <input name="system.alias" value="{{system.alias}}" /></label>
+      {{else}}{{#if system.alias}}<p><strong>Alias:</strong> {{system.alias}}</p>{{/if}}{{/if}}
+    </section>
+    {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title=productAbilityLabel entries=abilities editable=editable roll=abilityRoll productAbilities=true}}
+    <section class="npc-section">
+      <h3>Tactics</h3>
+      {{#if editable}}<textarea name="system.notes" aria-label="Tactics" rows="4">{{system.notes}}</textarea>
+      {{else}}<div class="npc-rules">{{system.notes}}</div>{{/if}}
+    </section>
+    {{#if productGroup}}{{#if editable}}
+    <details class="npc-section npc-product-encounter">
+      <summary>Encounter card count</summary>
+      <label class="npc-check"><input type="checkbox" name="system.encounterOnePerHero" {{checked system.encounterOnePerHero}} /> One minion per hero (H)</label>
+      <label>Fixed count <input type="number" min="0" step="1" name="system.encounterCount" value="{{system.encounterCount}}" /></label>
+      <p>This is a display note, not a spawn control. Leave fixed count at 0 to show the active roster count instead.</p>
+    </details>
+    {{/if}}{{/if}}
+  </div>
+</div>

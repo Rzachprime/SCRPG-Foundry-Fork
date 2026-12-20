@@ -89,8 +89,9 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     const handlebars = require("handlebars").create();
     handlebars.registerHelper("eq", (a, b) => a === b);
     handlebars.registerHelper("checked", (x) => x ? "checked" : "");
+    handlebars.registerHelper("scrpgDieLabel", x => x);
     const source = path => readFile(new URL("../templates/" + path, import.meta.url), "utf8");
-    for (const name of ["npc-abilities", "npc-portrait"]) {
+    for (const name of ["npc-abilities", "npc-portrait", "npc-product-overview"]) {
         handlebars.registerPartial("systems/scrpg/templates/partials/" + name + ".hbs", await source("partials/" + name + ".hbs"));
     }
     const villain = handlebars.compile(await source("sheets/villain-npc.hbs"))({
@@ -103,11 +104,17 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.match(villain, /data-npc-action="ability-pool"/);
     assert.match(villain, /<p>Test\.<\/p>/);
     const lieutenant = handlebars.compile(await source("sheets/lieutenant-npc.hbs"))({
-        npcName: "Proof Lieutenant", editable: true, system: { dieType: "d8" },
+        npcName: "Proof Lieutenant", editable: true, system: { dieType: "d8", description: "Separate description", notes: "Existing notes" },
+        productCount:1, productLabel:"Lieutenant", productAbilityLabel:"Abilities", npcPortrait:"art.webp",
+        productLargeArt:true,
         basicActions: ["Attack"], savingDie: [{ value: "d8", label: "d8", selected: true }]
     });
     assert.match(lieutenant, /data-lieutenant-damage/);
     assert.match(lieutenant, /data-save-twice/);
+    assert.match(lieutenant, /npc-product-count">1/);
+    assert.match(lieutenant, /npc-product-spread-large/);
+    assert.match(lieutenant, /name="system.description"[^>]+>Separate description/);
+    assert.match(lieutenant, /name="system.notes"[^>]+>Existing notes/);
     assert.doesNotMatch(lieutenant, /system\.wounds/);
 });
 

@@ -1,4 +1,4 @@
-<section class="npc-section">
+<section class="npc-section{{#if productAbilities}} npc-product-abilities{{/if}}">
   <h3>{{title}}</h3>
   <ol class="npc-rows item-list">
   {{#each entries}}
@@ -19,4 +19,7 @@
     <li class="npc-empty">No entries yet. Drag a compatible ability here or create one.</li>
   {{/each}}
   </ol>
+  {{#if productAbilities}}{{#if editable}}
+  <button type="button" data-npc-action="create" data-item-type="ability">Add ability</button>
+  {{/if}}{{/if}}
 </section>

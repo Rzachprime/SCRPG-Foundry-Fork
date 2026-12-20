@@ -1,0 +1,149 @@
+/* Product-style cards for the dedicated single-minion, minion-group, and lieutenant sheets. */
+.scrpg-npc .npc-product-sheet {
+    --npc-card-ink: #241a24;
+    --npc-card-paper: #fdf9ee;
+    --npc-card-edge: #835747;
+    container: npc-product / inline-size;
+    color: var(--npc-card-ink);
+    background: var(--npc-card-paper);
+}
+.scrpg-npc .npc-product-banner {
+    position: relative;
+    isolation: isolate;
+    border: 2px solid #681b27;
+    padding: 7px 12px;
+    background: linear-gradient(105deg, #d33137, #b92430 73%, #a0212b);
+    box-shadow: 2px 2px #44151d45;
+}
+.scrpg-npc .npc-product-banner::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle, #7d1428cc 1.35px, transparent 1.8px) left top / 7px 7px;
+    mask-image: linear-gradient(105deg, #000, transparent 67%);
+}
+.scrpg-npc .npc-product-banner .npc-product-name { display: block; }
+.scrpg-npc .npc-product-banner .npc-product-name input {
+    width: 100%;
+    min-height: 1.2em;
+    height: auto;
+    padding: 0 .08em;
+    border: 0;
+    border-radius: 0;
+    color: white;
+    opacity: 1;
+    background: transparent;
+    box-shadow: none;
+    text-align: end;
+    text-shadow: -1px -1px #2a161e, 1px -1px #2a161e, -1px 1px #2a161e, 1px 2px #2a161e;
+    font: 400 clamp(1.65rem, 6cqi, 3.1rem)/1.04 "SCRPG Bangers", Impact, sans-serif;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.scrpg-npc .npc-product-statline {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .38rem;
+    min-height: 1.65rem;
+    padding: 0 .12rem;
+    color: #fff8ef;
+    text-shadow: 1px 1px #2a161e;
+    font: 400 1.32rem/1.1 "SCRPG Bangers", Impact, sans-serif;
+    letter-spacing: .035em;
+}
+.scrpg-npc .npc-product-statline .scrpg-polymath-die {
+    font-size: 1.45rem;
+    --scrpg-die-ink: #fff9ee;
+    --scrpg-die-weight: 700;
+}
+.scrpg-npc .lieutenant-sheet .npc-product-statline :is(.npc-product-type, .npc-product-count) { color: #ffd18f; }
+.scrpg-npc .npc-product-per-hero {
+    display: grid;
+    color: #261620;
+    background: #fba9a2;
+    text-shadow: none;
+    place-items: center;
+    inline-size: 1.3em;
+    block-size: 1.3em;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    text-decoration: none;
+    font-style: normal;
+}
+.scrpg-npc .npc-product-spread {
+    display: grid;
+    grid-template-columns: minmax(7rem, .65fr) minmax(0, 2fr);
+    gap: .65rem;
+    align-items: start;
+}
+.scrpg-npc .npc-product-spread-large {
+    grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+}
+.scrpg-npc .npc-product-art, .scrpg-npc .npc-product-copy {
+    display: grid;
+    gap: .4rem;
+    min-width: 0;
+}
+.scrpg-npc .npc-product-art-preview {
+    box-sizing: border-box;
+    display: block;
+    block-size: auto;
+    inline-size: 100%;
+    height: auto;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+    border: 2px solid var(--npc-card-edge);
+    border-radius: 0;
+    background: #efe3cb;
+    box-shadow: 2px 2px #3c293237;
+}
+.scrpg-npc .npc-product-art-preview img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: contain;
+    border: 0;
+}
+.scrpg-npc .npc-product-spread:not(.npc-product-spread-large) .npc-product-art-preview {
+    max-inline-size: 8.5rem;
+}
+.scrpg-npc .npc-product-token {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .35rem;
+    border: 1px solid var(--npc-card-edge);
+}
+.scrpg-npc .npc-product-token .npc-token-preview {
+    border: 1px solid var(--npc-card-edge);
+}
+.scrpg-npc .npc-product-sheet .npc-section {
+    border-radius: 0;
+    border-color: var(--npc-card-edge);
+}
+.scrpg-npc .npc-product-copy > .npc-section { background: #eeebe5; }
+.scrpg-npc .npc-product-copy > .npc-product-abilities { background: #f2d2c5; }
+.scrpg-npc .npc-product-copy h3 {
+    border-bottom: 1px solid var(--npc-card-edge);
+    padding-bottom: .1rem;
+    color: #7b262c;
+    font: 400 1.32rem/1.12 "SCRPG Bangers", Impact, sans-serif;
+    letter-spacing: .035em;
+}
+.scrpg-npc .npc-product-copy textarea { width: 100%; }
+.scrpg-npc .npc-product-sheet :is(input,textarea,select,button,summary):focus-visible {
+    outline: 2px solid #ae3036;
+    outline-offset: 2px;
+}
+.scrpg-npc .npc-product-banner input:focus-visible { outline-color: white !important; }
+@container npc-product (max-width: 470px) {
+    .scrpg-npc .npc-product-spread { grid-template-columns: minmax(0,1fr); }
+    .scrpg-npc .npc-product-spread-large .npc-product-art-preview {
+        max-inline-size: 19rem;
+        justify-self: center;
+    }
+}
