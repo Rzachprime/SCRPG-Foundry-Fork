@@ -1,3 +1,4 @@
+import {bindOutTraits} from "../hero-out.js";
 import {
     distinctHeroCreationOptions, heroCreationOffers, heroCreationPrinciples, heroCreationProfile, heroCreationRollTable, heroCreationTraits, loadHeroCreationCatalog, resolveHeroCreationItem
 } from "../hero-creation-catalog.js";
@@ -176,7 +177,11 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
                 ...dependencies
             };
             this.operations = {
-                source:applySource ?? ((hero,item)=>applyHeroCreationOption(hero,item)),
+                source:applySource ?? (async (hero,item)=>{
+                    const result=await applyHeroCreationOption(hero,item);
+                    if (item.type==="personality") await bindOutTraits(hero);
+                    return result;
+                }),
                 principle:applyPrinciple ?? ((hero,item,slot)=>applyHeroCreationOption(hero,item,{principleSlot:slot})),
                 abilities:addAbilities ?? appendHeroCreationAbilities
             };

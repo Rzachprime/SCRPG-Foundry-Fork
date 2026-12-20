@@ -101,16 +101,26 @@
     {{> "systems/scrpg/templates/partials/abilitiestable.hbs" mode="green"}}
     {{> "systems/scrpg/templates/partials/abilitiestable.hbs" mode="yellow"}}
     {{> "systems/scrpg/templates/partials/abilitiestable.hbs" mode="red"}}
-    <div class="box-border out-box" style="{{getAbilitiesEnabledFromStatusClass 'out' actor.system}}">
-        <div class="out-box-child">
-            <input type="text" value="{{actor.system.out}}" name="system.out" placeholder="Out">
-        </div>
-        <div class="out-box-child">
-            <a title='{{localize "SCRPG.button.displayAbility"}}' class="roll-out">
-                <i class="fas fa-comment-alt"></i>
-            </a>
-        </div>
-    </div>
+    <section class="box-border out-box scrpg-hero-out" data-hero-out-drop
+        style="{{getAbilitiesEnabledFromStatusClass 'out' actor.system soft=heroSheetStyled}}">
+        <header class="scrpg-hero-out-heading"><h4>{{localize "SCRPG.charInfo.out"}}</h4>
+            {{#if @root.heroOut.die}}{{{scrpgDieLabel @root.heroOut.die @root.heroSheetStyled}}}{{/if}}
+            {{#if @root.heroOut.editable}}
+            <div class="scrpg-hero-out-actions">
+                {{#if @root.heroOut.hasTags}}<button type="button" data-hero-out-action="bind" title="Link Out traits" aria-label="Link Out traits"><i class="fas fa-link" aria-hidden="true"></i></button>{{/if}}
+                {{#if @root.heroOut.canRoll}}<button type="button" data-hero-out-action="roll" title="Roll Out ability" aria-label="Roll Out ability"><i class="fas fa-dice" aria-hidden="true"></i> Roll</button>{{/if}}
+                {{#if @root.heroOut.hasText}}<button type="button" data-hero-out-action="post" title="Post Out ability to chat" aria-label="Post Out ability to chat"><i class="fas fa-comment-alt" aria-hidden="true"></i></button>{{/if}}
+            </div>
+            {{/if}}
+        </header>
+        {{#if @root.heroOut.hasText}}<div class="scrpg-hero-out-text">{{{@root.heroOut.html}}}</div>
+        {{else}}<p class="scrpg-hero-out-text">No Out ability. Apply a Personality or drop an Ability here.</p>{{/if}}
+        {{#if @root.heroOut.editable}}
+        <details class="scrpg-hero-out-edit"><summary>Edit Out text</summary>
+            <textarea name="system.out" rows="3" aria-label="Out ability game text">{{actor.system.out}}</textarea>
+        </details>
+        {{/if}}
+    </section>
 
     {{/if}}
 

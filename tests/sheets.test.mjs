@@ -119,6 +119,10 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     const render = hb.compile(await read("templates/sheets/heroCharacter-sheet.hbs"));
     const html = render(context);
     assert.match(html, /data-hero-vital="current"[^>]*value="17"/);
+    const withOut=render({...context,heroOut:{hasText:true,html:"<p>Out rules example.</p>",hasTags:true,editable:true,canRoll:true,die:"d8"}});
+    for (const action of ["bind","roll","post"]) assert.match(withOut,new RegExp('data-hero-out-action="'+action+'"'));
+    assert.match(withOut,/data-hero-out-drop[\s\S]*?Out rules example\./);
+    assert.doesNotMatch(render({...context,heroOut:{hasText:true,html:"Out rules.",editable:false,canRoll:true}}),/data-hero-out-action=/);
     assert.match(html, /role="switch" aria-checked="false"[\s\S]*?Ascending Damage/);
     system.ascendingDamage = true;
     const damageHTML = render(await new CharacterSheet(actor).getData({}));
@@ -163,7 +167,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
             assert.equal(fields(next).filter(name => name.startsWith(`system.heroPoints.${group}.`)).length, group === "game" ? 5 : 4);
         }
         assert.equal(fields(next).filter(name => name.startsWith("system.backIssues.")).length, 6);
-        for (const hook of ["make-roll", "set-power", "set-quality", "roll-status", "roll-out", "add-ability",
+        for (const hook of ["make-roll", "set-power", "set-quality", "roll-status", "data-hero-out-drop", "add-ability",
             "increase-health", "decrease-health", "max-update"]) {
             const count = markup => (markup.match(new RegExp(`\\b${hook}\\b`, "g")) ?? []).length;
             assert.ok(count(html) > 0, `fixture renders ${hook}`);

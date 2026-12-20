@@ -1,3 +1,4 @@
+import {bindOutTraits,heroOutView,postHeroOut,replaceHeroOut,rollHeroOut} from "../hero-out.js";
 import {bindEnvironmentSheet,prepareEnvironmentView} from "./environment-sheet.js";
 import {isCustomHeroAbility} from "../hero-creation-catalog.js";
 import { BASIC_ACTIONS } from "../npcs/rules.js";
@@ -73,6 +74,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             data.heroBasicActions = BASIC_ACTIONS.map(name=>({name,key:name.toLowerCase(),legacyIcon:legacyIcons[name]}));
             const layout = game.settings.get("scrpg", "heroSheetLayout");
             data.heroSheetLayout = ["book", "beta", "classic"].includes(layout) ? layout : "book";
+            data.heroOut={...await heroOutView(this.actor),editable:this.isEditable && this.actor.isOwner};
             data.heroCanEditVital = this.isEditable && this.actor.isOwner;
             data.heroVital = this.actor.system.ascendingDamage
                 ? Math.max(0, this.actor.system.wounds.max - this.actor.system.wounds.value)
@@ -570,8 +572,16 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             html.find(".create-mod").click(this._onCreateMod.bind(this));
             //push ability to chat
             html.find(".roll-item").click(this._onRollItem.bind(this));
-            //push out ability to chat
-            html.find(".roll-out").click(this._onRollOut.bind(this));
+            const outHandlers={roll:()=>rollHeroOut(this.actor),post:()=>postHeroOut(this.actor),bind:()=>bindOutTraits(this.actor)};
+            html.find("[data-hero-out-action]").click(event=>{
+                event.preventDefault();
+                const button=event.currentTarget;
+                if (!this.isEditable || !this.actor.isOwner || button.disabled) return;
+                const run=outHandlers[button.dataset.heroOutAction];
+                if (typeof run!=="function") return;
+                button.disabled=true;
+                void run().catch(error=>ui.notifications.warn(error.message??error)).finally(()=>{button.disabled=false;});
+            });
             //Select the current Scene status
             html.find(".set-scene").click(this._onSetScene.bind(this));
             //Change the number of elements in a scene
@@ -734,12 +744,6 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         let item = this.actor.items.get(itemId);
 
         dice.ItemRoll(item);
-    }
-
-    //Rolls out ability into chat
-    _onRollOut(event) {
-        event.preventDefault();
-        dice.OutRoll(this.actor.system.out);
     }
 
     _managedItem(id) {
@@ -1579,6 +1583,10 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             return false;
         }
 
+        if (this.actor.type==="hero" && itemData.type==="ability" && event.target?.closest?.("[data-hero-out-drop]")) {
+            if (!this.isEditable || item.testUserPermission?.(game.user,"OBSERVER")===false) return false;
+            return replaceHeroOut(this.actor,itemData.system?.gameText);
+        }
         const formTarget = this.actor.type === "hero" && itemData.type === "minionForm"
             ? event.target?.closest?.("[data-minion-form-target]") : null;
         if (formTarget) return this._assignDroppedMinionForm(formTarget,item);

@@ -1,3 +1,4 @@
+import {bindHeroOutChat} from "./module/hero-out.js";
 import {registerEnvironmentSceneSetup} from "./module/environment-scene-setup.js";
 import { SCRPGTwistSheet } from "./module/sheets/SCRPGTwistSheet.js";
 import { registerTwistLogs } from "./module/twist-logs.js";
@@ -163,6 +164,7 @@ Hooks.once("init", function () {
     registerCampaignJournal();
     registerCombatCards();
     Hooks.on("renderChatMessageHTML",bindHeroCreationDiceCard);
+    Hooks.on("renderChatMessageHTML",bindHeroOutChat);
     registerActorAutoSort({ hooks: Hooks, world: game, Folder: foundry.documents.Folder.implementation });
 
     void preloadHandlebarsTemplates().catch(error => console.error("SCRPG | Template preload failed", error));

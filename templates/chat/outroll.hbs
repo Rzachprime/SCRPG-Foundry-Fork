@@ -1,11 +1,6 @@
-<div class="SCRPG chat roll">
-    <table class="box-border box-border-black villain-abilities">
-        <tr>
-            <td class="ability-title center-text">{{localize "SCRPG.charInfo.out"}}</td>
-        </tr>
-        <td>
-            {{{out}}}
-        </td>
-        </tr>
-    </table>
-</div>
+<section class="SCRPG chat roll scrpg-out-card">
+    <h4>{{localize "SCRPG.charInfo.out"}}</h4>
+    <div class="scrpg-out-card-text">{{{out}}}</div>
+    {{#if result}}<p class="scrpg-out-card-result"><strong>{{result.name}} ({{result.die}}): {{result.total}}</strong></p>{{/if}}
+    {{#if offerRoll}}<button type="button" data-scrpg-out-chat-roll><i class="fas fa-dice" aria-hidden="true"></i> Roll Out Ability</button>{{/if}}
+</section>

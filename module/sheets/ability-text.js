@@ -54,14 +54,19 @@ function substituteTraitNames(root, names) {
     }
 }
 
+/** Shared presentation: substitute labels without rewriting rules text. */
+export function decorateTraitText(root,names) {
+    if (names.size) substituteTraitNames(root,names);
+    decorateInlineDice(root);
+}
+
 /** Decorate only rendered text. Neither the ability nor its ID-based bindings are updated. */
 export function decorateAbilityText(root, actor, ability) {
     const names = new Map();
     if (ability?.id && !actor?.pack && actor?.items?.get?.(ability.id) === ability) {
         for (const tag of describeAbilityBindings(actor, ability)) if (tag.trait) names.set(tag.key,tag.trait);
     }
-    if (names.size) substituteTraitNames(root, names);
-    decorateInlineDice(root);
+    decorateTraitText(root,names);
 }
 
 export function formatPostedAbility(ability, enrichedHTML) {
