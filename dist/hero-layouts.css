@@ -461,6 +461,10 @@
     line-height: 1.2;
     text-align: start;
 }
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info :is(.scrpg-book-front-details,.principles)
+    input:is([name="name"], [name="system.alias"], [name="system.firstPrinciple.name"], [name="system.secondPrinciple.name"]) {
+    padding-inline: .35rem;
+}
 .SCRPG.sheet.actor .scrpg-hero-book .tab.info :is(.scrpg-book-front-details,.principles,.issues-grid)
     :is(input[type=text],textarea):is(:focus-visible,:focus) {
     outline: 2px solid var(--hero-accent);

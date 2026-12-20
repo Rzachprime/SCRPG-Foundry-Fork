@@ -18,6 +18,7 @@
 .scrpg-plan-masthead > div {flex:1 1 15rem; min-width:0; display:grid; gap:.15rem;}
 .scrpg-plan-masthead > div > span {font:1.08rem/1 var(--plan-font); letter-spacing:.06em;color:var(--plan-accent);}
 .scrpg-plan-masthead input {width:100%;font:2rem/1.1 var(--plan-font); border:0; border-radius:0; height:auto; background:transparent; padding:.12rem .2rem;}
+.scrpg-plan-masthead input[name="name"] {padding-inline:.35rem;}
 .scrpg-plan-masthead h2 {font:2rem/1.1 var(--plan-font);}
 .scrpg-plan-masthead label {display:grid; gap:.14rem; min-width:7rem;font-weight:700;}
 .scrpg-plan-opening {display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:.55rem;}

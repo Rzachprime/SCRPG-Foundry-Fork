@@ -26,10 +26,12 @@
 }
 .scrpg-npc .npc-product-banner .npc-product-name { display: block; }
 .scrpg-npc .npc-product-banner :is(.npc-product-name input, .npc-product-inline-name) {
+    box-sizing: border-box;
     width: 100%;
     min-height: 1.2em;
     height: auto;
-    padding: 0 .08em;
+    /* Bangers' glyphs and their shadow can extend past the input's text edge. */
+    padding: .04em .35em;
     border: 0;
     border-radius: 0;
     color: white;
@@ -42,7 +44,13 @@
     letter-spacing: .04em;
     text-transform: uppercase;
 }
-.scrpg-npc .npc-product-banner .npc-product-inline-name { margin: 0; }
+.scrpg-npc .npc-product-banner .npc-product-name input:not(:focus) {
+    text-overflow: ellipsis;
+}
+.scrpg-npc .npc-product-banner .npc-product-inline-name {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
 .scrpg-npc .npc-product-statline {
     display: flex;
     align-items: center;

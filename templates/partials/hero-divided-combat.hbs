@@ -79,7 +79,7 @@
                 {{#if (eq id "shared")}}<p class="scrpg-divided-shared-hint">Two Powers and two Qualities</p>{{/if}}
                 <ul class="scrpg-divided-traits">
                     {{#each traitRows}}
-                    <li><span>{{name}}</span>{{#if die}}<span class="SCRPG">{{scrpgDieLabel die true}}</span>{{/if}}</li>
+                    <li><span {{#if @root.heroDivided.editable}}draggable="true" data-divided-drag-trait="{{id}}"{{/if}}>{{name}}</span>{{#if die}}<span class="SCRPG">{{scrpgDieLabel die true}}</span>{{/if}}</li>
                     {{else}}<li>No traits assigned.</li>{{/each}}
                 </ul>
                 {{#if @root.heroDivided.editable}}{{#if editable}}<p class="scrpg-divided-drop-hint">Drop a trait here to assign it.</p>{{/if}}{{/if}}
@@ -101,7 +101,7 @@
                 {{#each assignmentRows}}
                 <li data-divided-filter-row="{{name}} {{type}}">
                     <label>
-                        <span>{{name}}{{#if type}} <small>{{type}}</small>{{/if}}</span>
+                        <span draggable="true" data-divided-drag-trait="{{id}}">{{name}}{{#if type}} <small>{{type}}</small>{{/if}}</span>
                         {{#if die}}<span class="SCRPG">{{scrpgDieLabel die true}}</span>{{/if}}
                         <select data-divided-assignment="{{id}}" data-scrpg-local aria-label="Assign {{name}}">
                             {{#each assignments}}

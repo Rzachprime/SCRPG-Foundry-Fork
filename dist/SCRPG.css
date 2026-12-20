@@ -404,6 +404,13 @@
   border: 1px solid #565656;
   border-radius: 3px;
 }
+/* Record names only: keep lettering off the border without changing other form controls. */
+:is(.SCRPG.sheet, .scrpg-npc.sheet) input[name="name"],
+.SCRPG.sheet.actor .char-info input:is([name="name"], [name="system.alias"]),
+.SCRPG.sheet.actor .section-name input:is([name="system.firstPrinciple.name"], [name="system.secondPrinciple.name"]) {
+  box-sizing: border-box;
+  padding-inline: .35rem;
+}
 .SCRPG.sheet.actor .issues-grid {
   display: grid;
   grid-template-columns: 10.625rem 1fr 1fr;

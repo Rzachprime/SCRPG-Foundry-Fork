@@ -175,6 +175,12 @@ export function bindDividedControls(sheet,html) {
         if (target.matches("[data-divided-slot]")) run(pickTrait(sheet,target.dataset.dividedSlot,target.value));
         if (target.matches("[data-divided-assignment]")) run(assignTrait(sheet,target.dataset.dividedAssignment,target.value));
     });
+    root.addEventListener("dragstart",event=>{
+        const grip=event.target.closest("[data-divided-drag-trait]");
+        const item=grip && sheet.actor.items.get(grip.dataset.dividedDragTrait);
+        if (!item || !event.dataTransfer) return;
+        event.dataTransfer.setData("text/plain",JSON.stringify(item.toDragData()));
+    });
     const dropZone=target=>target.closest("[data-divided-assignment-drop],[data-divided-trait-drop]");
     root.addEventListener("dragover",event=>{if (dropZone(event.target)) event.preventDefault();});
     root.addEventListener("drop",event=>{

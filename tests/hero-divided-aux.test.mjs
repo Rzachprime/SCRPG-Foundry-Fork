@@ -46,9 +46,14 @@ test("installed Handlebars renders exclusive mechanics, Psyche selection lock an
     hb.registerHelper("eq",(a,b)=>a===b);
     hb.registerHelper("and",(...args)=>args.slice(0,-1).every(Boolean)); hb.registerHelper("or",(...args)=>args.slice(0,-1).some(Boolean));
     hb.registerHelper("scrpgDieLabel",d=>d);
+    hb.registerHelper("scrpgStatusDiceLabel",(mode,zone)=>mode+" "+zone);
     hb.registerHelper("checked",v=>v?"checked":"");
     hb.registerHelper("localize",s=>s);
     hb.registerHelper("selectOptions",()=> "");
+    for (const file of ["book-die-picker.hbs","die-picker-options.hbs"]) {
+        const path="templates/partials/"+file;
+        if (await load(path).catch(()=>null)) hb.registerPartial("systems/scrpg/"+path,await load(path));
+    }
     const layout=await load("templates/partials/hero-divided-combat.hbs");
     hb.registerPartial("systems/scrpg/templates/partials/hero-divided-combat.hbs",layout);
     const wrap=hb.compile('{{> "systems/scrpg/templates/partials/hero-divided-combat.hbs" heroDivided}}');
@@ -73,10 +78,10 @@ test("installed Handlebars renders exclusive mechanics, Psyche selection lock an
     assert.doesNotMatch(draw({...split,conflict:true}),/data-divided-slot=/);
     const aux=hb.compile(await load("templates/partials/auxiliary.hbs"));
     for(const heroSheetLayout of ["book","beta","classic"]) {
-        const view=aux({heroSheetLayout,heroDivided:psyche,actor:{system:{divided:true,dividedPsyche:true,dividedStatus:true}}});
+        const view=aux({heroSheetLayout,editable:true,config:{dieTypes:["d4","d6","d8","d10","d12"]},heroDivided:psyche,actor:{system:{divided:true,dividedPsyche:true,dividedStatus:true}}});
         assert.match(view,/data-divided-combat/);
         assert.doesNotMatch(view,/name="system.dividedPsyche"/);
-        assert.match(view,/system.statusDie.civilianGreen/);
+        assert.match(view,/data-book-status-key="civilianGreen"/);
     }
     if (process.env.SCRPG_DIVIDED_PREVIEW) {
         const css=await load("dist/hero-divided-combat.css");

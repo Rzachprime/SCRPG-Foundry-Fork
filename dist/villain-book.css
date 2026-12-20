@@ -25,6 +25,7 @@
 .villain-sheet .villain-name { font: 400 1.2rem/1.08 var(--villain-lettering); color: #a91d2c; letter-spacing: .04em; }
 .scrpg-npc .villain-sheet .villain-identity-card input { border: 0; border-radius: 0; background: transparent; padding: .08rem .15rem; width: 100%; }
 .scrpg-npc .villain-sheet .villain-name input { font: 400 clamp(1.25rem,3.6cqi,2.3rem)/1.08 var(--villain-lettering); color: var(--villain-ink); height: auto; }
+.scrpg-npc .villain-sheet .villain-name input[name="name"] { padding-inline: .35rem; }
 .villain-sheet .villain-lines label { display: grid; grid-template-columns: 4.5em minmax(0,1fr); align-items:center; border-bottom: 1px dotted var(--villain-rule); font: 1rem var(--villain-lettering); }
 .villain-sheet .villain-lines label:last-child { border-bottom: 0; }
 .villain-sheet .villain-lines input { font: .9rem sans-serif; height: auto; }

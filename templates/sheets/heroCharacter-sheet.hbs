@@ -49,9 +49,11 @@
             {{#if (eq heroSheetLayout "book")}}{{> "systems/scrpg/templates/partials/book-companion-masthead.hbs" pageLabel=(localize "SCRPG.tabs.auxiliary")}}{{/if}}
             {{> "systems/scrpg/templates/partials/auxiliary.hbs"}}
             {{#if heroAuxCombat}}
-            <section class="scrpg-hero-aux-combat tab powerabilities active" aria-label="Auxiliary Combat">
+            {{#unless heroDivided.conflict}}
+            <section class="scrpg-hero-aux-combat powerabilities" aria-label="Auxiliary Combat">
               {{> "systems/scrpg/templates/partials/hero-combat-page.hbs" embeddedCombat=true}}
             </section>
+            {{/unless}}
             {{/if}}
         </div>
         <div class="tab summons" data-group="primary" data-tab="summons">
