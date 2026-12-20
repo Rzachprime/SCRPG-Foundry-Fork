@@ -68,3 +68,108 @@
         border-block-start: 1px solid var(--hero-line);
     }
 }
+
+/* Book front-page scale: the portrait follows the profile rather than setting its height. */
+@container scrpg-hero (min-width: 641px) {
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-book-front-profile {
+        grid-template-columns: minmax(0, 1.8fr) minmax(0, 3fr);
+    }
+
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-book-front-profile .character-photo {
+        position: relative;
+        align-self: stretch;
+        min-block-size: 0;
+    }
+
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-book-front-profile .hero-img {
+        position: absolute;
+        inset: 0;
+        box-sizing: border-box;
+        block-size: 100%;
+        inline-size: 100%;
+        max-block-size: none;
+        aspect-ratio: auto;
+        object-fit: contain;
+    }
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .principles .editor {
+    block-size: 4.8rem;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .principles textarea {
+    min-block-size: 4.35rem;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-unspent-points {
+    min-block-size: 2.45rem;
+    gap: .45rem;
+    padding: .2rem .15rem .36rem;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-unspent-points span {
+    color: #223a62;
+    font: 400 clamp(.99rem, 2.25cqi, 1.3rem)/1.08 "SCRPG Bangers", Impact, sans-serif;
+    letter-spacing: .035em;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-unspent-points input {
+    min-inline-size: 3.6rem;
+    inline-size: 3.6rem;
+    block-size: 1.95rem;
+    font-size: 1.02rem;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .hero-reward-grid {
+    grid-template-columns: 1.72rem minmax(0, 1fr);
+    align-items: center;
+    gap: .44rem .1rem;
+    padding-block: .23rem .15rem;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .hero-point-four {
+    grid-template-columns: repeat(4, minmax(0,1fr));
+    place-content: stretch;
+    gap: clamp(.22rem, .8cqi, .5rem);
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .hero-point-four input[type=checkbox] {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    block-size: 1.32rem;
+    margin: 0;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-issue-bar {
+    padding: .22rem .5rem;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-issue-bar .hero-point-grid {
+    display: grid;
+    grid-template-columns: max-content repeat(5, minmax(0,1fr));
+    gap: clamp(.32rem, 1.25cqi, .7rem);
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-issue-bar .hero-point-grid-item {
+    grid-row: auto;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-issue-bar :is(.hero-point-two,.hero-point-three) {
+    display: contents;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-issue-bar input[type=checkbox] {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 1.46rem;
+}
+
+@container scrpg-hero (max-width: 390px) {
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-issue-bar .hero-point-grid {
+        grid-template-columns: repeat(5, minmax(0,1fr));
+    }
+    .SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-issue-bar .hero-point-grid-item {
+        grid-column: 1 / -1;
+    }
+}
