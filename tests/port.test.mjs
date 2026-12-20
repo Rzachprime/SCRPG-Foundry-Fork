@@ -66,10 +66,10 @@ test("registers actor and item sheets without legacy globals, and finds each pre
         [type.name, scope, cls.name, options.makeDefault]), [
         ["Item", "SCRPG", "SCRPGItemSheet", true], ["Actor", "SCRPG", "SCRPGCharacterSheet", true],
         ["Actor", "SCRPG", "SCRPGVillainSheet", true], ["Actor", "SCRPG", "SCRPGLieutenantSheet", true],
-        ["Actor", "SCRPG", "SCRPGMinionSheet", true], ["Actor", "SCRPG", "SCRPGSummonSheet", true],
+        ["Actor", "SCRPG", "SCRPGSidekickSheet", true], ["Actor", "SCRPG", "SCRPGMinionSheet", true], ["Actor", "SCRPG", "SCRPGSummonSheet", true],
         ["Actor", "SCRPG", "SCRPGMinionGroupSheet", true], ["Actor","SCRPG","SCRPGTwistSheet",true], ["Actor","SCRPG","SCRPGPlanningSheet",true], ["JournalEntryPage","SCRPG","SCRPGCampaignJournalSheet",true]
     ]);
-    assert.deepEqual(Object.keys(CONFIG.Actor.dataModels).filter(type=>!["adventure","challenge","twist"].includes(type)), schema.Actor.types);
+    assert.deepEqual(Object.keys(CONFIG.Actor.dataModels).filter(type=>!["adventure","challenge","twist","sidekick"].includes(type)), schema.Actor.types);
     assert.deepEqual(Object.keys(CONFIG.Item.dataModels), schema.Item.types);
     assert.deepEqual(Object.keys(CONFIG.JournalEntryPage.dataModels),["campaignManager"]);
     assert.equal(typeof hooks.get("renderJournalDirectory"), "function");

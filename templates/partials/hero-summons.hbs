@@ -1,9 +1,9 @@
 <section class="scrpg-summons-tab" data-summon-link-drop>
   <h3>Summons and linked minions</h3>
   <p>Drop a Summon, Individual Minion, Minion Group, or legacy roster from the Actors directory here.
-    Import compendium actors into Actors first. These links open the original actor and do not grant ownership.</p>
+    Import compendium actors into Actors first. These links open the original actor and do not grant ownership. A Minion Form describes how a minion acts or what it can do; drop a Form onto an editable linked Summon to copy it there.</p>
   {{#each summonLinks}}
-  <div class="summon-roster-row">
+  <div class="summon-roster-row" {{#if acceptsForm}}data-linked-summon-form-target="{{id}}"{{/if}}>
     {{#if img}}<img src="{{img}}" alt="" />{{else}}<span></span>{{/if}}
     <div>
       <strong>{{name}}</strong>
@@ -19,6 +19,7 @@
     </label>
     {{else}}<span>{{abilityName}}</span>{{/if}}
     <div>
+      {{#if acceptsForm}}<small class="scrpg-linked-form-hint">Drop a Minion Form here.</small>{{/if}}
       {{#if openable}}<button type="button" data-open-summon-link="{{id}}">Open sheet</button>{{/if}}
       {{#if ../canEditSummonLinks}}<button type="button" data-remove-summon-link="{{id}}" title="Unlink without deleting the Actor">Unlink</button>{{/if}}
     </div>

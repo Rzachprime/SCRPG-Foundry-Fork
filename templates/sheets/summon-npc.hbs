@@ -1,0 +1,139 @@
+<form class="npc-sheet npc-product-sheet scrpg-summon-product" autocomplete="off">
+  <header class="npc-product-banner">
+    <label class="npc-product-name">
+      <input name="name" value="{{npcName}}" title="{{npcName}}" aria-label="Summon name" />
+    </label>
+    <div class="npc-product-statline SCRPG">
+      <strong class="npc-product-count">1</strong>
+      <span class="npc-product-rating">{{scrpgDieLabel system.dieType true}}</span>
+      <span class="npc-product-type">Summon</span>
+      <span class="scrpg-summon-state{{#if inactive}} is-inactive{{/if}}">
+        {{#if system.dismissed}}Dismissed{{else if system.knockedOut}}Knocked Out{{else}}Active{{/if}}
+      </span>
+    </div>
+  </header>
+  <div class="npc-product-spread scrpg-summon-spread">
+    <aside class="npc-product-art">
+      {{#if npcPortrait}}
+      <button type="button" class="npc-product-art-preview" data-preview-npc-portrait aria-label="Preview portrait for {{npcName}}">
+        <img src="{{npcPortrait}}" alt="" />
+      </button>
+      {{/if}}
+      {{#if editable}}<button type="button" data-npc-action="choose-portrait">Choose portrait</button>{{/if}}
+      <div class="npc-product-token">
+        {{#if prototypeImage}}<img class="npc-token-preview" src="{{prototypeImage}}" alt="Prototype token preview" />{{/if}}
+        <div><strong>Prototype token</strong>
+          {{#if editable}}
+          <div class="npc-buttons">
+            <button type="button" data-npc-action="choose-product-token">Choose token image</button>
+            <button type="button" data-npc-action="portrait-to-token">Use portrait for new tokens</button>
+          </div>
+          {{/if}}
+        </div>
+      </div>
+      <div class="npc-page-toggle" role="group" aria-label="Summon sheet page">
+        <button type="button" data-npc-page="front" aria-pressed="{{#if productBack}}false{{else}}true{{/if}}">Overview</button>
+        <button type="button" data-npc-page="back" aria-pressed="{{#if productBack}}true{{else}}false{{/if}}">Combat</button>
+      </div>
+    </aside>
+    <div class="npc-product-copy">
+      {{#if productBack}}
+      <section class="npc-section npc-product-combat" aria-label="Current combat status">
+        <h3>Combat</h3>
+        <p>One die. Summons do not have a Health or GYRO track.</p>
+        {{#if editable}}
+        <div class="npc-grid">
+          <label>Current die
+            <select name="system.dieType">
+            {{#each savingDie}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+            </select>
+          </label>
+          <label>Basic action
+            <select name="system.commandedAction">
+            {{#each actionChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+            </select>
+          </label>
+          <label class="npc-check"><input name="system.knockedOut" type="checkbox" {{checked system.knockedOut}} /> Knocked out</label>
+        </div>
+        {{#if canAct}}
+        <div class="npc-buttons" role="group" aria-label="Basic actions">
+          {{#each basicActions}}<button type="button" data-npc-action="roll-action" data-action-name="{{this}}">{{this}}</button>{{/each}}
+        </div>
+        <h4>Damage Save <small>pp. 17, 156</small></h4>
+        <div class="npc-grid">
+          <label>Final damage after reductions <input data-single-die-damage data-scrpg-local type="number" min="0" step="1" value="0" /></label>
+          <label>Save modifier <input name="system.saveModifier" type="number" step="1" value="{{system.saveModifier}}" /></label>
+          <label class="npc-check"><input data-save-twice data-scrpg-local type="checkbox" /> Roll twice, take higher (if allowed)</label>
+        </div>
+        <button type="button" data-npc-action="save">Resolve damage</button>
+        <p>Failure knocks out the Summon. Success steps the die down; a successful d4 stays d4.</p>
+        {{/if}}
+        {{/if}}
+      </section>
+      {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Signature Abilities" entries=abilities editable=false referenceOnly=true canRoll=canAct roll="roll-ability" productAbilities=true}}
+      {{else}}
+      <section class="npc-section scrpg-summon-setup">
+        <h3>Summoner &amp; Duration</h3>
+        <div class="npc-grid">
+          <label>Alias <input name="system.alias" value="{{system.alias}}" /></label>
+          <label>Summoner
+            <select name="system.summonerId">
+              <option value="">No hero linked</option>
+              {{#each summoners}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+            </select>
+          </label>
+          <label>Source ability <input name="system.summonOrigin" value="{{system.summonOrigin}}" placeholder="Example: Make Minion" /></label>
+          <label>When it acts
+            <select name="system.turnTiming">
+              {{#each timings}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+            </select>
+          </label>
+          <label>Expires
+            <select name="system.durationMode">
+              {{#each durations}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+            </select>
+          </label>
+          <label>Duration notes <input name="system.durationNotes" value="{{system.durationNotes}}" /></label>
+        </div>
+        <p>Timing and duration are reminders. Linking a summoner does not grant ownership or roll automatically.</p>
+        {{#if editable}}
+        <div class="npc-buttons">
+          {{#if system.dismissed}}<button type="button" data-npc-action="restore">Restore Summon</button>
+          {{else}}<button type="button" data-npc-action="dismiss">Dismiss Summon</button>{{/if}}
+        </div>
+        {{/if}}
+      </section>
+
+      <section class="npc-section scrpg-summon-forms">
+        <h3>Minion Forms</h3>
+        {{#if editable}}<p class="scrpg-summon-drop-hint">Drop a Minion Form Item here to copy its rules onto this Summon. The Form does not automatically change the die or apply its effects.</p>{{/if}}
+        <ol class="npc-rows item-list">
+          {{#each forms}}
+          <li class="item npc-row" data-item-id="{{id}}">
+            <div><strong>{{name}}</strong><div class="npc-rules">{{{description}}}</div></div>
+            <button type="button" data-open-item="{{id}}">Open form</button>
+            {{#if ../editable}}<button type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>{{/if}}
+          </li>
+          {{else}}
+          <li class="npc-empty">No Forms attached.</li>
+          {{/each}}
+        </ol>
+      </section>
+
+      {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Signature Abilities" entries=abilities editable=editable canRoll=false roll="roll-ability" productAbilities=true createType="ability" createLabel="Add Ability" emptyHint="No signature abilities yet."}}
+      <section class="npc-section scrpg-summon-creation">
+        <h3>Minion-Maker <small>pp. 86–88</small></h3>
+        {{> "systems/scrpg/templates/partials/summon-creation-chart.hbs" bookChart=true}}
+        <p>Use this chart only if the source ability uses the Minion-Maker creation result. For a fixed die, choose it on the Combat page.</p>
+        {{#if editable}}
+        <div class="npc-grid">
+          <label>Creation effect result <input data-summon-creation-result data-scrpg-local type="number" step="1" /></label>
+          <button type="button" data-npc-action="creation-die">Set die from result</button>
+        </div>
+        {{/if}}
+      </section>
+      <section class="npc-section"><h3>Notes</h3><textarea name="system.notes" aria-label="Notes" rows="4">{{system.notes}}</textarea></section>
+      {{/if}}
+    </div>
+  </div>
+</form>

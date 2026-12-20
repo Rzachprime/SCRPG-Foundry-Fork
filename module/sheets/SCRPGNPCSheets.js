@@ -4,6 +4,7 @@ import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, vil
 
 import { createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCardSlots, changeRosterSlot, changeRosterCombatModifiers, applyRosterMemberSave } from "../npcs/group-member-cards.js";
 
+import { attachSummonForm } from "../npcs/summon-forms.js";
 import { TaskCheck } from "../dice.js";
 import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
 
@@ -200,7 +201,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     previewPortrait() {
-        if (!productLabels[this.actor.type] || !this.actor.visible || !this.actor.img) return;
+        if ((!productLabels[this.actor.type] && this.actor.type !== "summon") || !this.actor.visible || !this.actor.img) return;
         const { ImagePopout } = foundry.applications.apps;
         // Opening the local popout does not share. The native GM-only Show
         // Players control remains available in the popout window.
@@ -225,7 +226,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
         if (action === "choose-portrait") {
             return this.chooseArtwork(this.actor.img, img => ({ img }));
         }
-        if (action === "choose-product-token" && productLabels[this.actor.type]) {
+        if (action === "choose-product-token" && (productLabels[this.actor.type] || this.actor.type === "summon")) {
             return this.chooseArtwork(this.actor.prototypeToken?.texture?.src, prototypePortraitUpdate);
         }
         if (action === "portrait-to-token") {
@@ -771,6 +772,21 @@ export class SCRPGSidekickSheet extends SingleDieNPCSheet {
 
 export class SCRPGSummonSheet extends SCRPGMinionSheet {
     get label() { return "summon"; }
+    get template() { return "systems/scrpg/templates/sheets/summon-npc.hbs"; }
+
+    async _onDropItem(event, data) {
+        if (!this.isEditable || !this.actor.isOwner) return false;
+        const item = await foundry.documents.Item.implementation.fromDropData(data);
+        if (item?.type !== "minionForm") return super._onDropItem(event,data);
+        try {
+            const attached = await attachSummonForm(this.actor,item,game.user);
+            if (!attached) ui.notifications.warn("Drop a readable Minion Form onto a world Summon you can edit.");
+            return attached;
+        } catch (error) {
+            notify(error);
+            return false;
+        }
+    }
     get inactive() { return super.inactive || Boolean(this.actor.system.dismissed); }
 
     async getData(options) {
@@ -782,6 +798,8 @@ export class SCRPGSummonSheet extends SCRPGMinionSheet {
         const durations = [{ id: "scene", name: "End of scene" }, { id: "manual", name: "Special / manual" }];
         const forms = this.actor.items.filter(item => item.type === "minionForm");
         return { ...data, titleLabel: "Summon", isSummon: true,
+            productPageToggle: true, productBack: rememberedProductPage(this.actor) === "back",
+            canAct: data.editable && !this.inactive,
             summoners: selectOptions(heroes, data.system.summonerId),
             timings: selectOptions(timings, data.system.turnTiming),
             durations: selectOptions(durations, data.system.durationMode),

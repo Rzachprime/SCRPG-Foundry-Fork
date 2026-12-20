@@ -10,6 +10,7 @@ import * as scene from "../scene.js";
 import { decorateInlineDice } from "./inline-dice.js";
 import { heroMinionItemFromDrop } from "../npcs/hero-minion-drop.js";
 import { heroSidekickData, bindHeroSidekicks } from "../npcs/hero-sidekick-controls.js";
+import { attachSummonForm, canAttachForm } from "../npcs/summon-forms.js";
 import { LINKABLE_MINION_TYPES, SUMMON_LINK_FLAG, normalizeSummonLinks, worldMinionId,
     addSummonLink, assignSummonAbility, removeSummonLink } from "../npcs/summon-links.js";
 
@@ -67,7 +68,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             data.heroCollections = this._prepareHeroCollections();
             data.heroSheetStyled = data.heroSheetLayout !== "classic";
             data.canEditSummonLinks = this.isEditable && this.actor.isOwner;
-            Object.assign(data,heroSidekickData(this),{gm:game.user.isGM});
+            Object.assign(data,heroSidekickData(this),{gm:Boolean(game.user?.isGM)});
             const linkAbilities = this.actor.items.filter(item => item.type === "ability");
             const types = { summon: "Summon", singleMinion: "Individual Minion",
                 minionGroup: "Minion Group", minion: "Legacy Minion Roster" };
@@ -77,6 +78,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
                 const source = linkAbilities.find(item => item.id === link.abilityId);
                 return { id: link.actorId, name: npc?.name ?? "Actor unavailable", img: npc?.img,
                     type: npc && types[npc.type], die: npc?.system?.dieType,
+                    acceptsForm: data.canEditSummonLinks && canAttachForm(npc,game.user),
                     inactive: Boolean(npc?.system?.knockedOut || npc?.system?.dismissed),
                     openable: Boolean(npc), abilityName: source?.name, staleAbility: Boolean(link.abilityId && !source),
                     abilities: linkAbilities.map(item => ({ id: item.id, name: item.name, selected: item.id === link.abilityId }))
@@ -1490,6 +1492,21 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         return target.update({"system.form":name});
     }
 
+    async _assignLinkedSummonForm(row, item) {
+        if (!this.isEditable || !this.actor.isOwner || this.actor.type !== "hero") return false;
+        const id = row.dataset.linkedSummonFormTarget;
+        if (!normalizeSummonLinks(this.actor.getFlag("scrpg",SUMMON_LINK_FLAG)).some(link => link.actorId === id)) return false;
+        try {
+            const result = await attachSummonForm(game.actors.get(id),item,game.user);
+            if (!result) ui.notifications.warn("Only an editable world Summon accepts a linked Minion Form.");
+            else ui.notifications.info("Minion Form is available on the linked Summon sheet.");
+            return result;
+        } catch (error) {
+            ui.notifications.warn(error.message ?? String(error));
+            return false;
+        }
+    }
+
     async _onDropItem(event, data) {
         if (!this.actor.isOwner) return false;
         const item = await Item.implementation.fromDropData(data);
@@ -1506,6 +1523,9 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         const formTarget = this.actor.type === "hero" && itemData.type === "minionForm"
             ? event.target?.closest?.("[data-minion-form-target]") : null;
         if (formTarget) return this._assignDroppedMinionForm(formTarget,item);
+        const linkedRow = this.actor.type === "hero" && itemData.type === "minionForm"
+            ? event.target?.closest?.("[data-linked-summon-form-target]") : null;
+        if (linkedRow) return this._assignLinkedSummonForm(linkedRow,item);
 
         switch (itemData.type) {
             case "principles":

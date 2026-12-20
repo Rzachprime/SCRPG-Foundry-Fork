@@ -187,8 +187,9 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         assert.match(summons, /data-remove-summon-link="HarborSentry0001"/);
         assert.match(summons, /class="scrpg-minion-maker-steps"[^>]*>[\s\S]+one of your abilities\.[\s\S]+basic actions they can take[\s\S]+start of your turn\. See page 17[\s\S]+result of your roll\.[\s\S]+<table class="npc-creation-chart">[\s\S]+<\/table>[\s\S]+class="scrpg-minion-maker-note"[^>]*>The minions you summon are only temporary\. See page 87/);
         assert.match(minions, /class="roll-minion"/);
-        assert.match(minions, /Drop an Individual Minion actor here to add a separate roster entry\./);
-        assert.match(layoutMarkup[style], /class="tab minions" data-group="primary" data-tab="minions" data-hero-minion-drop/);
+        assert.match(minions,/Permanent Sidekicks/);
+        assert.match(minions,/GM-Granted Minions/);
+        assert.doesNotMatch(layoutMarkup[style], /class="tab minions" data-group="primary" data-tab="minions" data-hero-minion-drop/);
         assert.match(minions, /class="downgrade-minion"/);
         assert.match(minions, /class="upgrade-minion"/);
         assert.match(minions, /data-item-id="Beacon"/);
@@ -219,6 +220,11 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     });
     const sheetForDrop = new CharacterSheet(testHero);
     const validDrop = eventFor("Actor."+minion.id);
+    game.user={isGM:false};
+    await drop.call(sheetForDrop,validDrop);
+    assert.equal(rosterWrites.length,0);
+    assert.match(notices.pop(),/Ask the GM/);
+    game.user={isGM:true};
     await drop.call(sheetForDrop,validDrop);
     await drop.call(sheetForDrop,validDrop);
     assert.deepEqual(rosterWrites, Array.from({length:2},()=>({type:"Item",docs:[
@@ -232,6 +238,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         "existing Summons link does not create a roster item");
     assert.equal(notices.length,2);
     assert.equal(rosterWrites.length,2);
+    delete game.user;
     assert.equal((layoutMarkup.book.match(/scrpg-book-ability-blank/g) ?? []).length, 5);
     for (const die of ["d4","d6","d8","d10","d12"]) {
         assert.match(layoutMarkup.book, new RegExp(`data-book-die="${die}"[^>]*data-book-zone="green"`));
