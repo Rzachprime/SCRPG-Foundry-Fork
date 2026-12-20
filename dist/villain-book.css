@@ -123,9 +123,19 @@
     width:fit-content; margin:-1.27rem 0 .55rem -.48rem; padding:.18rem .75rem;
     border:1px solid #603b23; box-shadow:2px 2px #47271945;
 }
-.villain-sheet .villain-pool-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.45rem; }
+.villain-sheet .villain-pool-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.25fr); gap:.45rem; align-items:end; }
+.villain-sheet .villain-status-control { border:0; padding:0; margin:0; min-width:0; display:grid; gap:.2rem; }
+.villain-sheet .villain-status-control legend { padding:0; }
+.villain-sheet .villain-status-modes { display:grid; grid-template-columns:1fr 1fr; }
+.scrpg-npc .villain-sheet .villain-status-modes button { border-radius:0; padding:.12rem .3rem; min-height:1.55rem; line-height:1.2; }
+.scrpg-npc .villain-sheet .villain-status-modes button + button { border-inline-start:0; }
+.scrpg-npc .villain-sheet .villain-status-modes button[aria-pressed="true"] {
+    background:#f3bd52; border-color:#8f5a24; font-weight:700;
+}
+.villain-sheet .villain-visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .villain-sheet .villain-pool-actions { display:flex; flex-wrap:wrap; gap:.35rem; }
 .villain-sheet .villain-pool-actions button { width:auto; }
 @container villain (max-width: 600px) {
     .villain-sheet .villain-pool-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .villain-sheet .villain-status-control { grid-column:1 / -1; }
 }

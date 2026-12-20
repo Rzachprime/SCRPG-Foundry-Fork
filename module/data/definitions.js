@@ -172,6 +172,7 @@ export const MODEL_DEFAULTS = {
             "notes": "",
             "statusBasis": "",
             "statusRowId": "",
+            "statusSource": "",
             "powerRowId": "",
             "qualityRowId": "",
             "manualStatusDie": "d4",

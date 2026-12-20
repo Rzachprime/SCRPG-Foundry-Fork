@@ -87,6 +87,7 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
             return [key, new fields.NumberField({...options, ...constraints})];
         }
         if (typeof initial !== "string") throw new TypeError("Unsupported SCRPG model default: " + path);
+        if (path === "statusSource") return [key, new fields.StringField({...options, blank: true, choices: ["", "archetype", "manual"]})];
         if (path === "encounterMode") return [key, new fields.StringField({...options, blank: true,
             choices: ["", "H", ...Array.from({length: GROUP_CAPACITY}, (_, i) => String(i + 1))]})];
         const Field = htmlPaths.has(path) ? fields.HTMLField : fields.StringField;

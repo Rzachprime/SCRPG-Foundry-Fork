@@ -93,17 +93,28 @@
           {{#each qualities}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} · {{dieType}}</option>{{/each}}
         </select>
       </label>
-      <label>Archetype status row
-        <select name="system.statusRowId">
-          <option value="manual">Manual status die</option>
-          {{#each statuses}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} · {{dieType}}</option>{{/each}}
-        </select>
-      </label>
-      <label>Manual status die
-        <select name="system.manualStatusDie">
-          {{#each manualDice}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-      </label>
+      <fieldset class="villain-status-control">
+        <legend>Status die</legend>
+        <div class="villain-status-modes" role="group" aria-label="Status source">
+          <button type="button" {{#if editable}}data-npc-action="status-source"{{/if}} data-status-source="archetype"
+              aria-pressed="{{#if manualStatus}}false{{else}}true{{/if}}" {{#if editable}}{{#unless statuses}}disabled title="Add a Status row on the Stat Block first"{{/unless}}{{else}}disabled{{/if}}>Archetype</button>
+          <button type="button" {{#if editable}}data-npc-action="status-source"{{/if}} data-status-source="manual"
+              aria-pressed="{{#if manualStatus}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>Manual</button>
+        </div>
+        {{#if manualStatus}}
+        <label><span class="villain-visually-hidden">Manual Status die</span>
+          <select name="system.manualStatusDie">
+            {{#each manualDice}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </label>
+        {{else}}
+        <label><span class="villain-visually-hidden">Archetype Status row</span>
+          <select name="system.statusRowId">
+            {{#each statuses}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}} · {{dieType}}</option>{{/each}}
+          </select>
+        </label>
+        {{/if}}
+      </fieldset>
     </div>
     {{#if editable}}<div class="villain-pool-actions">
       <button type="button" class="villain-roll" data-npc-action="pool">Roll Power + Quality + Status</button>

@@ -29,6 +29,19 @@ function rememberedProductPage(actor, slotKey, next) {
     return pages.includes(page) ? page : "front";
 }
 
+// Empty statusSource preserves older actors that used statusRowId="manual"
+// or a checked status item to express their choice.
+function villainStatusSelection(actor) {
+    const { statusSource, statusRowId, manualStatusDie } = actor.system;
+    const rows = actor.items.filter(i => i.type === "villainStatus");
+    const selected = statusRowId ? rows.find(row => row.id === statusRowId)
+        : rows.find(row => row.system.selected);
+    const useArchetype = rows.length > 0 && (statusSource === "archetype" || (!statusSource && Boolean(selected)));
+    const row = useArchetype ? selected ?? rows[0] : undefined;
+    return { source: useArchetype ? "archetype" : "manual", row, rows,
+        selected, die: row?.system.dieType ?? manualStatusDie ?? "d4" };
+}
+
 const dice = DIE_SIDES.map(n => ({ value: "d" + n, label: "d" + n }));
 const label = (value) => String(value ?? "");
 const notify = (error) => ui.notifications.warn(error.message ?? String(error));
@@ -218,7 +231,8 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
         } : {
             "system.archetype": build.name, "system.villainBuild.archetypeHealth": hp,
             "system.statusBasis": label(source?.statusBasis),
-            "system.statusRowId": "manual"
+            "system.statusRowId": "manual",
+            "system.statusSource": "manual"
         };
         const state = this.actor.items.filter(i => i.type === "villainStatus");
         if (!isApproach && Array.isArray(source?.statusRows)) {
@@ -245,15 +259,16 @@ export class SCRPGVillainSheet extends NPCSheet {
     async getData(options) {
         const data = await super.getData(options);
         const sys = this.actor.system;
-        const status = sys.statusRowId || this.actor.items.find(i => i.type === "villainStatus" && i.system.selected)?.id;
+        const status = villainStatusSelection(this.actor);
         const powers = this.traitRows("power", sys.powerRowId);
         const qualities = this.traitRows("quality", sys.qualityRowId);
-        const statuses = this.traitRows("villainStatus", status);
+        const statuses = this.traitRows("villainStatus", status.row?.id);
         const standardAbilities = data.abilities.filter(i => !["Upgrade", "Mastery"].includes(i.group));
         const traitRowCount = Math.max(6, powers.length, qualities.length, statuses.length);
         return {
             ...data, abilities: undefined, villainPage: rememberedProductPage(this.actor),
             powers, qualities, statuses, standardAbilities,
+            manualStatus: status.source === "manual",
             villainLedgerBlanks: {
                 power: villainFillerRows(powers.length, traitRowCount),
                 quality: villainFillerRows(qualities.length, traitRowCount),
@@ -269,6 +284,17 @@ export class SCRPGVillainSheet extends NPCSheet {
         };
     }
 
+    async setVillainStatusSource(source) {
+        if (!this.isEditable || !this.actor.isOwner || !["manual", "archetype"].includes(source)) return;
+        const status = villainStatusSelection(this.actor);
+        if (source === "archetype" && !status.rows.length) return;
+        const updates = { "system.statusSource": source };
+        // Remember the row across manual rolls. Older actors with the manual
+        // sentinel, or a removed row, start with the first available row.
+        if (source === "archetype" && !status.selected) updates["system.statusRowId"] = status.rows[0].id;
+        return this.actor.update(updates);
+    }
+
     async createVillainAbility(group) {
         if (!this.isEditable || !this.actor.isOwner || !["Ability", "Upgrade", "Mastery"].includes(group)) return;
         const data = { type: "ability", name: "New " + group, system: { aux: "villain", type: "A" } };
@@ -281,6 +307,7 @@ export class SCRPGVillainSheet extends NPCSheet {
         if (action === "create" && button.dataset.itemType === "ability") {
             return this.createVillainAbility(button.dataset.villainGroup ?? "Ability");
         }
+        if (action === "status-source") return this.setVillainStatusSource(button.dataset.statusSource);
         if (action === "recalculate") {
             const sys = this.actor.system;
             const max = villainHealth(sys.villainBuild ?? { approachHealth: 0, archetypeHealth: 0, heroCount: 4, upgradeHealth: 0 });
@@ -293,14 +320,13 @@ export class SCRPGVillainSheet extends NPCSheet {
             const sys = this.actor.system;
             const power = this.actor.items.get(sys.powerRowId);
             const quality = this.actor.items.get(sys.qualityRowId);
-            const statusId = sys.statusRowId || this.actor.items.find(i => i.type === "villainStatus" && i.system.selected)?.id;
-            const status = this.actor.items.get(statusId);
+            const status = villainStatusSelection(this.actor);
             const ability = action === "ability-pool" ? this.actor.items.get(button.dataset.itemId) : null;
             if (ability && ability.system.type !== "A") return;
             const formula = villainRollFormula(
                 power?.type === "power" ? power.system.dieType : "d4",
                 quality?.type === "quality" ? quality.system.dieType : "d4",
-                status?.type === "villainStatus" ? status.system.dieType : sys.manualStatusDie
+                status.die
             );
             const roll = new foundry.dice.Roll(formula).evaluateSync();
             const summary = summarizeRoll(roll.dice);

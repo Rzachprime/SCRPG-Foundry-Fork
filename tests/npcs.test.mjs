@@ -80,7 +80,7 @@ test("drag-and-drop creates independent embedded entries and preserves custom st
     assert.equal(villain.actor.items[2].system.dieType, "d12");
     assert.deepEqual(patches[0], {
         "system.archetype": "Inventor", "system.villainBuild.archetypeHealth": 10,
-        "system.statusBasis": "Inventions", "system.statusRowId": "manual"
+        "system.statusBasis": "Inventions", "system.statusRowId": "manual", "system.statusSource": "manual"
     });
     const lieutenant = new SCRPGLieutenantSheet();
     lieutenant.actor = { type: "lieutenant", isOwner: false };
@@ -212,6 +212,56 @@ test("villain Combat creates separate abilities, upgrades, and repeatable master
     assert.deepEqual(sheet.actor.system.wounds, { value: 20, max: 50 });
 });
 
+test("villain Status toggle remembers both choices and uses the visible picker for every roll", async () => {
+    installNPCSheetFixture();
+    const rolls = [];
+    globalThis.foundry.dice = { Roll: class {
+        constructor(formula) { rolls.push(formula); this.dice = [{total: 4},{total: 4},{total: 4}]; }
+        evaluateSync() { return this; }
+        async toMessage() {}
+    }};
+    globalThis.foundry.documents = { ChatMessage: {getSpeaker: () => ({})} };
+    globalThis.foundry.utils.escapeHTML = text => text;
+    globalThis.foundry.applications = {ux:{TextEditor:{implementation:{enrichHTML: async text=>text}}}};
+    const {SCRPGVillainSheet} = await import("../module/sheets/SCRPGNPCSheets.js");
+    const sheet = new SCRPGVillainSheet();
+    const status = (id, dieType, selected=false) => ({id, name:id, type:"villainStatus", system:{dieType,selected}, getFlag:()=>undefined});
+    const rows = [status("first","d10"), status("old","d12",true)];
+    const attack = {id:"strike", name:"Strike", type:"ability", system:{type:"A"}, getFlag:()=>undefined};
+    const items = [...rows, attack];
+    items.get = id => items.find(i=>i.id===id);
+    sheet.actor = { type:"villain", isOwner:true, uuid:"Actor.status", items,
+        system:{statusSource:"",statusRowId:"",manualStatusDie:"d6",wounds:{value:20,max:50}},
+        async update(values) { for (const [key,value] of Object.entries(values)) this.system[key.split(".")[1]] = value; }
+    };
+    const roll = action => sheet.handleNPCAction(action, {dataset:{itemId:"strike"}});
+    const set = source => sheet.handleNPCAction("status-source", {dataset:{statusSource:source}});
+    await roll("pool"); // Preserve the older checked status row when no ID was saved.
+    await set("manual");
+    assert.equal((await sheet.getData()).manualStatus, true);
+    await roll("ability-pool");
+    await set("archetype");
+    assert.equal((await sheet.getData()).statuses.find(row=>row.selected).id, "old");
+    await roll("pool");
+    sheet.actor.system.statusRowId = "first";
+    await set("manual");
+    await roll("pool");
+    await set("archetype");
+    await roll("ability-pool");
+    assert.equal(sheet.actor.system.statusRowId,"first");
+    assert.equal(sheet.actor.system.manualStatusDie,"d6");
+    items.splice(0,2);
+    assert.equal((await sheet.getData()).manualStatus,true);
+    await roll("pool"); // With no rows left, the visible Manual value is used.
+    assert.deepEqual(rolls, ["{d4,d4,d12}", "{d4,d4,d6}", "{d4,d4,d12}", "{d4,d4,d6}", "{d4,d4,d10}", "{d4,d4,d6}"]);
+    sheet.actor.readOnly = true;
+    await set("manual");
+    assert.equal(sheet.actor.system.statusSource,"archetype");
+    sheet.actor.system.statusSource = "";
+    sheet.actor.system.statusRowId = "manual";
+    assert.equal((await sheet.getData()).manualStatus,true);
+});
+
 const root = process.env.FOUNDRY_APP_ROOT;
 
 test("both NPC templates compile and render with installed Handlebars", { skip: !root }, async () => {
@@ -265,6 +315,13 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.match(villain, /title="Upgrade" class="villain-ability-mark">U/);
     assert.match(villain, /title="Mastery" class="villain-ability-mark">M/);
     assert.match(combat, /<option value="one" selected>Flight/);
+    const manualCombat = renderVillain({...villainData, villainPage:"back", manualStatus:true});
+    assert.match(combat, /data-status-source="archetype"\s+aria-pressed="true"/);
+    assert.match(combat, /<select name="system\.statusRowId"/);
+    assert.doesNotMatch(combat, /<select name="system\.manualStatusDie"/);
+    assert.match(manualCombat, /data-status-source="manual"\s+aria-pressed="true"/);
+    assert.match(manualCombat, /<select name="system\.manualStatusDie"/);
+    assert.doesNotMatch(manualCombat, /<select name="system\.statusRowId"/);
     assert.match(combat, /data-band="Yellow"/);
     assert.equal([...combat.matchAll(/data-npc-action="ability-pool"/g)].length, 2);
     assert.deepEqual([...combat.matchAll(/data-villain-group="([^"]+)"/g)].map(m=>m[1]), ["Ability","Upgrade","Mastery"]);
@@ -281,7 +338,7 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     if (process.env.SCRPG_VILLAIN_PREVIEW_HTML) {
         const css = await Promise.all(["hero-book-lettering.css","fonts/polymath/polymath.css","npc.css","villain-book.css"].map(path =>
             '<link rel="stylesheet" href="' + new URL("../dist/" + path, import.meta.url).href + '">'));
-        for (const [page, markup] of Object.entries({front:villain, combat, setup})) {
+        for (const [page, markup] of Object.entries({front:villain, combat, manual:manualCombat, setup})) {
           await writeFile(process.env.SCRPG_VILLAIN_PREVIEW_HTML.replace(".html", "-" + page + ".html"), `<!doctype html><meta charset="utf-8">
             <meta name="viewport" content="width=device-width,initial-scale=1"><title>SCRPG Villain sheet preview</title>
             ${css.join("")}<style>*{box-sizing:border-box}body{margin:0;font:14px system-ui;background:#33313c}
