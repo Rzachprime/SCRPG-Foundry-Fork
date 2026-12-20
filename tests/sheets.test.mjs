@@ -49,7 +49,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     hb.registerHelper("editor", (a, opts) => new hb.SafeString('<textarea name="' + esc(opts.hash.target) + '">' + esc(a ?? "") + '</textarea>'));
     const registrations = new Map();
     class Sheet {
-        constructor(actor) { this.actor = actor; this.object = actor; this.isEditable = actor.isOwner; }
+        constructor(actor, options = {}) { this.actor = actor; this.object = actor; this.isEditable = actor.isOwner; this.options = options; }
         getData() { return { actor: this.actor, items: this.actor.items, editable: this.isEditable }; }
     }
     globalThis.foundry = {
@@ -126,6 +126,16 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         }
     }
     assert.match(layoutMarkup.book, /scrpg-hero-book/);
+    assert.match(layoutMarkup.book, /scrpg-tier-title[\s\S]+scrpg-combat-mods/);
+    assert.match(layoutMarkup.book, /scrpg-book-health-ranges[\s\S]+name="system.wounds.max"/);
+    assert.match(layoutMarkup.beta, /scrpg-health-summary[\s\S]+name="system.statusDie.green"[\s\S]+name="system.wounds.value"/);
+    assert.match(layoutMarkup.beta, /scrpg-combat-principles[\s\S]+Protection[\s\S]+Keep the civilians safe/);
+    for (const markup of Object.values(layoutMarkup)) {
+        assert.equal([...markup.matchAll(/name="system.wounds.value"/g)].length, 1, "one authoritative current HP control");
+        assert.equal([...markup.matchAll(/name="system.wounds.max"/g)].length, 1, "one authoritative max HP control");
+        assert.match(markup, /class="health-update yellow-border yellow-status-background"\s+name="system.wounds.value"/);
+    }
+    assert.doesNotMatch(layoutMarkup.classic, /scrpg-current-burst/);
     assert.match(layoutMarkup.book, /scrpg-polymath-die" data-die="d12">d12</);
     assert.match(layoutMarkup.beta, /scrpg-hero-beta/);
     assert.match(layoutMarkup.beta, /scrpg-combat-portrait/);
@@ -133,6 +143,20 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     assert.doesNotMatch(layoutMarkup.classic, /scrpg-hero-layout|scrpg-polymath-die/);
     assert.equal(layoutMarkup.unknown, layoutMarkup.book);
     layout = "beta";
+    let viewport = Object.getOwnPropertyDescriptor(globalThis, "innerWidth");
+    try {
+        Object.defineProperty(globalThis, "innerWidth", {value:1024, configurable:true});
+        assert.equal(new CharacterSheet(actor).options.width, 1000);
+        assert.equal(new CharacterSheet(actor, {width:765}).options.width, 765);
+        assert.equal(new CharacterSheet({...actor, limited:true}).options.width, undefined);
+        assert.equal(new CharacterSheet({...actor, type:"villain"}).options.width, undefined);
+        layout = "classic";
+        assert.equal(new CharacterSheet(actor).options.width, undefined);
+    } finally {
+        if (viewport) Object.defineProperty(globalThis,"innerWidth",viewport);
+        else delete globalThis.innerWidth;
+        layout = "beta";
+    }
     const limited = render(await new CharacterSheet({...actor, limited:true, isOwner:false}).getData({}));
     assert.doesNotMatch(limited, /data-tab="(?:powerabilities|auxiliary|summons)"|scrpg-combat-portrait/);
     const nonHero = render(await new CharacterSheet({...actor, type:"villain"}).getData({}));
@@ -145,7 +169,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         const examples = [];
         for (layout of ["book", "beta", "classic"]) examples.push([layout, render(await new CharacterSheet(actor).getData({}))]);
         const awesome = pathToFileURL(join(root,"public","fonts","fontawesome","css","all.min.css")).href;
-        const css = `<link rel="stylesheet" href="${awesome}">` + ["dist/SCRPG.css", "dist/npc.css", "dist/hero-layouts.css", "dist/fonts/polymath/polymath.css"]
+        const css = `<link rel="stylesheet" href="${awesome}">` + ["dist/SCRPG.css", "dist/npc.css", "dist/hero-layouts.css", "dist/hero-bursts.css", "dist/fonts/polymath/polymath.css"]
             .map(path => `<link rel="stylesheet" href="${pathToFileURL(resolve(path)).href}">`).join("");
         const preview = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
         <title>SCRPG Hero sheet visual fixture</title>${css}
@@ -177,6 +201,39 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         for(const element of document.querySelectorAll("nav [data-tab]"))
             element.onclick=()=>{tab=element.dataset.tab;update()};
         update();
+        if (params.has("verify")) {
+            const view = document.querySelector(".layout:not([hidden])");
+            const er = (selector) => view.querySelector(selector).getBoundingClientRect();
+            const report = {layout:picker.value,tab,viewport:innerWidth,content:er("form").width};
+            if(tab==="powerabilities"){
+                const abilities=er(".scrpg-combat-abilities"), dice=er(".scrpg-combat-dice"), mods=er(".scrpg-combat-mods");
+                report.modsAfterAbilities = mods.y >= abilities.bottom - 1;
+                report.exactlyOneControl = ["system.wounds.value","system.wounds.max","system.statusDie.green"]
+                    .every(name=>view.querySelectorAll('[name="'+name+'"]').length===1);
+                if(picker.value==="beta"){
+                    const portrait=er(".scrpg-combat-portrait"), caption=er(".scrpg-combat-portrait figcaption"),
+                        image=er(".scrpg-combat-portrait img"), health=er(".scrpg-health-summary"),
+                        band=er(".scrpg-tier-title"), principles=er(".scrpg-combat-principles");
+                    report.portraitVisible=portrait.height>0;
+                    report.captionOverlapsPortraitEdge=caption.bottom>=image.top;
+                    report.healthAboveAbilityBands=health.bottom<band.top;
+                    report.principlesBelowAbilities=principles.top>=abilities.bottom-1;
+                    report.wideColumns=portrait.right<=abilities.left+1 && abilities.right<=dice.left+1 &&
+                        Math.abs(portrait.top-abilities.top)<2 && Math.abs(abilities.top-dice.top)<2;
+                }else{
+                    report.diceAboveAbilities=dice.bottom<=abilities.top+1;
+                    report.zoneLabelsSideways=getComputedStyle(view.querySelector(".scrpg-tier-title")).writingMode==="vertical-rl";
+                }
+            }else{
+                const image=er(".character-photo"),info=er(".hero-info"),principles=er(".principles"),issues=er(".issues-grid");
+                report.portraitLeftOfFields=image.right<=info.left+1;
+                report.principlesBelowIdentity=principles.top>=Math.max(image.bottom,info.bottom)-1;
+                report.issuesBelowPrinciples=issues.top>=principles.bottom-1;
+                report.noDuplicateMasthead=!view.querySelector(".tab.info .scrpg-hero-masthead");
+            }
+            const out=document.createElement("pre"); out.id="layout-verification"; out.textContent=JSON.stringify(report);
+            document.body.append(out);
+        }
         </script></html>`;
         await writeFile(process.env.SCRPG_PREVIEW_HTML, preview, "utf8");
     }

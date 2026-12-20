@@ -1,0 +1,87 @@
+/* Original decorative burst silhouettes. Text and inputs remain real HTML. */
+@supports (clip-path: polygon(0 0, 100% 0, 50% 100%)) {
+    .SCRPG.sheet.actor .scrpg-hero-layout :is(.scrpg-health-range, .scrpg-current-burst) {
+        --scrpg-burst-shape: polygon(
+            1% 54%, 13% 42%, 7% 21%, 23% 24%, 27% 7%, 40% 17%, 49% 0%,
+            57% 17%, 70% 7%, 74% 24%, 91% 17%, 86% 39%, 100% 48%, 88% 61%,
+            94% 82%, 77% 76%, 74% 95%, 61% 84%, 52% 100%, 44% 84%, 29% 96%,
+            25% 78%, 9% 84%, 15% 65%
+        );
+        position: relative;
+        isolation: isolate;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .15rem;
+        min-block-size: 2.35rem;
+        padding: .22rem .32rem;
+        border: 0;
+        background: transparent;
+        color: var(--hero-ink, #192638);
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .SCRPG.sheet.actor .scrpg-hero-layout :is(.scrpg-health-range, .scrpg-current-burst)::before,
+    .SCRPG.sheet.actor .scrpg-hero-layout :is(.scrpg-health-range, .scrpg-current-burst)::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        pointer-events: none;
+        clip-path: var(--scrpg-burst-shape);
+    }
+
+    .SCRPG.sheet.actor .scrpg-hero-layout :is(.scrpg-health-range, .scrpg-current-burst)::before {
+        inset: 0;
+        background: var(--scrpg-burst-ink, #292c35);
+    }
+
+    .SCRPG.sheet.actor .scrpg-hero-layout :is(.scrpg-health-range, .scrpg-current-burst)::after {
+        inset: 2px 3px;
+        background: var(--scrpg-burst-paper, #fffdf8);
+    }
+
+    .SCRPG.sheet.actor .scrpg-hero-layout .scrpg-health-range.green-status-background {
+        --scrpg-burst-ink: #287743;
+        --scrpg-burst-paper: #edf7e9;
+    }
+    .SCRPG.sheet.actor .scrpg-hero-layout .scrpg-health-range.yellow-status-background {
+        --scrpg-burst-ink: #a17200;
+        --scrpg-burst-paper: #fff6cf;
+    }
+    .SCRPG.sheet.actor .scrpg-hero-layout .scrpg-health-range.red-status-background {
+        --scrpg-burst-ink: #b83045;
+        --scrpg-burst-paper: #fbe8e7;
+    }
+
+    .SCRPG.sheet.actor .scrpg-hero-layout .status .current-health .scrpg-current-burst {
+        inline-size: 5rem;
+        max-inline-size: 100%;
+    }
+
+    .SCRPG.sheet.actor .scrpg-hero-layout .status .current-health .scrpg-current-burst .health-update,
+    .SCRPG.sheet.actor .scrpg-hero-layout .scrpg-health-range .max-update {
+        margin: 0;
+        min-inline-size: 0;
+        inline-size: 4ch;
+        border: 0;
+        border-block-end: 1px dotted currentColor;
+        background: transparent;
+        font: inherit;
+        text-align: center;
+    }
+
+    .SCRPG.sheet.actor .scrpg-hero-layout .status .current-health .scrpg-current-burst .health-update {
+        inline-size: 64%;
+    }
+}
+
+@media (forced-colors: active) {
+    .SCRPG.sheet.actor .scrpg-hero-layout :is(.scrpg-health-range, .scrpg-current-burst) {
+        border: 1px solid CanvasText;
+    }
+    .SCRPG.sheet.actor .scrpg-hero-layout :is(.scrpg-health-range, .scrpg-current-burst)::before,
+    .SCRPG.sheet.actor .scrpg-hero-layout :is(.scrpg-health-range, .scrpg-current-burst)::after {
+        display: none;
+    }
+}

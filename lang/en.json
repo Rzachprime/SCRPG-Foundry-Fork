@@ -31,8 +31,11 @@
             "beta": "Modern Beta",
             "classic": "Classic",
             "health": "Health",
+            "maximumHealth": "Maximum Health",
             "die": "Die",
-            "healthRange": "Health Range"
+            "healthRange": "Health Range",
+            "principles": "Principles",
+            "principlesHint": "See the Hero tab for Principles and twists."
         },
         "sheet": {
             "die": "Die",

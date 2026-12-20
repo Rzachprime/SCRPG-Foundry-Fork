@@ -52,9 +52,12 @@ see the change. This setting belongs to your Foundry user, not to the actor.
 
 - **Book** uses the published sheet as a visual reference: warm paper,
   orange section headers, and labeled Green, Yellow, and Red ability bands.
-- **Modern Beta** uses a wide comic-book masthead, a center abilities panel,
-  and a right dice panel. Widen the sheet to see the portrait beside the panels.
-  On narrower windows, controls reflow without changing the available pages.
+  The Hero page puts the portrait beside the identity fields. The Powers page
+  places Status Dice beside the Health Range bursts, with abilities below.
+- **Modern Beta** places the name over the portrait, status and abilities in
+  the middle, and powers and qualities on the right. A short Principles panel
+  sits below; edit the full Principles on the Hero page. The panels stack on
+  narrower windows.
 - **Classic** keeps the earlier appearance.
 
 The choice does not change actor data, permissions, or roll behavior. The

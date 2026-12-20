@@ -11,6 +11,9 @@ async function preloadHandlebarsTemplates() {
         "systems/scrpg/templates/partials/principles.hbs",
         "systems/scrpg/templates/partials/issuescollections.hbs",
         "systems/scrpg/templates/partials/powerquality.hbs",
+        "systems/scrpg/templates/partials/hero-status-dice.hbs",
+        "systems/scrpg/templates/partials/hero-status-current.hbs",
+        "systems/scrpg/templates/partials/hero-health-range.hbs",
         "systems/scrpg/templates/partials/abilities.hbs",
         "systems/scrpg/templates/partials/auxiliary.hbs",
         "systems/scrpg/templates/partials/auxiliarypowers.hbs",
@@ -189,8 +192,11 @@ Handlebars.registerHelper("ifSetting", function (setting, options) {
     }
 });
 // handlebars helper that returns a css class depending if the abilities would be enabled by the scene/character status.
-Handlebars.registerHelper("getAbilitiesEnabledFromStatusClass", function (mode, actor) {
+Handlebars.registerHelper("getAbilitiesEnabledFromStatusClass", function (mode, actor, options) {
 
+    const muted = options?.hash?.soft
+        ? "background: color-mix(in srgb, var(--tier-paper) 55%, #e6e7e9);"
+        : "background: rgba(0, 0, 0, 0.4);";
     let setting = game.settings.get("scrpg", "availableAbilities")
     let scene = actor.scene;
     let actorStatus = actor.thirdDieName;
@@ -198,20 +204,20 @@ Handlebars.registerHelper("getAbilitiesEnabledFromStatusClass", function (mode, 
 
     if (setting) {
         if (actorHealth > 0) {
-            if (mode == "out") { return "background: rgba(0, 0, 0, 0.4);" }
+            if (mode == "out") { return muted }
         }
         if (scene == "red" || actorStatus == "red") {
             //Enable green, yellow and red
         } else if (scene == "yellow" || actorStatus == "yellow") {
-            if (mode == "red" || mode == "red1") { return "background: rgba(0, 0, 0, 0.4);" }
+            if (mode == "red" || mode == "red1") { return muted }
             //Enabled green
             //Enable yellow
         } else {
-            if (mode == "yellow" || mode == "yellow1" || mode == "yellow2" || mode == "red" || mode == "red1") { return "background: rgba(0, 0, 0, 0.4);" }
+            if (mode == "yellow" || mode == "yellow1" || mode == "yellow2" || mode == "red" || mode == "red1") { return muted }
             //Enable green
         }
         if (actorHealth <= 0) {
-            if (mode == "green" || mode == "yellow" || mode == "yellow1" || mode == "yellow2" || mode == "red" || mode == "red1") { return "background: rgba(0, 0, 0, 0.4);" }
+            if (mode == "green" || mode == "yellow" || mode == "yellow1" || mode == "yellow2" || mode == "red" || mode == "red1") { return muted }
         }
     }
 

@@ -169,55 +169,92 @@
     --hero-red: #a31749;
     --hero-red-pale: #ffe2ea;
 }
-.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-hero-masthead {
-    flex-direction: column;
-    gap: .22rem;
-    color: #fff;
-    background: linear-gradient(115deg, #141934 0 68%, #183e8a 68% 87%, #933166 87%);
-    box-shadow: inset 0 -3px #edbb45;
+/* The beta composition is portrait / abilities / dice, with one shared editor. */
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-layout {
+    grid-template-areas: "portrait" "dice" "abilities" "principles" "mods";
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
 }
-.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-hero-masthead h2 {
-    padding-inline: .08em .2em;
-    font-style: italic;
-    font-size: clamp(1.75rem, 5.2cqi, 3.35rem);
-    text-transform: uppercase;
-    text-shadow: 2px 2px #183e8a, 3px 3px #000;
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-portrait {
+    grid-area: portrait;
+    margin: 0;
+    min-width: 0;
+    position: relative;
 }
-.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-hero-kicker { color: #ffe09a; }
-.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-tier-title {
-    border-inline-start-width: 4px;
-}
-.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-portrait { display: none; }
 .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-portrait img {
     display: block;
     width: 100%;
-    aspect-ratio: 7 / 12;
+    max-height: 14rem;
+    aspect-ratio: 7 / 10;
     object-fit: contain;
     border: 2px solid var(--hero-line);
     background: radial-gradient(ellipse at 35% 25%, #dff8ff 0, #b7d5ef 40%, #7c90c5 100%);
 }
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-hero-masthead {
+    position: relative;
+    z-index: 1;
+    display: block;
+    margin: 0 5% -.32rem -.2rem;
+    padding: .5rem .55rem .5rem .75rem;
+    border: 1px solid var(--hero-line);
+    color: #fff;
+    background: linear-gradient(115deg, #141934 0 70%, #183e8a 70% 91%, #933166 91%);
+    box-shadow: inset 0 -3px #edbb45, 3px 3px #19192c55;
+}
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-hero-masthead h2 {
+    padding-inline: .04em .16em;
+    font-style: italic;
+    font-size: clamp(1.14rem, 2.9cqi, 2.65rem);
+    text-transform: uppercase;
+    text-shadow: 2px 2px #183e8a, 3px 3px #000;
+}
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-hero-alias { display: block; margin-top: .3rem; color: #ffe09a; }
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-tier-title { border-inline-start-width: 4px; }
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-abilities { grid-area: abilities; }
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-dice { grid-area: dice; }
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-mods { grid-area: mods; min-width: 0; }
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-principles {
+    grid-area: principles;
+    background: var(--hero-panel);
+}
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-principles > p {
+    margin: 0;
+    padding: .25rem .55rem;
+    font-size: .75rem;
+    border-top: 1px solid var(--hero-line);
+}
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-principle-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+}
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-principle-summary > section {
+    padding: .45rem .55rem;
+    overflow-wrap: anywhere;
+}
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-principle-summary h4 { margin: 0; font-weight: 850; }
 .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-health-summary {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: .25rem;
-    margin-bottom: .5rem;
-    padding: .3rem .5rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    margin-bottom: .42rem;
     background: var(--hero-panel);
     border: 1px solid var(--hero-line);
-    font-weight: 700;
 }
-.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-health-summary strong { margin-inline-start: .4em; }
-.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-health-summary span + span { padding: .18rem .35rem; border-radius: .18rem; }
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-health-current { border-inline-start: 1px solid var(--hero-line); }
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-health-current > h3 {
+    margin: 0;
+    padding: .25rem .4rem;
+    background: var(--hero-head);
+    font: 800 1em system-ui, sans-serif;
+}
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-health-current .status { text-align: center; }
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-health-summary .health-box { white-space: nowrap; }
 
-@container scrpg-hero (min-width: 710px) {
+@container scrpg-hero (min-width: 700px) {
     .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-layout {
-        grid-template-columns: minmax(0, 1fr) minmax(13rem, .5fr);
-        align-items: start;
+        grid-template-areas: "portrait dice" "abilities dice" "principles principles" "mods mods";
+        grid-template-columns: minmax(0, 1fr) minmax(11rem, .6fr);
     }
-    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-abilities { grid-area: 1 / 1; }
-    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-dice { grid-area: 1 / 2; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-portrait img { max-height: 8rem; }
     .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities table { display: block; }
     .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities colgroup { display: none; }
     .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tbody {
@@ -229,10 +266,6 @@
     .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(2) td:nth-child(1) { grid-row: 2; }
     .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(1) td:nth-child(2) { grid-row: 3; }
     .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(2) td:nth-child(2) { grid-row: 4; }
-    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(1) td:nth-child(3) { grid-row: 5; }
-    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(2) td:nth-child(3) { grid-row: 6; }
-    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(1) td:nth-child(4) { grid-row: 7; }
-    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(2) td:nth-child(4) { grid-row: 8; }
     .SCRPG.sheet.actor .scrpg-hero-beta .combined-roll {
         display: flex;
         flex-direction: column;
@@ -240,13 +273,12 @@
         align-items: start;
     }
 }
-@container scrpg-hero (min-width: 935px) {
+@container scrpg-hero (min-width: 930px) {
     .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-layout {
-        grid-template-columns: minmax(8rem, .38fr) minmax(0, 1fr) minmax(13rem, .5fr);
+        grid-template-areas: "portrait abilities dice" "principles principles dice" "mods mods mods";
+        grid-template-columns: minmax(0, 1.55fr) minmax(0, 2.4fr) minmax(11rem, 1fr);
     }
-    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-portrait { display: block; grid-area: 1 / 1; }
-    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-abilities { grid-area: 1 / 2; }
-    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-dice { grid-area: 1 / 3; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-portrait img { max-height: 30rem; }
 }
 @container scrpg-hero (max-width: 500px) {
     .SCRPG.sheet.actor .scrpg-hero-layout .chargrid-hero,
@@ -316,13 +348,70 @@
 .SCRPG.sheet.actor .scrpg-hero-layout .status-dice > select { width: 100%; }
 .SCRPG.sheet.actor .scrpg-hero-layout .status-dice .max-update { width: 2.35rem; text-align: center; }
 .SCRPG.sheet.actor .scrpg-hero-layout .current-health .health-update { text-align: center; font-weight: 800; }
-@container scrpg-hero (max-width: 550px) {
-    .SCRPG.sheet.actor .scrpg-hero-layout .status-dice > :is(span,small) { display: none; }
-    .SCRPG.sheet.actor .scrpg-hero-layout .status-dice { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
-}
-
 .SCRPG.sheet.actor .scrpg-hero-book .status-dice .health-box {
     font-weight: 750;
     border-width: 2px;
     border-radius: 0;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-hero-masthead {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: .4rem;
+    padding: .32rem .55rem;
+    margin-bottom: .62rem;
+    box-shadow: 2px 2px #332e2b48;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-hero-masthead .scrpg-hero-kicker {
+    display: block;
+    color: #8c2f12;
+    font-style: italic;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-hero-masthead h2 {
+    font-size: clamp(1.12rem, 2.6cqi, 1.6rem);
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-hero-masthead strong { overflow-wrap: anywhere; }
+.SCRPG.sheet.actor .scrpg-hero-book .status-dice,
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-health-ranges {
+    display: grid;
+    align-items: center;
+    gap: .22rem;
+    padding: .25rem;
+    grid-auto-rows: minmax(2.35rem, auto);
+}
+.SCRPG.sheet.actor .scrpg-hero-book .status-dice { grid-template-columns: minmax(0, 1fr) minmax(2.7rem, 1fr); }
+.SCRPG.sheet.actor .scrpg-hero-book .status-dice > :is(span[aria-hidden],small) { display: none; }
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-health-ranges > .health-box {
+    text-align: center;
+    font-weight: 800;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-health-ranges .max-update {
+    width: 2.35rem;
+    text-align: center;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .out-box :is(input,.out-box-child) {
+    min-height: 0;
+    height: 1.4rem;
+}
+@container scrpg-hero (min-width: 650px) {
+    .SCRPG.sheet.actor .scrpg-hero-book .scrpg-combat-abilities .item-list:has(> .scrpg-tier-title) {
+        display: grid;
+        grid-template-columns: 1.45rem minmax(0, 1fr);
+        margin-top: .4rem;
+    }
+    .SCRPG.sheet.actor .scrpg-hero-book .scrpg-combat-abilities .scrpg-tier-title {
+        margin: 0;
+        padding: .18rem;
+        border: 1px solid var(--hero-line);
+        border-right: 0;
+        writing-mode: vertical-rl;
+        text-align: center;
+    }
+}
+@container scrpg-hero (max-width: 550px) {
+    .SCRPG.sheet.actor .scrpg-hero-book .status-dice { grid-template-columns: minmax(0, 1fr); }
+    .SCRPG.sheet.actor .scrpg-hero-book .status-dice > .scrpg-dice-zone { display: none; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-health-summary { grid-template-columns: 1fr; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-health-current { border-inline-start: 0; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-portrait img { max-height: 8rem; }
 }

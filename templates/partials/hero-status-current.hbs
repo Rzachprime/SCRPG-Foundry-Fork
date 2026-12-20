@@ -1,0 +1,28 @@
+<div class="status">
+    <h4>{{localize "SCRPG.powerquality.currentHealth"}}</h4>
+    <div class="current-health">
+        {{#if heroSheetStyled}}<span class="scrpg-current-burst">{{/if}}
+        <input class="health-update {{#if (lte actor.system.wounds.value actor.system.health.redHigh)}}red-border red-status-background{{else if (lte actor.system.wounds.value actor.system.health.yellowHigh)}}yellow-border yellow-status-background{{else}}green-border green-status-background{{/if}}"
+            name="system.wounds.value" type="text" value="{{actor.system.wounds.value}}"
+            data-dtype="Number" aria-label="{{localize "SCRPG.powerquality.currentHealth"}}">
+        {{#if heroSheetStyled}}</span>{{/if}}
+        <div class="health-adjust">
+            <a class="increase-health">
+                <i class="fas fa-angle-double-up"></i>
+            </a>
+            <a class="decrease-health">
+                <i class="fas fa-angle-double-down"></i>
+            </a>
+        </div>
+    </div>
+
+    {{!-- Dropdown for selecting scene status --}}
+    <h4>{{localize "SCRPG.powerquality.sceneStatus"}}</h4>
+    <select {{#if (eq actor.system.scene "green" )}}
+        class="scene-update green-border green-status-background" {{/if}} {{#if (eq
+        actor.system.scene "yellow" )}} class="scene-update yellow-border yellow-status-background"
+        {{/if}} {{#if (eq actor.system.scene "red" )}}
+        class="scene-update red-border red-status-background" {{/if}} name="system.scene" aria-label="{{localize "SCRPG.powerquality.sceneStatus"}}">
+        {{selectOptions config.scenes selected=actor.system.scene localize=true}}
+    </select>
+</div>

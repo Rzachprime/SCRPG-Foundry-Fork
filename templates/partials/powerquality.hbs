@@ -10,8 +10,10 @@
         <colgroup>
             <col width="31%">
             <col width="31%">
-            <col width="23%">
+            {{#unless (eq heroSheetLayout "beta")}}
+            <col width="{{#if (eq heroSheetLayout "book")}}15%{{else}}23%{{/if}}">
             <col>
+            {{/unless}}
         </colgroup>
         {{/if}}
         {{#if (eq actor.type "villain")}}
@@ -128,6 +130,7 @@
             {{/if}}
 
 
+            {{#unless (eq heroSheetLayout "beta")}}
             <td>
                 <div class="section-name section-name-powerquality">
                     <h3>{{localize "SCRPG.powerquality.statusDice"}}</h3>
@@ -149,10 +152,11 @@
             {{#if (eq actor.type "hero")}}
             <td>
                 <div class="section-name section-name-powerquality">
-                    <h3>{{localize "SCRPG.powerquality.status"}}</h3>
+                    <h3>{{#if (eq heroSheetLayout "book")}}{{localize "SCRPG.heroSheet.healthRange"}}{{else}}{{localize "SCRPG.powerquality.status"}}{{/if}}</h3>
                 </div>
             </td>
             {{/if}}
+            {{/unless}}
         </tr>
 
         <tr>
@@ -259,92 +263,9 @@
             {{/if}}
 
             {{!-- Displays status dice and health ranges --}}
-            {{#if (eq actor.type "hero")}}
+            {{#if (and (eq actor.type "hero") (ne heroSheetLayout "beta"))}}
             <td class="top-align">
-                <div class="status-dice">
-                    {{#if heroSheetStyled}}
-                    <span aria-hidden="true"></span><small>{{localize "SCRPG.heroSheet.die"}}</small>
-                    <small>{{localize "SCRPG.heroSheet.healthRange"}}</small>
-                    {{/if}}
-                    {{!-- Green status dice type --}}
-                    {{#if heroSheetStyled}}<span class="scrpg-dice-zone scrpg-zone-green">{{localize "SCRPG.scene.green"}}</span>{{/if}}
-                    {{#if (eq actor.system.dividedStatus true)}}
-                    {{#if (eq actor.system.poweredMode true)}}
-                    <div class="health-box green-border green-status-background">
-                        {{scrpgDieLabel actor.system.statusDie.green heroSheetStyled}}
-                    </div>
-                    {{else}}
-                    <div class="health-box green-border green-status-background">
-                        {{scrpgDieLabel actor.system.statusDie.civilianGreen heroSheetStyled}}
-                    </div>
-                    {{/if}}
-                    {{else}}
-                    <select class="status-die-update green-border green-status-background"
-                        name="system.statusDie.green">
-                        {{selectOptions config.dieTypes selected=actor.system.statusDie.green localize=true}}
-                    </select>
-                    {{/if}}
-
-                    {{!-- Input to set maximum health --}}
-                    {{!-- Health ranges updated automatically based on max health --}}
-                    {{!-- Green health range --}}
-                    <div class="health-box green-border green-status-background">
-                        <input class="max-update" name="system.wounds.max" type="text"
-                            value="{{actor.system.wounds.max}}" data-dtype="Number">
-
-                        - {{actor.system.health.greenLow}}
-                    </div>
-
-                    {{!-- Yellow status dice type --}}
-                    {{#if heroSheetStyled}}<span class="scrpg-dice-zone scrpg-zone-yellow">{{localize "SCRPG.scene.yellow"}}</span>{{/if}}
-                    {{#if (eq actor.system.dividedStatus true)}}
-                    {{#if (eq actor.system.poweredMode true)}}
-                    <div class="health-box yellow-border yellow-status-background">
-                        {{scrpgDieLabel actor.system.statusDie.yellow heroSheetStyled}}
-                    </div>
-                    {{else}}
-                    <div class="health-box yellow-border yellow-status-background">
-                        {{scrpgDieLabel actor.system.statusDie.civilianYellow heroSheetStyled}}
-                    </div>
-                    {{/if}}
-                    {{else}}
-                    <select class="status-die-update yellow-border yellow-status-background"
-                        name="system.statusDie.yellow">
-                        {{selectOptions config.dieTypes selected=actor.system.statusDie.yellow localize=true}}
-                    </select>
-                    {{/if}}
-
-                    {{!-- Yellow health range --}}
-                    <div class="health-box yellow-border yellow-status-background">
-                        {{actor.system.health.yellowHigh}} -
-                        {{actor.system.health.yellowLow}}
-                    </div>
-
-                    {{!-- Red status dice type --}}
-                    {{#if heroSheetStyled}}<span class="scrpg-dice-zone scrpg-zone-red">{{localize "SCRPG.scene.red"}}</span>{{/if}}
-                    {{#if (eq actor.system.dividedStatus true)}}
-                    {{#if (eq actor.system.poweredMode true)}}
-                    <div class="health-box red-border red-status-background">
-                        {{scrpgDieLabel actor.system.statusDie.red heroSheetStyled}}
-                    </div>
-                    {{else}}
-                    <div class="health-box red-border red-status-background">
-                        {{scrpgDieLabel actor.system.statusDie.civilianRed heroSheetStyled}}
-                    </div>
-                    {{/if}}
-                    {{else}}
-                    <select class="status-die-update red-border red-status-background" name="system.statusDie.red">
-                        {{selectOptions config.dieTypes selected=actor.system.statusDie.red localize=true}}
-                    </select>
-                    {{/if}}
-
-                    {{!-- Red health range --}}
-                    <div class="health-box red-border red-status-background">
-                        {{actor.system.health.redHigh}} -
-                        {{actor.system.health.redLow}}
-                    </div>
-
-                </div>
+                {{> "systems/scrpg/templates/partials/hero-status-dice.hbs" separateHealth=(eq heroSheetLayout "book")}}
             </td>
             {{/if}}
 
@@ -366,39 +287,14 @@
             {{/if}}
 
             {{!-- Hero current health and scene status --}}
-            {{#if (eq actor.type "hero")}}
+            {{#if (and (eq actor.type "hero") (ne heroSheetLayout "beta"))}}
             <td class="top-align">
-                <div class="status">
-                    <h4>{{localize "SCRPG.powerquality.currentHealth"}}</h4>
-                    <div class="current-health">
-                        <input {{#if (lte actor.system.wounds.value
-                            actor.system.health.redHigh)}}class="health-update red-border red-status-background" {{/if}}
-                            {{#if (lte actor.system.wounds.value
-                            actor.system.health.yellowHigh)}}class="health-update yellow-border yellow-status-background"
-                            {{/if}} {{#if (lte actor.system.wounds.value
-                            actor.system.wounds.max)}}class="health-update green-border green-status-background" {{/if}}
-                            name="system.wounds.value" type="text" value="{{actor.system.wounds.value}}"
-                            data-dtype="Number">
-                        <div class="health-adjust">
-                            <a class="increase-health">
-                                <i class="fas fa-angle-double-up"></i>
-                            </a>
-                            <a class="decrease-health">
-                                <i class="fas fa-angle-double-down"></i>
-                            </a>
-                        </div>
-                    </div>
-
-                    {{!-- Dropdown for selecting scene status --}}
-                    <h4>{{localize "SCRPG.powerquality.sceneStatus"}}</h4>
-                    <select {{#if (eq actor.system.scene "green" )}}
-                        class="scene-update green-border green-status-background" {{/if}} {{#if (eq
-                        actor.system.scene "yellow" )}} class="scene-update yellow-border yellow-status-background"
-                        {{/if}} {{#if (eq actor.system.scene "red" )}}
-                        class="scene-update red-border red-status-background" {{/if}} name="system.scene">
-                        {{selectOptions config.scenes selected=actor.system.scene localize=true}}
-                    </select>
+                {{#if (eq heroSheetLayout "book")}}
+                <div class="scrpg-book-health-ranges">
+                    {{> "systems/scrpg/templates/partials/hero-health-range.hbs"}}
                 </div>
+                {{/if}}
+                {{> "systems/scrpg/templates/partials/hero-status-current.hbs"}}
             </td>
             {{/if}}
         </tr>

@@ -70,7 +70,7 @@ test("registers actor and item sheets without legacy globals, and finds each pre
     assert.equal(layout.scope, "user");
     assert.equal(layout.default, "book");
     assert.deepEqual(Object.keys(layout.choices), ["book", "beta", "classic"]);
-    assert.equal(templates.length, 21);
+    assert.equal(templates.length, 24);
     await Promise.all(templates.map(path => access(src(path.replace("systems/scrpg/", "")))));
 });
 

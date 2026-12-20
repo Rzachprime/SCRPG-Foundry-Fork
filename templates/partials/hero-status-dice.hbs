@@ -1,0 +1,69 @@
+<div class="status-dice">
+    {{#if heroSheetStyled}}
+    <span aria-hidden="true"></span><small>{{localize "SCRPG.heroSheet.die"}}</small>
+    {{#unless separateHealth}}<small>{{localize "SCRPG.heroSheet.healthRange"}}</small>{{/unless}}
+    {{/if}}
+    {{!-- Green status dice type --}}
+    {{#if heroSheetStyled}}<span class="scrpg-dice-zone scrpg-zone-green">{{localize "SCRPG.scene.green"}}</span>{{/if}}
+    {{#if (eq actor.system.dividedStatus true)}}
+    {{#if (eq actor.system.poweredMode true)}}
+    <div class="health-box green-border green-status-background">
+        {{scrpgDieLabel actor.system.statusDie.green heroSheetStyled}}
+    </div>
+    {{else}}
+    <div class="health-box green-border green-status-background">
+        {{scrpgDieLabel actor.system.statusDie.civilianGreen heroSheetStyled}}
+    </div>
+    {{/if}}
+    {{else}}
+    <select class="status-die-update green-border green-status-background"
+        name="system.statusDie.green" aria-label="{{localize "SCRPG.scene.green"}} {{localize "SCRPG.heroSheet.die"}}">
+        {{selectOptions config.dieTypes selected=actor.system.statusDie.green localize=true}}
+    </select>
+    {{/if}}
+
+    {{#unless separateHealth}}{{> "systems/scrpg/templates/partials/hero-health-range.hbs" zone="green"}}{{/unless}}
+
+    {{!-- Yellow status dice type --}}
+    {{#if heroSheetStyled}}<span class="scrpg-dice-zone scrpg-zone-yellow">{{localize "SCRPG.scene.yellow"}}</span>{{/if}}
+    {{#if (eq actor.system.dividedStatus true)}}
+    {{#if (eq actor.system.poweredMode true)}}
+    <div class="health-box yellow-border yellow-status-background">
+        {{scrpgDieLabel actor.system.statusDie.yellow heroSheetStyled}}
+    </div>
+    {{else}}
+    <div class="health-box yellow-border yellow-status-background">
+        {{scrpgDieLabel actor.system.statusDie.civilianYellow heroSheetStyled}}
+    </div>
+    {{/if}}
+    {{else}}
+    <select class="status-die-update yellow-border yellow-status-background"
+        name="system.statusDie.yellow" aria-label="{{localize "SCRPG.scene.yellow"}} {{localize "SCRPG.heroSheet.die"}}">
+        {{selectOptions config.dieTypes selected=actor.system.statusDie.yellow localize=true}}
+    </select>
+    {{/if}}
+
+    {{#unless separateHealth}}{{> "systems/scrpg/templates/partials/hero-health-range.hbs" zone="yellow"}}{{/unless}}
+
+    {{!-- Red status dice type --}}
+    {{#if heroSheetStyled}}<span class="scrpg-dice-zone scrpg-zone-red">{{localize "SCRPG.scene.red"}}</span>{{/if}}
+    {{#if (eq actor.system.dividedStatus true)}}
+    {{#if (eq actor.system.poweredMode true)}}
+    <div class="health-box red-border red-status-background">
+        {{scrpgDieLabel actor.system.statusDie.red heroSheetStyled}}
+    </div>
+    {{else}}
+    <div class="health-box red-border red-status-background">
+        {{scrpgDieLabel actor.system.statusDie.civilianRed heroSheetStyled}}
+    </div>
+    {{/if}}
+    {{else}}
+    <select class="status-die-update red-border red-status-background" name="system.statusDie.red" aria-label="{{localize "SCRPG.scene.red"}} {{localize "SCRPG.heroSheet.die"}}">
+        {{selectOptions config.dieTypes selected=actor.system.statusDie.red localize=true}}
+    </select>
+    {{/if}}
+
+    {{#unless separateHealth}}{{> "systems/scrpg/templates/partials/hero-health-range.hbs" zone="red"}}{{/unless}}
+
+
+</div>

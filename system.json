@@ -30,6 +30,7 @@
         "dist/SCRPG.css",
         "dist/npc.css",
         "dist/hero-layouts.css",
+        "dist/hero-bursts.css",
         "dist/fonts/polymath/polymath.css"
     ],
     "packs": [

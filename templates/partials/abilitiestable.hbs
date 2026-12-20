@@ -16,7 +16,7 @@
         {{#if (eq mode "red1")}}{{actor.system.modeName.red1}}{{/if}}
     </h4>
     {{/if}}
-    <div class="box-border ability-table" style="{{getAbilitiesEnabledFromStatusClass mode actor.system}}">
+    <div class="box-border ability-table" style="{{getAbilitiesEnabledFromStatusClass mode actor.system soft=heroSheetStyled}}">
         <div class="ability-title">
             <div class="ability-title-child">{{localize "SCRPG.abilities.icon"}}
             </div>

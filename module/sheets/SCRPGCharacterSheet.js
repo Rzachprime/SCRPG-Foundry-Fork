@@ -9,6 +9,15 @@ import { LINKABLE_MINION_TYPES, SUMMON_LINK_FLAG, normalizeSummonLinks, worldMin
  */
 
 export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet {
+    constructor(actor, options = {}) {
+        // New Beta windows use the three-panel spread when the viewport permits.
+        // Respect the caller's width and leave all other layouts at Foundry's default.
+        const viewportWidth = globalThis.innerWidth;
+        const useWideBeta = actor.type === "hero" && !actor.limited && options.width == null
+            && viewportWidth >= 960 && game.settings.get("scrpg", "heroSheetLayout") === "beta";
+        super(actor, useWideBeta ? { ...options, width: Math.min(1135, viewportWidth - 24) } : options);
+    }
+
     static get defaultOptions() {
         return foundry.utils.mergeObject(super.defaultOptions, {
             template: "systems/scrpg/templates/sheets/heroCharacter-sheet.hbs",
