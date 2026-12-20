@@ -1,4 +1,5 @@
 import { basicCombatEffect } from "./combat-cards.js";
+import { formatPostedAbility } from "./sheets/ability-text.js";
 /* Dice rolling functions */
 
 /* Rolls power, quality, and status and outputs to chat */
@@ -159,6 +160,10 @@ export async function ItemRoll(item = null) {
 
     let chatData = {
         item: item
+    }
+    if (item.type === "ability") {
+        const html = await foundry.applications.ux.TextEditor.implementation.enrichHTML(item.system.gameText ?? "", {relativeTo:item});
+        chatData.abilityGameText = formatPostedAbility(item, html);
     }
     const messageTemplate = "systems/scrpg/templates/chat/" + item.type + "roll.hbs";
 

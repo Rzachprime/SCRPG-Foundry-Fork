@@ -1,5 +1,6 @@
 import { describeAbilityBindings, rebindOwnedAbility } from "../ability-bindings.js";
 import { decorateInlineDice } from "./inline-dice.js";
+import { decorateAbilityText } from "./ability-text.js";
 import { wireAbilityEditor } from "./ability-editor.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -91,7 +92,9 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
             const editor = element.querySelector(`prose-mirror[name="system.${textField}"]`);
             const decorate = () => {
                 const view = editor?.querySelector(".editor-content");
-                if (view) decorateInlineDice(view);
+                if (!view) return;
+                if (this.item.type === "ability") decorateAbilityText(view, this.item.actor, this.item);
+                else decorateInlineDice(view);
             };
             if (editor?.classList.contains("inactive")) decorate();
             editor?.addEventListener("close", decorate);

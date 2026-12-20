@@ -800,7 +800,7 @@
 }
 .SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-ability-blank {
     display: grid;
-    grid-template-columns: var(--scrpg-book-action-col) minmax(4rem,1.15fr) 2.55rem minmax(0,3fr) 1.65rem;
+
     min-height: 1.44rem;
 }
 @container scrpg-hero (max-width: 640px) {
@@ -838,8 +838,9 @@
 .SCRPG.sheet.actor .scrpg-hero-book {
     --scrpg-book-action-col: 3rem;
 }
-.SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .ability-table :is(.ability-title,.ability-item) {
-    grid-template-columns: var(--scrpg-book-action-col) minmax(4rem,1.15fr) 2.55rem minmax(0,3fr) 1.65rem;
+.SCRPG.sheet.actor .scrpg-hero-book .ability-table :is(.ability-title,.ability-item,.scrpg-book-ability-blank) {
+    grid-template-columns: var(--scrpg-book-action-col) minmax(3rem,1.15fr) 2.55rem minmax(0,3fr) 3.05rem;
+
 }
 .SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-action-glyphs {
     display: inline-grid;

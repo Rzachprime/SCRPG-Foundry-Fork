@@ -74,7 +74,7 @@ function villainPool(actor, status) {
     });
     return [...sources, {role:"Status", name:status.name, die:status.die}];
 }
-import { decorateInlineDice } from "./inline-dice.js";
+import { decorateAbilityText } from "./ability-text.js";
 
 const dice = DIE_SIDES.map(n => ({ value: "d" + n, label: "d" + n }));
 const label = (value) => String(value ?? "");
@@ -142,7 +142,9 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
                 openItem(this.actor.items.get(event.currentTarget.dataset.itemId));
             });
         }
-        for (const root of html[0]?.querySelectorAll("[data-scrpg-inline-dice]") ?? []) decorateInlineDice(root);
+        for (const root of html[0]?.querySelectorAll("[data-scrpg-inline-dice]") ?? []) {
+            decorateAbilityText(root, this.actor, this.actor.items.get(root.closest("[data-item-id]")?.dataset.itemId));
+        }
         html.find("[data-open-item]").on("click", event => {
             openItem(this.actor.items.get(event.currentTarget.dataset.openItem));
         });

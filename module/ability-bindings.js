@@ -17,6 +17,13 @@ const bindingActors = new Set(["hero","villain"]);
 const itemTypeNames = {power:"Power",quality:"Quality",either:"Power or Quality"};
 const safeText = text => String(text ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 
+export function traitBindingTag(label) {
+    const normalized = label.trim().toLowerCase().replace(/\s+/g," ").replace(/\s*\/\s*/g,"/");
+    if (!Object.hasOwn(tags,normalized)) return null;
+    const [key,kind] = tags[normalized];
+    return {key,kind,label:label.trim()};
+}
+
 /** Read actual printed trait selectors; leave damage, action choices, and unknown tags alone. */
 export function traitBindingTags(gameText) {
     const text = String(gameText ?? "").replace(/<!--[\s\S]*?-->/g,"")
@@ -25,10 +32,8 @@ export function traitBindingTags(gameText) {
         .replace(/&(?:nbsp|#160|#xa0);/gi," ").replace(/&(?:lbrack|#91|#x5b);/gi,"[").replace(/&(?:rbrack|#93|#x5d);/gi,"]");
     const found = new Map();
     for (const [,label] of text.matchAll(/\[([^\[\]\r\n]{1,100})\]/g)) {
-        const normalized = label.trim().toLowerCase().replace(/\s+/g," ").replace(/\s*\/\s*/g,"/");
-        if (!Object.hasOwn(tags,normalized)) continue;
-        const [key,kind] = tags[normalized];
-        if (!found.has(key)) found.set(key,{key,kind,label:label.trim()});
+        const tag = traitBindingTag(label);
+        if (tag && !found.has(tag.key)) found.set(tag.key,tag);
     }
     return [...found.values()];
 }

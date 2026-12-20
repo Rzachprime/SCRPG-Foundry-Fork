@@ -1,6 +1,6 @@
 // Turn plain dice notation into font glyphs in rendered copy, never saved content.
 const DICE_TEXT = /\[\[[^\]]*\]\]|@[\w.]+\[[^\]]*\](?:\{[^}]*\})?|(?<![\p{L}\p{N}_])(?<die>d(?:12|10|8|6|4))(?![\p{L}\p{N}_])/giu;
-const SKIP = ".scrpg-polymath-die, a, script, style, code, pre, kbd, textarea, select, button, [contenteditable=true]";
+const SKIP = ".scrpg-bound-trait, .scrpg-polymath-die, a, script, style, code, pre, kbd, textarea, select, button, [contenteditable=true]";
 
 export function decorateInlineDice(root) {
     const doc = root.ownerDocument;

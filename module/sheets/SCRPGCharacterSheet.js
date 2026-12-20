@@ -9,7 +9,7 @@ import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js"
 import * as dice from "../dice.js";
 import * as status from "../status.js";
 import * as scene from "../scene.js";
-import { decorateInlineDice } from "./inline-dice.js";
+import { decorateAbilityText } from "./ability-text.js";
 import { heroMinionItemFromDrop } from "../npcs/hero-minion-drop.js";
 import { heroSidekickData, bindHeroSidekicks } from "../npcs/hero-sidekick-controls.js";
 import { bindHeroCreationSheet, heroCreationWritable } from "../hero-creation-drag.js";
@@ -410,7 +410,8 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
                 });
             }
         }
-        html.find("[data-scrpg-inline-dice]").each((_i, element) => decorateInlineDice(element));
+        html.find("[data-scrpg-inline-dice]").each((_i, element) =>
+            decorateAbilityText(element, this.actor, this.actor.items.get(element.closest("[data-item-id]")?.dataset.itemId)));
         html.on("click", "[data-book-die]", this._onBookDieChoice.bind(this));
         html.on("click", ".scrpg-book-die-picker summary", event => {
             const own = event.currentTarget.closest("details");
