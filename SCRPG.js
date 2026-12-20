@@ -1,3 +1,4 @@
+import { registerCampaignJournal } from "./module/sheets/SCRPGCampaignJournalSheet.js";
 import { registerTokenArtEditor } from "./module/token-art-editor.js";
 import { registerDataModels } from "./module/data/models.js";
 import { registerActorAutoSort } from "./module/actor-auto-sort.js";
@@ -124,6 +125,7 @@ Hooks.once("init", function () {
 
     registerSystemSettings();
     registerCreditsMenu();
+    registerCampaignJournal();
     registerActorAutoSort({ hooks: Hooks, world: game, Folder: foundry.documents.Folder.implementation });
 
     void preloadHandlebarsTemplates().catch(error => console.error("SCRPG | Template preload failed", error));

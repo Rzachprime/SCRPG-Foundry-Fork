@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {readFile,writeFile} from "node:fs/promises";
+import {createRequire} from "node:module";
+import {join} from "node:path";
+import {pathToFileURL} from "node:url";
+import {campaignCategory, campaignCanShareLink, campaignLinkGroups, campaignMediaPath,
+    campaignTextTokens, campaignPageModel, CAMPAIGN_PAGE_TYPE, CAMPAIGN_DICE} from "../module/campaign-journal.js";
+import {registerCampaignJournal} from "../module/sheets/SCRPGCampaignJournalSheet.js";
+
+const root = process.env.FOUNDRY_APP_ROOT;
+const testDoc = (documentName,type,name,permitted=true) => ({
+    documentName,type,name,uuid:documentName+"."+name.replaceAll(" ",""),
+    testUserPermission:(user,permission)=>permission==="OBSERVER" && (permitted || user.isGM)
+});
+
+test("Campaign Manager groups Foundry Scenes, tracker actors and Environments separately",async()=>{
+    const map=testDoc("Scene",undefined,"Bridge Map"), tracker=testDoc("Actor","scene","Bridge Tracker"),
+        environment=testDoc("Actor","environment","Storm"), villain=testDoc("Actor","villain","Masked Opponent",false);
+    const docs=[villain,map,tracker,environment];
+    const groups=await campaignLinkGroups([...docs.map(doc=>doc.uuid),"Actor.Removed"], async uuid=>{
+        if (uuid==="Actor.Removed") throw Error("deleted");
+        return docs.find(doc=>doc.uuid===uuid);
+    },[{id:"Player",isGM:false},{id:"GM",isGM:true}]);
+    assert.deepEqual(groups.map(group=>group.label),["Foundry Scenes","Scene Actors","Environments","Villains","Unavailable"]);
+    assert.equal(groups[3].entries[0].shareable,false);
+    assert.equal(groups[4].entries[0].label,"Missing or unavailable link");
+    assert.equal(campaignCategory(testDoc("JournalEntryPage","text","Notes")),"Journal Notes");
+    assert.equal(campaignCanShareLink(map,[]),false);
+    assert.equal(campaignCanShareLink(map,[{isGM:false}]),true);
+    assert.equal(campaignCanShareLink(villain,[{isGM:false}]),false);
+});
+
+test("inline notation recognizes dice, Foundry links and images without interpreting raw HTML",()=>{
+    const tokens=campaignTextTokens("Use [d10], @UUID[Actor.Bridge]{Bridge Tracker}, [Reference](https://example.com), ![Bridge](worlds/demo/map.webp).");
+    assert.deepEqual(tokens.filter(t=>t.kind!=="text"),[
+        {kind:"die",value:"d10"},{kind:"document",uuid:"Actor.Bridge",label:"Bridge Tracker"},
+        {kind:"url",url:"https://example.com/",label:"Reference"},{kind:"image",url:"worlds/demo/map.webp",label:"Bridge"}
+    ]);
+    for (const url of ["javascript:alert","data:text/html,x","//outside.example/image","%2f%2foutside.example/image","../other/file","https://user:secret@example.com/a"]) {
+        assert.equal(campaignMediaPath(url,true),null);
+    }
+    assert.equal(campaignTextTokens("<em>not markup</em>")[0].kind,"text");
+    assert.equal(campaignTextTokens("[x](javascript:alert)")[0].kind,"text");
+    assert.equal(campaignTextTokens("[d20]")[0].kind,"text");
+});
+
+test("Campaign Manager stores blocks in the actual Foundry data model", {skip:!root}, async()=>{
+    const api=await import(pathToFileURL(join(root,"common/server.mjs")).href);
+    const Model=campaignPageModel(api);
+    const page=new Model({blocks:[
+        {key:"abcdefghijklmnop",heading:"Opening",body:"Roll [d8]",links:["Scene.ponmlkjihgfedcba"]},
+        {key:"ponmlkjihgfedcba",heading:"Interlude",body:"Private",links:[]}
+    ]},{strict:true});
+    const reopened=new Model(page.toObject(),{strict:true});
+    assert.deepEqual(reopened.toObject(),page.toObject());
+    assert.equal(reopened.blocks[0].body,"Roll [d8]");
+    assert.deepEqual(new Model({}, {strict:true}).toObject(),{blocks:[]});
+});
+
+test("the native page registers and GM-only blocks are not prepared for player views", async()=>{
+    const hooks=new Map(), registrations=[];
+    globalThis.Hooks={on:(key,fn)=>hooks.set(key,fn)};
+    globalThis.CONFIG={JournalEntryPage:{dataModels:{},typeLabels:{}}};
+    globalThis.CONST={DOCUMENT_OWNERSHIP_LEVELS:{NONE:0}};
+    globalThis.game={user:{isGM:false},users:{get:()=>({isGM:false})}};
+    globalThis.foundry={
+        abstract:{TypeDataModel:class{}},data:{fields:{}},
+        documents:{JournalEntryPage:class{}}, applications:{
+            sheets:{journal:{JournalEntryPageHandlebarsSheet:class{static EDIT_PARTS={header:{},footer:{}};}}},
+            apps:{DocumentSheetConfig:{registerSheet:(...args)=>registrations.push(args)}}}
+    };
+    registerCampaignJournal();
+    assert.deepEqual(registrations[0][3].types,[CAMPAIGN_PAGE_TYPE]);
+    const sheet=new registrations[0][2]();
+    sheet.page={isOwner:true,system:{blocks:[{key:"private",body:"GM only"}]}};
+    const context={};
+    await sheet._prepareContentContext(context);
+    assert.deepEqual(context.blocks,[]);
+    assert.equal(context.canManage,false);
+    assert.equal(hooks.get("preCreateJournalEntryPage")({type:CAMPAIGN_PAGE_TYPE},{},{},"Player"),false);
+    let updates;
+    game.users.get=()=>({isGM:true});
+    hooks.get("preCreateJournalEntryPage")({type:CAMPAIGN_PAGE_TYPE,updateSource:x=>updates=x},{},{},"GM");
+    assert.deepEqual(updates,{ownership:{default:0}});
+    sheet.page.system.blocks=[{key:"one",heading:"Saved",body:"Saved body",links:["Actor.Saved"]}];
+    const draft={dataset:{blockKey:"one"},querySelector:key=>({value:key==="[data-block-heading]"?"Draft title":"Draft notes"})};
+    assert.deepEqual(sheet.readBlocks({querySelectorAll:()=>[draft]}),
+        [{key:"one",heading:"Draft title",body:"Draft notes",links:["Actor.Saved"]}]);
+});
+
+test("actual Handlebars Campaign Manager template renders one category per block and excludes GM data from player markup",{skip:!root},async()=>{
+    const require=createRequire(join(root,"package.json"));
+    const hb=require("handlebars").create();
+    const source=await readFile(new URL("../templates/sheets/campaign-journal.hbs",import.meta.url),"utf8");
+    const render=hb.compile(source);
+    const content={
+        canManage:true,editBlocks:true,name:"Night on the Viaduct",campaignDice:CAMPAIGN_DICE,
+        blocks:[{key:"opening",heading:"Opening: A Signal in the Storm",
+            body:"A signal cuts across the tram platform. Roll [d8] to read the pattern.\n@UUID[Actor.example]{Masked Regent}",
+            markup:'A signal cuts across the tram platform. Roll <span class="scrpg-polymath-die" data-die="d8">d8</span> to read the pattern.',
+            groups:[
+              {label:"Foundry Scenes",entries:[{uuid:"Scene.bridge",label:"Viaduct Map",available:true,shareable:true}]},
+              {label:"Scene Actors",entries:[{uuid:"Actor.tracker",label:"Viaduct Showdown",available:true}]},
+              {label:"Environments",entries:[{uuid:"Actor.storm",label:"The Rising Storm",available:true}]},
+              {label:"Villains",entries:[{uuid:"Actor.example",label:"The Masked Regent",available:true}]}
+            ]},{key:"fallout",heading:"Fallout",body:"The crowd remembers who helped.",markup:"The crowd remembers who helped.",
+                groups:[{label:"Journal Notes",entries:[{uuid:"JournalEntry.gm",label:"Witness Notes",available:true}]}]}]
+    };
+    const gm=render(content), player=render({...content,canManage:false}), view=render({...content,editBlocks:false});
+    assert.equal([...gm.matchAll(/data-campaign-drop/g)].length,2);
+    assert.match(gm,/Foundry Scenes[\s\S]*Viaduct Map[\s\S]*Scene Actors[\s\S]*Viaduct Showdown[\s\S]*Environments[\s\S]*The Rising Storm/);
+    assert.match(gm,/data-campaign-share="Scene.bridge"/);
+    assert.doesNotMatch(gm,/data-campaign-share="Actor.example"/);
+    assert.doesNotMatch(player,/Masked Regent|campaign-drop|Viaduct Map/);
+    assert.match(view,/data-die="d8"/);
+    assert.doesNotMatch(view,/data-block-body|data-campaign-drop/);
+    if (process.env.SCRPG_CAMPAIGN_PREVIEW) {
+        const css=["hero-book-lettering.css","fonts/polymath/polymath.css","campaign-journal.css"]
+            .map(file=>'<link rel="stylesheet" href="'+new URL("../dist/"+file,import.meta.url).href+'">').join("");
+        for (const [kind,html] of [["edit",gm],["view",view]]) {
+            await writeFile(process.env.SCRPG_CAMPAIGN_PREVIEW.replace(".html","-"+kind+".html"),'<!doctype html><meta charset="utf-8"><title>Campaign Manager</title>'+css+
+                '<style>*{box-sizing:border-box}body{margin:0;background:#342b35;font:14px system-ui}main{width:min(96%,930px);margin:16px auto}textarea,button,input,select{font:inherit;padding:.23rem .35rem}</style><main>'+html+'</main>');
+        }
+    }
+});

@@ -10,6 +10,7 @@ const hooks = new Map(), registrations = [], settings = [], menus = [], template
 const core = { mergeObject: (a, b) => ({ ...a, ...b }) };
 class Actor {}
 class Item {}
+class JournalEntryPage {}
 class ActorSheet { static defaultOptions = {}; }
 class ItemSheet { static defaultOptions = {}; }
 class FakeRoll {
@@ -30,12 +31,15 @@ const fakeFoundry = {
     appv1: { sheets: { ActorSheet, ItemSheet } },
     dice: { Roll: FakeRoll },
     documents: {
-        Actor, Item, Folder: { implementation: {} },
+        Actor, Item, JournalEntryPage, Folder: { implementation: {} },
         ChatMessage: { getSpeaker: () => ({ actor: "fixture" }), create: (data) => data }
     },
     utils: core,
     applications: {
         api: { ApplicationV2: class {}, HandlebarsApplicationMixin: (base) => class extends base {} },
+        sheets: {journal:{JournalEntryPageHandlebarsSheet: class {
+            static EDIT_PARTS = {header:{},footer:{}};
+        }}},
         apps: { DocumentSheetConfig: { registerSheet: (...args) => registrations.push(args) } },
         handlebars: {
             loadTemplates: async (paths) => templates.push(...paths),
@@ -44,7 +48,7 @@ const fakeFoundry = {
     }
 };
 Object.assign(globalThis, {
-    foundry: fakeFoundry, CONFIG: {Actor: {dataModels: {}}, Item: {dataModels: {}}}, Hooks: { once: (key, fn) => hooks.set(key, fn), on: (key, fn) => hooks.set(key, fn) },
+    foundry: fakeFoundry, CONFIG: {Actor: {dataModels: {}}, Item: {dataModels: {}}, JournalEntryPage:{dataModels:{},typeLabels:{}}}, Hooks: { once: (key, fn) => hooks.set(key, fn), on: (key, fn) => hooks.set(key, fn) },
     Handlebars: { registerHelper() {} },
     game: { actors: [], settings: { register: (...args) => settings.push(args), registerMenu: (...args) => menus.push(args), get: () => true } }
 });
@@ -63,10 +67,12 @@ test("registers actor and item sheets without legacy globals, and finds each pre
         ["Item", "SCRPG", "SCRPGItemSheet", true], ["Actor", "SCRPG", "SCRPGCharacterSheet", true],
         ["Actor", "SCRPG", "SCRPGVillainSheet", true], ["Actor", "SCRPG", "SCRPGLieutenantSheet", true],
         ["Actor", "SCRPG", "SCRPGMinionSheet", true], ["Actor", "SCRPG", "SCRPGSummonSheet", true],
-        ["Actor", "SCRPG", "SCRPGMinionGroupSheet", true]
+        ["Actor", "SCRPG", "SCRPGMinionGroupSheet", true], ["JournalEntryPage","SCRPG","SCRPGCampaignJournalSheet",true]
     ]);
     assert.deepEqual(Object.keys(CONFIG.Actor.dataModels), schema.Actor.types);
     assert.deepEqual(Object.keys(CONFIG.Item.dataModels), schema.Item.types);
+    assert.deepEqual(Object.keys(CONFIG.JournalEntryPage.dataModels),["campaignManager"]);
+    assert.equal(typeof hooks.get("renderJournalDirectory"), "function");
     assert.equal(settings.length, 4);
     assert.equal(menus.length, 1);
     const [namespace, key, credits] = menus[0];

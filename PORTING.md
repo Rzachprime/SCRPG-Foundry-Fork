@@ -37,3 +37,11 @@ Official references: https://foundryvtt.com/releases/14.371 and https://foundryv
 - On **Dossier**, save some biography, motivations, lairs, minions and tactics. Reopen the actor and check that the new fields and any old GM Notes still exist.
 - On **Combat**, click Power, Quality and Status rows to set the pool. Edit a die without changing which row is selected. Test a pool roll and an action roll in Archetype, Manual and Health modes. In Health mode only, thresholds automatically switch the current die. At 50 maximum and 20 current Health, toggling Ascending Damage must show 30 damage, and toggling back must show 20 Health. Add an ordinary and a Persistent modifier; select and roll, confirm both appear in chat, then check that the ordinary one was consumed and the Persistent one was only deselected.
 - With 50 Max Health the bands are Green 50–35, Yellow 34–16, Red 15–1. Check 100+ and 0 Current Health as well. A Max Health not printed in the Core Rulebook p. 239 chart (such as 42) shows no ranges rather than assuming a rounding rule.
+
+### Campaign Manager smoke test
+
+1. In the Foundry Journal sidebar, click **New Campaign Manager** as the GM. Open the first page, click Edit, and add another text block and page.
+2. Drop a Foundry Scene, a Sentinel Scene actor and an Environment into Linked Material. Confirm they appear in separate categories. Drop another Actor into the note itself for an inline link.
+3. Insert a die and an image with the buttons. Save and reopen the page; open a link and preview the picture. Verify no public chat message or player image appears merely from opening it.
+4. In a second browser logged in as a player, check the campaign journal is not visible. Verify a private actor has no Share link and the public document keeps its existing permissions when shared. Use **Share Excerpt** to post selected player-facing text. From the picture preview use Foundry's **Show Players** control to share only that picture.
+5. Keep the Campaign Manager journal and its parent ownership GM-only. Use normal Foundry journals for persistent player handouts. Never put private campaign notes in a public compendium.

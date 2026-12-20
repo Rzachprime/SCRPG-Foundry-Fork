@@ -27,6 +27,9 @@
     "SETTINGS.availableAbilities.name": "Available Abilities",
     "SETTINGS.availableAbilities.hint": "Abilities not currently avilable to you due to your current status will be greyed out",
     "SCRPG": {
+        "campaignJournal": {
+            "pageType": "Campaign Manager"
+        },
         "heroSheet": {
             "setting": "Hero sheet layout",
             "hint": "Choose your layout for Hero sheets. Close and reopen an open sheet to apply it. This does not change the character.",

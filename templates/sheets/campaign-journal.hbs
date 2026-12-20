@@ -1,0 +1,62 @@
+<section class="scrpg-campaign-page">
+  {{#if canManage}}
+  <header class="campaign-masthead">
+    <div>
+      <p class="campaign-kicker">SENTINEL COMICS · CAMPAIGN MANAGER</p>
+      {{#unless editBlocks}}<h2>{{name}}</h2>{{/unless}}
+      <p>GM working notes. Use the sharing controls for selected material, not the whole journal.</p>
+    </div>
+    {{#if editBlocks}}<button type="button" data-campaign-action="add-page">+ Campaign Page</button>{{/if}}
+  </header>
+  {{#if editBlocks}}
+    <p class="campaign-edit-note">Drop a document on the right to file its link, or into the text to link it inline. Save the page when you finish editing.</p>
+  {{/if}}
+  {{#each blocks}}
+  <article class="campaign-block" data-block-key="{{key}}">
+    <div class="campaign-story">
+      {{#if ../editBlocks}}
+        <label class="campaign-heading-label">Block heading
+          <input data-block-heading value="{{heading}}" maxlength="180" placeholder="Untitled block" />
+        </label>
+        <div class="campaign-editor-tools" role="group" aria-label="Insert into notes">
+          <label>Die <select data-campaign-die>{{#each @root.campaignDice}}<option>{{this}}</option>{{/each}}</select></label>
+          <button type="button" data-campaign-action="insert-die">Insert Die</button>
+          <button type="button" data-campaign-action="insert-link">Insert Link</button>
+          <button type="button" data-campaign-action="insert-image">Insert Image</button>
+        </div>
+        <textarea data-block-body rows="8" maxlength="30000" aria-label="Campaign notes for {{heading}}"
+          placeholder="Write the scene, encounter, or notes here.">{{body}}</textarea>
+      {{else}}
+        <h3>{{#if heading}}{{heading}}{{else}}Campaign Notes{{/if}}</h3>
+        <div class="campaign-prose">{{{markup}}}</div>
+      {{/if}}
+      <div class="campaign-block-actions">
+        <button type="button" data-campaign-action="excerpt">Share Excerpt…</button>
+        {{#if ../editBlocks}}<button type="button" data-campaign-action="delete-block">Delete Block…</button>{{/if}}
+      </div>
+    </div>
+    <aside class="campaign-links" {{#if ../editBlocks}}data-campaign-drop{{/if}} aria-label="Links for {{heading}}">
+      <h3>Linked Material</h3>
+      {{#if ../editBlocks}}<p class="campaign-drop-hint">Drop Scenes, Actors, journal pages, or items here.</p>{{/if}}
+      {{#each groups}}
+        <h4>{{label}}</h4>
+        <ul>
+        {{#each entries}}
+          <li>
+            {{#if available}}
+              <button class="campaign-link-open" type="button" data-campaign-open="{{uuid}}" title="Open {{label}}">{{label}}</button>
+            {{else}}<span>{{label}}</span>{{/if}}
+            {{#if shareable}}<button type="button" data-campaign-share="{{uuid}}" title="Share {{label}} in chat" aria-label="Share {{label}}">Share</button>{{/if}}
+            {{#if @root.editBlocks}}<button type="button" data-campaign-action="remove-link" data-uuid="{{uuid}}" aria-label="Unlink {{label}}">×</button>{{/if}}
+          </li>
+        {{/each}}
+        </ul>
+      {{else}}<p class="campaign-empty">No links in this block.</p>{{/each}}
+    </aside>
+  </article>
+  {{else}}<p>No blocks yet. Edit the page and add a text block to get started.</p>{{/each}}
+  {{#if editBlocks}}<button class="campaign-add-block" type="button" data-campaign-action="add-block">+ Text Block</button>{{/if}}
+  {{else}}
+    <p>This Campaign Manager page is for GM notes.</p>
+  {{/if}}
+</section>

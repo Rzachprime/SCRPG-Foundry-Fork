@@ -31,6 +31,7 @@
         "dist/npc.css",
         "dist/npc-product.css",
         "dist/villain-book.css",
+        "dist/campaign-journal.css",
         "dist/token-art.css",
         "dist/hero-layouts.css",
         "dist/hero-bursts.css",
@@ -68,6 +69,9 @@
         "diagonals": 0
     },
     "documentTypes": {
+        "JournalEntryPage": {
+            "campaignManager": {}
+        },
         "Actor": {
             "hero": {
                 "htmlFields": [
