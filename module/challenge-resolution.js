@@ -20,8 +20,11 @@ export function effectiveChallengeType(system) {
 export function cleanChallengeRow(row) {
     const kind = Object.hasOwn(ROW_KINDS, row.kind) ? row.kind : "success";
     const count = kind === "or" ? 0 : whole(row.count, 1, MAX_CHALLENGE_MARKS, 1);
-    return {id: row.id, kind, label: String(row.label ?? "").trim().slice(0, 120), count,
+    const clean = {id: row.id, kind, label: String(row.label ?? "").trim().slice(0, 120), count,
         checked: kind === "or" ? 0 : whole(row.checked, 0, count, 0)};
+    if (kind === "timer" && row.useSceneTracker === true) clean.useSceneTracker = true;
+    if (kind === "timer" && row.trackerNote) clean.trackerNote = String(row.trackerNote).trim().slice(0,240);
+    return clean;
 }
 
 export function challengeRows(system) {
@@ -44,13 +47,13 @@ export function isChallengeResolved(system) {
 
 export function challengeResolutionState(system) {
     if (isChallengeResolved(system)) return "Complete";
-    return challengeRows(system).some(row => row.kind === "timer" && row.checked >= row.count)
+    return challengeRows(system).some(row => row.kind === "timer" && !row.useSceneTracker && row.checked >= row.count)
         ? "Timer Complete" : "In Progress";
 }
 
 export function toggleChallengeMark(rows, id, mark) {
     const row = rows.find(row => row.id === id);
-    if (!row || row.kind === "or" || !Number.isInteger(mark) || mark < 1 || mark > row.count) return null;
+    if (!row || row.kind === "or" || row.useSceneTracker || !Number.isInteger(mark) || mark < 1 || mark > row.count) return null;
     return rows.map(candidate => candidate !== row ? candidate : {...row, checked: row.checked >= mark ? mark - 1 : mark});
 }
 
@@ -58,7 +61,8 @@ export function editChallengeRow(rows, id, patch) {
     const old = rows.find(row => row.id === id);
     if (!old && (!id || rows.length >= MAX_CHALLENGE_ROWS)) return null;
     const checked = patch.kind === old?.kind ? old.checked : 0;
-    const row = cleanChallengeRow({...patch, id, checked});
+    const row = cleanChallengeRow({...patch, id, checked,
+        count:patch.count ?? old?.count, trackerNote:patch.trackerNote ?? old?.trackerNote});
     return old ? rows.map(candidate => candidate === old ? row : candidate) : [...rows, row];
 }
 

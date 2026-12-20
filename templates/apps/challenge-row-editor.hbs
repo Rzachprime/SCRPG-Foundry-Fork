@@ -7,8 +7,15 @@
   <label>Label
     <input type="text" name="label" maxlength="120" value="{{label}}" placeholder="Use the default label">
   </label>
-  <label>Number of checkboxes
-    <input type="number" name="count" min="1" max="{{maxMarks}}" step="1" value="{{#if count}}{{count}}{{else}}1{{/if}}" required>
+  <label class="scrpg-challenge-row-tracker" {{#unless timer}}hidden{{/unless}}>
+    <input type="checkbox" name="useSceneTracker" {{#if useSceneTracker}}checked{{/if}} {{#unless timer}}disabled{{/unless}}> Use Scene Tracker
+  </label>
+  <label {{#unless showCount}}hidden{{/unless}}>Number of checkboxes
+    <input type="number" name="count" min="1" max="{{maxMarks}}" step="1" value="{{#if count}}{{count}}{{else}}1{{/if}}" required {{#unless showCount}}disabled{{/unless}}>
+  </label>
+  <label {{#unless useSceneTracker}}hidden{{/unless}}>When it triggers
+    <textarea name="trackerNote" rows="2" maxlength="240" {{#unless useSceneTracker}}disabled{{/unless}}>{{trackerNote}}</textarea>
+    <small>For example: when the Scene Tracker reaches Yellow. This reminder does not move or read the tracker automatically.</small>
   </label>
   <p>OR dividers do not use checkboxes. Timer boxes are marked separately from successes.</p>
 </div>

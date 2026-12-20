@@ -32,9 +32,31 @@ async function challengeTarget(actor, user) {
 
 function markRows(data) {
     return data.map((row,index) => ({...row, title: row.label || ROW_KINDS[row.kind], divider: row.kind === "or",
-        timer: row.kind === "timer", complete: row.kind !== "or" && row.checked >= row.count, canMoveUp: index > 0, canMoveDown: index < data.length - 1,
+        timer: row.kind === "timer", complete: row.kind !== "or" && !row.useSceneTracker && row.checked >= row.count, canMoveUp: index > 0, canMoveDown: index < data.length - 1,
         canRemove: data.length > 1,
-        marks: Array.from({length: row.count}, (_, idx) => ({number: idx + 1, marked: idx < row.checked}))}));
+        marks: Array.from({length: row.useSceneTracker ? 0 : row.count}, (_, idx) => ({number: idx + 1, marked: idx < row.checked}))}));
+}
+
+export function bindChallengeRowEditor(root) {
+    const kind = root.querySelector('select[name="kind"]');
+    const tracker = root.querySelector('input[name="useSceneTracker"]');
+    if (!kind || !tracker) return;
+    const count = root.querySelector('input[name="count"]');
+    const note = root.querySelector('textarea[name="trackerNote"]');
+    const update = () => {
+        const timer = kind.value === "timer";
+        const linked = timer && tracker.checked;
+        const showCount = kind.value !== "or" && !linked;
+        tracker.closest("label").hidden = !timer;
+        tracker.disabled = !timer;
+        count.closest("label").hidden = !showCount;
+        count.disabled = !showCount;
+        note.closest("label").hidden = !linked;
+        note.disabled = !linked;
+    };
+    kind.addEventListener("change",update);
+    tracker.addEventListener("change",update);
+    update();
 }
 
 function options(dictionary, value) {
@@ -58,7 +80,7 @@ export const withChallengeSheet = Base => class extends Base {
         const next = await challengeTarget(this.actor, game.user);
         const rows = challengeRows(sys);
         return {...data, challengeType, choices: options(CHALLENGE_TYPES, challengeType),
-            rows: markRows(rows), maxRows: rows.length >= MAX_CHALLENGE_ROWS,
+            rows: markRows(rows), oneSuccessPerRound: sys.oneSuccessPerRound === true, maxRows: rows.length >= MAX_CHALLENGE_ROWS,
             doomsday: challengeType === "doomsday", resolutionState: challengeResolutionState(sys),
             challengeComplete: isChallengeResolved(sys),
             onGuidelines: this._challengeTab === "guidelines",
@@ -130,20 +152,24 @@ export const withChallengeSheet = Base => class extends Base {
         const row = id ? rows.find(row => row.id === id) : {kind: "success", label: "", count: 1};
         if (!row || (!id && rows.length >= MAX_CHALLENGE_ROWS)) return;
         const content = await foundry.applications.handlebars.renderTemplate(ROW_EDITOR, {
-            ...row, kinds: options(ROW_KINDS, row.kind), maxMarks: MAX_CHALLENGE_MARKS
+            ...row, kinds: options(ROW_KINDS, row.kind), maxMarks: MAX_CHALLENGE_MARKS,
+            timer:row.kind === "timer", showCount:row.kind !== "or" && !row.useSceneTracker
         });
         const answer = await foundry.applications.api.DialogV2.input({
             window: {title: id ? "Edit Resolution Row" : "Add Resolution Row"}, content, rejectClose: false,
-            ok: {label: id ? "Save Row" : "Add Row"}
+            ok: {label: id ? "Save Row" : "Add Row"},
+            render: (_event,dialog) => bindChallengeRowEditor(dialog.element)
         });
         if (!answer || !Object.hasOwn(ROW_KINDS, answer.kind)) return;
-        if (answer.kind !== "or" && (!Number.isInteger(Number(answer.count)) ||
+        const useSceneTracker = answer.kind === "timer" &&
+            (answer.useSceneTracker === true || answer.useSceneTracker === "on");
+        if (!useSceneTracker && answer.kind !== "or" && (!Number.isInteger(Number(answer.count)) ||
             Number(answer.count) < 1 || Number(answer.count) > MAX_CHALLENGE_MARKS)) {
             throw Error(`Checkbox count must be from 1 to ${MAX_CHALLENGE_MARKS}.`);
         }
         await this._changeChallengeRows(latest => {
             if (id && !latest.some(row => row.id === id)) return null;
-            return editChallengeRow(latest, id || foundry.utils.randomID(), answer);
+            return editChallengeRow(latest, id || foundry.utils.randomID(), {...answer,useSceneTracker});
         });
     }
 

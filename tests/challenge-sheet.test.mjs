@@ -8,7 +8,7 @@ import {
     toggleChallengeMark, editChallengeRow, moveOrRemoveChallengeRow, challengeRowUpdate,
     effectiveChallengeType, validChallengeTarget
 } from "../module/challenge-resolution.js";
-import {withChallengeSheet} from "../module/sheets/challenge-sheet.js";
+import {withChallengeSheet,bindChallengeRowEditor} from "../module/sheets/challenge-sheet.js";
 
 const row = (id,kind,count,checked=0,label="") => ({id,kind,count,checked,label});
 const actor = (uuid, type="challenge", permitted=true) => ({uuid, type, documentName:"Actor", testUserPermission:()=>permitted});
@@ -99,8 +99,8 @@ test("the native Handlebars templates render the two pages, editable marks, guid
     const load = async file => readFile(new URL("../"+file,import.meta.url),"utf8");
     const world={...actor("Actor.demo"), name:"Stabilize the Rift", isOwner:true,
         system:{challengeType:"doomsday",resolutionRows:[row("a","success",2,1,"Seal the gap"),
-          row("x","or",0),row("b","success",3,0,"Move the anchor"),row("t","timer",4,2,"Pulse Builds")],
-          visualization:"icons/svg/hazard.svg", objective:"Restore the ward.\nKeep civilians clear.", description:"Unstable energy.",outcome:"The ward holds."}};
+          row("x","or",0),row("b","success",3,0,"Move the anchor"),row("t","timer",4,2,"Pulse Builds"),{...row("linked","timer",4,4,"Evacuation"),useSceneTracker:true,trackerNote:"At Yellow"}],
+          oneSuccessPerRound:true, twists:"Earlier notes <not markup>", visualization:"icons/svg/hazard.svg", objective:"Restore the ward.\nKeep civilians clear.", description:"Unstable energy.",outcome:"The ward holds."}};
     globalThis.game={user:{isGM:true}};
     try {
         const Sheet=withChallengeSheet(class {
@@ -115,6 +115,13 @@ test("the native Handlebars templates render the two pages, editable marks, guid
         assert.match(overview,/aria-pressed="true"/);
         assert.match(overview,/>OR<\/span>/);
         assert.match(overview,/data-challenge-drop/);
+        assert.match(overview,/Only one success can be accumulated per round/);
+        assert.match(overview,/Uses the Scene Tracker/);
+        assert.match(overview,/At Yellow/);
+        assert.doesNotMatch(overview,/data-challenge-id="linked" data-challenge-mark=/);
+        assert.match(overview,/data-scrpg-twist-log/);
+        assert.match(overview,/Earlier notes &lt;not markup&gt;/);
+        assert.doesNotMatch(overview,/name="system.twists"/);
         assert.match(overview,/advances the scene tracker one space/);
         const guidance=render({...context,onGuidelines:true});
         assert.match(guidance,/pp\. 197–199/);
@@ -124,9 +131,60 @@ test("the native Handlebars templates render the two pages, editable marks, guid
         assert.doesNotMatch(readonly,/data-challenge-drop|data-challenge-action="edit"/);
         const modal=hb.compile(await load("templates/apps/challenge-row-editor.hbs"))({maxMarks:24});
         assert.match(modal,/name="count".*max="24"/);
+        assert.match(modal,/Use Scene Tracker/);
         if (process.env.SCRPG_CHALLENGE_PREVIEW) {
             const css=await load("dist/challenge-sheet.css");
             await writeFile(process.env.SCRPG_CHALLENGE_PREVIEW,`<!doctype html><meta charset="utf-8"><style>body{padding:20px;background:#30283a;font:15px system-ui}main{max-width:780px;margin:0 auto;container-type:inline-size}input,textarea,select,button{font:inherit;box-sizing:border-box} ${css}</style><main>${overview}</main>`);
         }
     } finally {delete globalThis.game;}
+});
+
+test("tracker-linked timer holds prior marks but no longer exposes or evaluates its timer", () => {
+    const prior=[row("t","timer",4,4,"Evacuation")];
+    const linked=editChallengeRow(prior,"t",{kind:"timer",label:"Evacuation",useSceneTracker:true,trackerNote:"At Yellow"});
+    assert.equal(linked[0].count,4);
+    assert.equal(linked[0].checked,4);
+    assert.equal(linked[0].useSceneTracker,true);
+    assert.equal(linked[0].trackerNote,"At Yellow");
+    assert.equal(toggleChallengeMark(linked,"t",1),null);
+    assert.equal(challengeResolutionState({resolutionRows:linked}),"In Progress");
+    assert.equal(challengeResolutionState({resolutionRows:prior}),"Timer Complete");
+    const restored=editChallengeRow(linked,"t",{kind:"timer",count:4,useSceneTracker:false});
+    assert.equal(challengeResolutionState({resolutionRows:restored}),"Timer Complete");
+});
+
+test("row editor only submits checkboxes for ordinary timers and success rows", () => {
+    const node=(initial={})=>{
+        const label={hidden:false};
+        return {...initial,disabled:false,events:{},closest:()=>label,
+            addEventListener(event,listener){this.events[event]=listener;}};
+    };
+    const kind=node({value:"success"}), tracker=node({checked:true}), count=node(), note=node();
+    const controls={'select[name="kind"]':kind,'input[name="useSceneTracker"]':tracker,
+        'input[name="count"]':count,'textarea[name="trackerNote"]':note};
+    bindChallengeRowEditor({querySelector:selector=>controls[selector]});
+    assert.deepEqual([tracker.disabled,count.disabled,note.disabled],[true,false,true]);
+    kind.value="timer";kind.events.change();
+    assert.deepEqual([tracker.disabled,count.disabled,note.disabled],[false,true,false]);
+    tracker.checked=false;tracker.events.change();
+    assert.deepEqual([tracker.disabled,count.disabled,note.disabled],[false,false,true]);
+    kind.value="or";kind.events.change();
+    assert.deepEqual([tracker.disabled,count.disabled,note.disabled],[true,true,true]);
+});
+test("Foundry type data preserves tracker mode, notes, and legacy text", {
+    skip:!process.env.FOUNDRY_APP_ROOT
+},async()=>{
+    const {createDataModels}=await import("../module/data/models.js");
+    const {pathToFileURL}=await import("node:url");
+    const fw=await import(pathToFileURL(join(process.env.FOUNDRY_APP_ROOT,"common/server.mjs")));
+    const {challenge}=createDataModels(fw).Actor;
+    const raw={oneSuccessPerRound:true,twists:"Older note",
+        resolutionRows:[{...row("timed","timer",3,2),useSceneTracker:true,trackerNote:"When Yellow begins"},row("s","success",2,1)]};
+    const model=new challenge(raw,{strict:true});
+    const saved=model.toObject();
+    assert.equal(saved.oneSuccessPerRound,true);
+    assert.equal(saved.twists,"Older note");
+    assert.equal(saved.resolutionRows[0].useSceneTracker,true);
+    assert.equal(saved.resolutionRows[0].trackerNote,"When Yellow begins");
+    assert.equal(saved.resolutionRows[1].useSceneTracker,false);
 });

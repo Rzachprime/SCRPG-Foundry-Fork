@@ -60,6 +60,12 @@
         <span class="scrpg-challenge-or">{{#if label}}{{label}}{{else}}OR{{/if}}</span>
         {{else}}
         <div class="scrpg-challenge-row-label"><strong>{{title}}</strong>{{#if timer}}<small>Timer</small>{{/if}}{{#if complete}}<small>Complete</small>{{/if}}</div>
+        {{#if useSceneTracker}}
+        <div class="scrpg-challenge-tracker-note">
+          <strong>Uses the Scene Tracker</strong>
+          <p>{{#if trackerNote}}{{trackerNote}}{{else}}Check the Scene Tracker to determine when this timer triggers.{{/if}}</p>
+        </div>
+        {{else}}
         <div class="scrpg-challenge-marks" role="group" aria-label="{{title}}: {{checked}} of {{count}}">
           {{#each marks}}
           <button type="button" data-challenge-action="mark" data-challenge-id="{{../id}}" data-challenge-mark="{{number}}"
@@ -69,6 +75,7 @@
           </button>
           {{/each}}
         </div>
+        {{/if}}
         {{/if}}
         {{#if @root.editable}}
         <span class="scrpg-challenge-row-tools">
@@ -82,6 +89,10 @@
     {{/each}}
     </ol>
     {{#if editable}}
+    <label class="scrpg-challenge-success-setting"><input name="system.oneSuccessPerRound" type="checkbox" {{#if oneSuccessPerRound}}checked{{/if}}> Only one success per round</label>
+    {{/if}}
+    {{#if oneSuccessPerRound}}<p class="scrpg-challenge-tracker-note">Only one success can be accumulated per round. The GM tracks this limit.</p>{{/if}}
+    {{#if editable}}
     <div class="scrpg-challenge-actions"><button type="button" data-challenge-action="add" {{#if maxRows}}disabled{{/if}}><i class="fa-solid fa-plus" aria-hidden="true"></i> Add Resolution Row</button></div>
     {{/if}}
     {{#if doomsday}}<p class="scrpg-challenge-device">Drop this Challenge onto Scene Initiative to give the device a turn. On its turn, an unresolved device advances the scene tracker one space.</p>{{/if}}
@@ -90,10 +101,15 @@
   <div class="scrpg-challenge-results">
     <label class="scrpg-challenge-panel"><span class="scrpg-challenge-label">Outcome</span><textarea name="system.outcome" rows="3" {{#unless editable}}readonly{{/unless}}>{{plan.outcome}}</textarea></label>
     <label class="scrpg-challenge-panel"><span class="scrpg-challenge-label">Trigger</span><textarea name="system.trigger" rows="3" {{#unless editable}}readonly{{/unless}}>{{plan.trigger}}</textarea></label>
-    <label class="scrpg-challenge-panel"><span class="scrpg-challenge-label">Twists</span><textarea name="system.twists" rows="3" {{#unless editable}}readonly{{/unless}}>{{plan.twists}}</textarea></label>
   </div>
 
-  <section class="scrpg-challenge-panel" data-scrpg-twist-log hidden></section>
+  <section class="scrpg-challenge-linked-twists" aria-label="Linked Twists">
+    <div data-scrpg-twist-log hidden></div>
+    {{#if plan.twists}}<details class="scrpg-challenge-panel scrpg-challenge-legacy-twists">
+      <summary>Earlier Twist Notes</summary>
+      <p>{{plan.twists}}</p>
+    </details>{{/if}}
+  </section>
 
   <section class="scrpg-challenge-panel scrpg-challenge-link" {{#if editable}}{{#if linkSetup}}data-challenge-drop{{/if}}{{/if}}>
     <h2>Next Challenge</h2>

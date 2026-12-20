@@ -238,6 +238,7 @@ export const MODEL_DEFAULTS = {
             "consequences": "",
             "challengeType": "easy",
             "resolutionRows": [],
+            "oneSuccessPerRound": false,
             "outcome": "",
             "trigger": "",
             "twists": "",

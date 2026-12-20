@@ -96,7 +96,9 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
                 kind:new fields.StringField({required:true,nullable:false,choices:["success","timer","or"],initial:"success"}),
                 label:new fields.StringField({required:true,nullable:false,blank:true,trim:false,initial:""}),
                 count:marks(1),
-                checked:marks(0)
+                checked:marks(0),
+                useSceneTracker:new fields.BooleanField({required:true,nullable:false,initial:false}),
+                trackerNote:new fields.StringField({required:true,nullable:false,blank:true,trim:false,initial:""})
             });
             return [key,new fields.ArrayField(row,{...options,maxLength:24})];
         }
