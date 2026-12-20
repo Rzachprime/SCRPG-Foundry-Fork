@@ -256,13 +256,22 @@
     letter-spacing: .035em;
 }
 .scrpg-npc .npc-member-detail h4 { margin: .45rem 0 .15rem; }
-.scrpg-npc .npc-member-detail .npc-roster-detail-art {
-    float: inline-start;
-    inline-size: clamp(4rem, 22%, 8rem);
-    max-block-size: 11rem;
-    object-fit: contain;
-    margin: .2rem .75rem .5rem 0;
+.scrpg-npc .npc-member-detail-spread {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+    align-items: start;
 }
+.scrpg-npc .npc-member-detail-spread.has-art {
+    grid-template-columns: clamp(4rem, 24%, 9rem) minmax(0, 1fr);
+}
+.scrpg-npc .npc-member-detail .npc-roster-detail-art {
+    display: block;
+    inline-size: 100%;
+    max-block-size: 12rem;
+    object-fit: contain;
+}
+.scrpg-npc .npc-member-detail-copy h4:first-child { margin-block-start: 0; }
 .scrpg-npc [data-roster-disclosure] > summary {
     cursor: pointer;
     font-weight: 700;

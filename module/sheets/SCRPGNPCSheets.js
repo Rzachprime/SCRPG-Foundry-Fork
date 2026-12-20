@@ -468,6 +468,7 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         const focus = this._rosterFocus;
         this._rosterFocus = undefined;
         if (focus?.detail) html.find("[data-roster-detail-focus]")[0]?.focus();
+        else if (focus?.heading) html.find("[data-roster-heading]")[0]?.focus();
         else if (focus?.key) {
             [...html.find("[data-roster-defeated]")]
                 .find(element => element.dataset.rosterDefeated === focus.key)?.focus();
@@ -486,7 +487,10 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             const next = changeRosterSlot(live.memberCards, live.counts, live.defeatedCount,
                 currentSlot, action, live.dieType);
             if (!next) return false;
-            if (action === "remove" && this._rosterSelection === slot.key) this._rosterSelection = undefined;
+            if (action === "remove" && this._rosterSelection === slot.key) {
+                this._rosterSelection = undefined;
+                this._rosterFocus = {heading: true};
+            }
             if (focus && slot.card) this._rosterFocus = {key: slot.key};
             return this.actor.update({"system.counts": next.counts, "system.defeatedCount": next.defeated,
                 "system.memberCards": next.cards});

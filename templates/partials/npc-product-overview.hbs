@@ -18,7 +18,7 @@
 </header>
 {{#if productGroup}}
 <section class="npc-section npc-horde-roster">
-    <h3>Minion Control roster</h3>
+    <h3 data-roster-heading tabindex="-1">Minion Control roster</h3>
     <p><strong>{{occupancy}} / {{capacity}} slots occupied</strong> &middot; {{activeCount}} active &middot; {{system.defeatedCount}} knocked out. The group uses its own shared abilities.</p>
     {{#if editable}}<p class="npc-roster-drop">Drop an Individual Minion actor here to add one member at its die rating. The banner count is a display note, not a spawn control.</p>{{/if}}
     {{#if overCapacity}}<p>This older group exceeds {{capacity}} roster slots. Remove members before adding more.</p>{{/if}}
@@ -47,8 +47,10 @@
 {{#if memberDetail}}
 <section class="npc-section npc-member-detail" aria-label="Selected minion">
   <h3 data-roster-detail-focus tabindex="-1">{{memberDetail.name}}</h3>
-  <p><strong>Roster:</strong> {{memberDetail.status}}{{#if memberDetail.card.die}} &middot; Current rating {{memberDetail.card.die}}{{/if}}</p>
+  <p><strong>Roster:</strong> {{memberDetail.status}}{{#if memberDetail.knockedOut}}{{#if memberDetail.card.die}} &middot; Restores at {{memberDetail.card.die}}{{/if}}{{/if}}</p>
+  <div class="npc-member-detail-spread{{#if memberDetail.portrait}} has-art{{/if}}">
   {{#if memberDetail.portrait}}<img class="npc-roster-detail-art" src="{{memberDetail.portrait}}" alt="" />{{/if}}
+  <div class="npc-member-detail-copy">
   {{#if memberDetail.sourceAvailable}}
     <h4>Description</h4><p class="npc-rules">{{memberDetail.description}}</p>
     <h4>Abilities</h4>
@@ -63,10 +65,12 @@
     <p>{{#if memberDetail.card}}The source actor is unavailable. You can still manage this roster entry.{{else}}This member came from a saved group count and has no linked Individual Minion actor.{{/if}}</p>
   {{/if}}
   {{#if editable}}<button type="button" data-npc-action="remove-roster-member" data-slot-key="{{memberDetail.key}}">Remove from roster</button>{{/if}}
+  </div>
+  </div>
 </section>
 {{/if}}
 <details class="npc-section" data-roster-disclosure="appearance" {{#if appearanceOpen}}open{{/if}}>
-  <summary>Group artwork, description and shared abilities</summary>
+  <summary>Group artwork, description, powers and abilities</summary>
 {{/if}}
 <div class="npc-product-spread{{#if productLargeArt}} npc-product-spread-large{{/if}}">
   <aside class="npc-product-art">
