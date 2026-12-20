@@ -109,15 +109,59 @@
       {{/if}}
       {{/if}}{{/if}}
 
-      {{#if hasAbilityRows}}
+      {{#if red}}
+      <section class="hero-create-panel hero-create-red">
+        <h2>Red Abilities by Category</h2>
+        <p>Select an Ability to read it, then click Apply to add a copy to this Hero.</p>
+        {{#each redGroups}}
+        <section class="hero-create-red-group" aria-label="{{category}}">
+          <h3>{{category}}</h3>
+          <ul class="hero-create-red-options">
+            {{#each entries}}
+            <li>
+              <button type="button" data-action="previewRed" data-creation-uuid="{{uuid}}"
+                aria-expanded="{{#if active}}true{{else}}false{{/if}}" {{#if @root.busy}}disabled{{/if}}>
+                <span>{{name}}</span>{{#if custom}}<small>Custom</small>{{/if}}
+              </button>
+              {{#if owned.length}}<span hidden data-red-owned-count="{{owned.length}}"></span>{{/if}}
+            </li>
+            {{/each}}
+          </ul>
+          {{#if detail}}
+          <article class="hero-create-red-preview" aria-label="{{detail.name}} preview" tabindex="-1" data-creation-red-preview>
+            <header class="hero-create-profile">
+              <div><h4>{{detail.name}}</h4>{{#if detail.ref}}<small>{{detail.ref}}</small>{{/if}}{{#if detail.custom}}<small>Custom Ability</small>{{/if}}</div>
+              {{#unless detail.ownedOnly}}<button type="button" data-action="applyRed" data-creation-uuid="{{detail.uuid}}" {{#if @root.busy}}disabled{{/if}}>Apply</button>{{/unless}}
+            </header>
+            <div class="hero-create-red-description">{{#if detail.description}}{{{detail.description}}}{{else}}<p>No description is available.</p>{{/if}}</div>
+            {{#if detail.owned.length}}
+            <div class="hero-create-red-owned">
+              <strong>Copies on this Hero</strong>
+              <ul>
+                {{#each detail.owned}}
+                <li>
+                  <span>{{name}}</span>
+                  <button type="button" data-action="removeRed" data-creation-owned-id="{{id}}" data-creation-uuid="{{../detail.uuid}}"
+                    title="Remove this copy of {{name}}" aria-label="Remove this copy of {{name}}" {{#if @root.busy}}disabled{{/if}}><span aria-hidden="true">&times;</span></button>
+                </li>
+                {{/each}}
+              </ul>
+            </div>
+            {{/if}}
+          </article>
+          {{/if}}
+        </section>
+        {{else}}<p>No visible Red Abilities. Enable a Hero creation library containing them.</p>{{/each}}
+      </section>
+      {{else if hasAbilityRows}}
       <section class="hero-create-panel hero-create-abilities">
-        <h2>{{#if red}}Red Abilities by Category{{else}}Available Abilities{{/if}}</h2>
+        <h2>Available Abilities</h2>
         <p>Check the Abilities you want, then click Add Selected, or drag them individually to the Hero sheet. Copies with the same name are allowed.</p>
         {{#each abilityGroups}}
         <fieldset><legend>{{category}}</legend>
           {{#each entries}}
           <label><input type="checkbox" data-creation-ability value="{{uuid}}" {{#if checked}}checked{{/if}} {{#if @root.busy}}disabled{{/if}}>
-            <span draggable="true" data-creation-drag="item" data-creation-drag-key="{{uuid}}" title="Drag {{name}} to the Hero sheet">{{name}}{{#unless @root.red}}{{#if actionType}} <small>{{actionType}}</small>{{/if}}{{/unless}}</span>
+            <span draggable="true" data-creation-drag="item" data-creation-drag-key="{{uuid}}" title="Drag {{name}} to the Hero sheet">{{name}}{{#if actionType}} <small>{{actionType}}</small>{{/if}}</span>
           </label>
           {{/each}}
         </fieldset>
@@ -127,7 +171,7 @@
           <button type="button" data-action="abilities" {{#unless selectedCount}}disabled{{/unless}} {{#if busy}}disabled{{/if}}>Add Selected</button>
         </div>
       </section>
-      {{else if red}}<p>No visible Red Abilities. Enable a Hero creation library containing them.</p>{{/if}}
+      {{/if}}
       {{#if unresolved}}<p>Some printed Ability entries could not be found in the available compendiums. Check the source or refresh the library.</p>{{/if}}
       {{#if initialRoll}}
       <section class="hero-create-panel hero-create-roll">

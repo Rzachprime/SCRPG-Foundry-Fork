@@ -2,6 +2,8 @@ import {
     distinctHeroCreationOptions, heroCreationOffers, heroCreationPrinciples, heroCreationProfile, heroCreationRollTable, heroCreationTraits, loadHeroCreationCatalog, resolveHeroCreationItem
 } from "../hero-creation-catalog.js";
 import { applyHeroCreationOption, appendHeroCreationAbilities } from "../hero-creation-apply.js";
+import {isRedWizardAbility,ownedRedAbility,redAbilityRows} from "../hero-creation-red.js";
+import {normalizeSearch} from "../compendium-browser-index.js";
 
 const TABS = Object.freeze([
     {id:"backgrounds", title:"Backgrounds", field:"background", label:"Background", incoming:"Background"},
@@ -39,8 +41,16 @@ const dieRows = dice => diceList(dice).map(die => ({die,label:die.toUpperCase()}
 function traitRows(catalog,profile) {
     const recommendations=heroCreationTraits(catalog,profile);
     const list = (rows, suggested, traitType) => {
-        const recommended=new Set(suggested.map(row=>row.uuid ?? row.id));
-        return rows.map(row=>({...row,traitType,suggested:recommendations.guided && recommended.has(row.uuid ?? row.id)}))
+        const nameKey=row=>normalizeSearch(row.name);
+        const recommended=new Set(suggested.map(nameKey));
+        const byName=new Map();
+        for(const row of rows) {
+            const key=nameKey(row);
+            const previous=byName.get(key);
+            const score=value=>Number(Boolean(value.packId))*2+Number(Boolean(value.category));
+            if (key && (!previous || score(row)>score(previous))) byName.set(key,row);
+        }
+        return [...byName.values()].map(row=>({...row,traitType,suggested:recommendations.guided && recommended.has(nameKey(row))}))
             .sort((a,b)=>Number(b.suggested)-Number(a.suggested));
     };
     return {power:list(catalog.powers ?? [],recommendations.powers,"power"),
@@ -144,6 +154,9 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
                 trait(event,target){return this.addTrait(target.dataset.creationTraitKey);},
                 principle(){return this.choosePrinciple();},
                 abilities(){return this.addSelected();},
+                previewRed(event,target){return this.previewRedAbility(target.dataset.creationUuid);},
+                applyRed(event,target){return this.applyRedAbility(target.dataset.creationUuid);},
+                removeRed(event,target){return this.removeRedAbility(target.dataset.creationUuid,target.dataset.creationOwnedId);},
                 roll(event,target){return this.rollNext(target.dataset.creationRoll);},
                 postPowerDice(){return this.postPowerSourceDice();},
                 async refresh(){if(this.busy)return;this.catalog=null;return this.render();}
@@ -208,7 +221,7 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             this.restoreOpenDetails = [...(this.element?.querySelectorAll?.("details[data-creation-disclosure][open]") ?? [])]
                 .map(element=>element.dataset.creationDisclosure);
             const offers=profile ? this.deps.offers(catalog,profile) : {};
-            const groups=(this.tab==="red" ? catalog.redGroups ?? [] : [
+            const groups=(this.tab==="red" ? [] : [
                 {category:"Green",entries:offers.green ?? []},
                 {category:"Yellow",entries:offers.yellow ?? []},
                 {category:"Red",entries:offers.red ?? []}
@@ -222,8 +235,9 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
                 distinctHeroCreationOptions([profile,...optionsForTab],profile.uuid) : optionsForTab;
             this.dragRows=new Map([...visibleSourceRows,...visible,...traits.power,...traits.quality].map(row=>[row.uuid || row.id,row]));
             const roll=this.rollOptions(profile);
+            const redGroups=this.tab==="red" ? await this.prepareRedGroups(catalog) : [];
             return {...parent, name:this.actor.name, tab:this.tab, tabs:TABS.map(item=>({...item,active:item.id===this.tab})),
-                red:this.tab==="red", personality:this.tab==="personalities", note:PROCEDURAL_NOTES[this.tab],
+                red:this.tab==="red", redGroups, personality:this.tab==="personalities", note:PROCEDURAL_NOTES[this.tab],
                 options:visibleSourceRows.map(row=>({...row,active:row.uuid===this.focusedUuid,ref:sourceRef(row)})),
                 profile:sourceRender(profile), hasProfile:Boolean(profile), current:tab.field ? this.actor.system[tab.field] : "",
                 currentField:tab.label, eligiblePrinciples:this.principles.length,
@@ -272,6 +286,12 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             const root=this.element;
             if (!root?.addEventListener) return;
             const form=root.querySelector(".hero-create-wizard");
+            if (this.openRedPreview) {
+                this.openRedPreview=false;
+                const preview=form?.querySelector("[data-creation-red-preview]");
+                preview?.focus?.({preventScroll:true});
+                preview?.scrollIntoView?.({block:"nearest"});
+            }
             for (const detail of form?.querySelectorAll("details[data-creation-disclosure]") ?? []) {
                 detail.open=this.restoreOpenDetails?.includes(detail.dataset.creationDisclosure) ?? false;
             }
@@ -417,7 +437,65 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             });
         }
 
+        async prepareRedGroups(catalog) {
+            const groups=redAbilityRows(this.actor,catalog);
+            this.redRows=new Map(groups.flatMap(group=>group.entries.map(row=>[row.uuid,row])));
+            const selected=this.redRows.get(this.focusedRedUuid);
+            let detail=null;
+            if (selected) {
+                const source=await this.resolveRedSource(selected);
+                if (source && eligibleRead(this.actor,game.user)) {
+                    const description=await foundry.applications.ux.TextEditor.implementation.enrichHTML(source.system.gameText ?? "",
+                        {relativeTo:source,secrets:false});
+                    detail={...selected,ref:selected.custom ? "" : sourceRef(selected),description};
+                }
+            }
+            return groups.map(group=>({...group,entries:group.entries.map(row=>({...row,active:row.uuid===this.focusedRedUuid})),
+                detail:detail?.category===group.category ? detail : null}));
+        }
+
+        async resolveRedSource(row) {
+            if (row.ownedOnly) return ownedRedAbility(this.actor,row.owned[0]?.id);
+            const item=await this.deps.resolve(row);
+            return canReadItem(item,game.user) && isRedWizardAbility(item) ? item : null;
+        }
+
+        async previewRedAbility(uuid) {
+            if (this.tab!=="red" || this.busy || !this.redRows?.has(uuid)) return;
+            this.focusedRedUuid=this.focusedRedUuid===uuid ? null : uuid;
+            this.openRedPreview=Boolean(this.focusedRedUuid);
+            return this.render();
+        }
+
+        async applyRedAbility(uuid) {
+            if (this.tab!=="red" || this.focusedRedUuid!==uuid) return;
+            const row=this.redRows?.get(uuid);
+            if (!row || row.ownedOnly) return;
+            return this.perform(async()=>{
+                const item=await this.resolveRedSource(row);
+                if (!item || !eligibleRead(this.actor,game.user)) throw Error("This Red Ability is no longer available.");
+                const result=await this.operations.abilities(this.actor,[item]);
+                if (!result?.length) throw Error("The Red Ability was not added.");
+                return "Added "+item.name+" to the Hero sheet.";
+            });
+        }
+
+        async removeRedAbility(uuid,id) {
+            if (this.tab!=="red" || !this.redRows?.get(uuid)?.owned.some(row=>row.id===id)) return;
+            return this.perform(async()=>{
+                const item=ownedRedAbility(this.actor,id);
+                if (!item) return "This ability is no longer on the Hero sheet.";
+                if (!await foundry.applications.api.DialogV2.confirm({window:{title:"Remove Red Ability?"},rejectClose:false,
+                    content:"<p>Remove "+escape(item.name)+" from this Hero sheet? The library entry will stay available.</p>",yes:{label:"Remove"}})) return;
+                if (!eligibleRead(this.actor,game.user) || ownedRedAbility(this.actor,id)!==item) return;
+                const removed=await this.actor.deleteEmbeddedDocuments("Item",[id]);
+                if (!removed?.length) throw Error("The Red Ability could not be removed.");
+                return "Removed "+item.name+" from this Hero sheet.";
+            });
+        }
+
         async addSelected() {
+            if (this.tab==="red") return;
             const choices=[...this.selected].map(uuid=>this.abilityRows.get(uuid)).filter(Boolean);
             if (!choices.length) return;
             return this.perform(async()=>{

@@ -1,4 +1,5 @@
 import {bindEnvironmentSheet,prepareEnvironmentView} from "./environment-sheet.js";
+import {isCustomHeroAbility} from "../hero-creation-catalog.js";
 import { BASIC_ACTIONS } from "../npcs/rules.js";
 import { planningRoster, bindEncounterRoster } from "./SCRPGEncounterSheets.js";
 import { planningDifficulty, sceneQuickReference, sceneTurnTransition } from "../encounter-planning.js";
@@ -155,7 +156,10 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
                 mods.push(i)
             }
             else if (i.type === 'ability') {
-                if (this.actor.type === "hero") i.hasTraitBindings = traitBindingTags(i.system.gameText).length > 0;
+                if (this.actor.type === "hero") {
+                    i.hasTraitBindings = traitBindingTags(i.system.gameText).length > 0;
+                    i.isCustomHeroAbility = isCustomHeroAbility(this.actor.items.get?.(i._id ?? i.id) ?? i);
+                }
                 abilities.push(i)
             }
         }

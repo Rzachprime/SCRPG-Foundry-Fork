@@ -61,6 +61,8 @@ test("Hero creation window wires real catalog and native apply entry points with
     const diceCard=hb.compile(await load("templates/chat/hero-creation-dice.hbs"));
     const power=item("power","Strength","power",{category:"Athletic"},{dieType:"d4"});
     const quality=item("quality","History","quality",{category:"Information"},{dieType:"d4"});
+    const duplicatePower=item("power-copy","Strength","power",{category:"Athletic",source:"Core Rulebook"},{dieType:"d4"});
+    const duplicateQuality=item("quality-copy","History","quality",{category:"Information",source:"Core Rulebook"},{dieType:"d4"});
     const baseline={source:"Sentinel Comics RPG Core Rulebook",page:51,referenceChartPage:48,rollIndex:18};
     const background=item("bg","Traveler","backgrounds",{...baseline,eligibility:"History or any Information quality",
         assignmentDice:["d8","d10"],nextStepDice:["d10","d10"],principleCategory:"Responsibility"});
@@ -73,8 +75,9 @@ test("Hero creation window wires real catalog and native apply entry points with
     const unrelated=item("other","Unrelated Principle","principles",{category:"Expertise"});
     const red1=item("red1","Rally","ability",{category:"Athletic",audience:"hero"},{aux:"red",type:"A",gameText:"<p>First effect.</p>"});
     const red2=item("red2","Rally","ability",{category:"Mental",audience:"hero"},{aux:"red",type:"A",gameText:"<p>Second effect.</p>"});
+    const custom=item("my-custom","My Custom Move","ability",{custom:true},{aux:"green",type:"A",gameText:"<p>Custom text.</p>"});
     const source=item("src","Training","powerSources",{...baseline,referenceChartPage:56,nextStepDice:["d10","d6"],abilityIds:[red1.id]});
-    const worldItems=new Map([power,quality,background,archetype,personality,duplicatePersonality,principle,unrelated,red1,red2,source].map(i=>[i.id,i]));
+    const worldItems=new Map([power,quality,duplicatePower,duplicateQuality,background,archetype,personality,duplicatePersonality,principle,unrelated,red1,red2,custom,source].map(i=>[i.id,i]));
     const hero={id:"OwnedHero",name:"Preview Hero",type:"hero",isOwner:true,canUserModify:()=>true,
         system:{personality:"Former",statusDie:{green:"d4",yellow:"d4",red:"d4"}},items:[],
         async update(data){updates.push(data);for(const [k,v] of Object.entries(data)) this.system[k.split(".").at(-1)]=v;},
@@ -82,6 +85,10 @@ test("Hero creation window wires real catalog and native apply entry points with
             assert.equal(type,"Item");
             const result=docs.map(data=>({...data,id:"created"+(++counter),getFlag:()=>null}));
             this.items.push(...result);return result;
+        },async deleteEmbeddedDocuments(type,ids){
+            assert.equal(type,"Item");
+            const old=this.items.filter(item=>ids.includes(item.id));
+            this.items=this.items.filter(item=>!ids.includes(item.id)); return old;
         }};
     const updates=[],rolls=[],posts=[];
     let counter=0, confirmed=false, popup="";
@@ -96,6 +103,7 @@ test("Hero creation window wires real catalog and native apply entry points with
     }
     globalThis.foundry={applications:{api:{ApplicationV2:App,HandlebarsApplicationMixin:Base=>Base,
         DialogV2:{async confirm(){return confirmed;},async input({content}) {popup=content;return {uuid:principle.uuid,slot:"2"};}}},
+        ux:{TextEditor:{implementation:{async enrichHTML(value,options){assert.equal(options.secrets,false);return value;}}}},
         handlebars:{async renderTemplate(path,data){return path.endsWith("hero-creation-dice.hbs")?diceCard(data):choose(data);}}},
         dice:{Roll:class {constructor(formula){this.formula=formula;}
             async evaluate(){this.total=18;this.dice=[{results:[{result:10},{result:8}]}];return this;}
@@ -119,7 +127,9 @@ test("Hero creation window wires real catalog and native apply entry points with
         const html=render(app.context);
         assert.match(html,/Choose a Responsibility Principle/);
         assert.match(html,/data-creation-drag="die" data-creation-drag-key="d8"/);
-        assert.match(html,/data-creation-trait-key="Item.quality"/);
+        assert.equal(app.context.traits.quality.filter(row=>row.name==="History").length,1);
+        const history=app.context.traits.quality.find(row=>row.name==="History");
+        assert.ok(html.includes('data-creation-trait-key="'+history.uuid+'"'));
         assert.match(html,/class="hero-create-source-label">Traveler - Core Rulebook page 51<\/span>/);
         assert.match(html,/<summary>Manual Dice<\/summary>/);
         assert.match(html,/Post Power Source Dice to Chat/);
@@ -131,8 +141,8 @@ test("Hero creation window wires real catalog and native apply entry points with
         assert.match(popup,/Principle of Responsibility/);
         assert.doesNotMatch(popup,/Unrelated Principle/);
         assert.equal(updates[1]["system.secondPrinciple.name"],principle.name);
-        await app.addTrait(quality.uuid);
-        await app.addTrait(quality.uuid);
+        await app.addTrait(history.uuid);
+        await app.addTrait(history.uuid);
         assert.equal(hero.items.filter(i=>i.name==="History").length,2);
         const before=updates.length;
         await app.rollNext("background");
@@ -162,12 +172,31 @@ test("Hero creation window wires real catalog and native apply entry points with
         assert.match(redHtml,/Athletic/);
         assert.match(redHtml,/Mental/);
         assert.doesNotMatch(redHtml,/First effect|Second effect/);
-        app.selected.add(red1.uuid);
-        app.selected.add(red2.uuid);
-        await app.addSelected();
-        assert.equal(hero.items.filter(i=>i.name==="Rally").length,2);
+        assert.doesNotMatch(redHtml,/data-creation-ability/);
+        assert.match(redHtml,/Hallmark[\s\S]+My Custom Move[\s\S]+Custom/);
+        await app.previewRedAbility(red1.uuid);
+        const preview=render(app.context);
+        assert.match(preview,/First effect/);
+        assert.doesNotMatch(preview,/Second effect/);
+        await app.applyRedAbility(red1.uuid);
+        await app.applyRedAbility(red1.uuid);
+        let copies=hero.items.filter(i=>i.name==="Rally");
+        assert.equal(copies.length,2);
+        assert.match(render(app.context),/data-creation-owned-id=/);
+        await app.removeRedAbility(red1.uuid,copies[0].id);
+        copies=hero.items.filter(i=>i.name==="Rally");
+        assert.equal(copies.length,1);
+        assert.equal(copies[0].flags.scrpg.heroCreation.sourceUuid,red1.uuid);
+        await app.previewRedAbility(custom.uuid);
+        await app.applyRedAbility(custom.uuid);
+        const green=hero.items.find(row=>row.name==="My Custom Move");
+        assert.equal(green.system.aux,"green");
+        assert.equal(green.flags.scrpg.custom,true);
+        assert.equal(app.context.redGroups.find(group=>group.category==="Hallmark").entries.filter(row=>row.name==="My Custom Move").length,1);
         const archetypeApp=await openHeroCreationWizard(hero,{source:archetype});
         assert.equal(archetypeApp.context.roll.label,"Personality");
+        assert.equal(archetypeApp.context.traits.power.filter(row=>row.name==="Strength").length,1);
+        assert.equal(archetypeApp.context.traits.quality.filter(row=>row.name==="History").length,1);
         assert.equal(archetypeApp.context.roll.formula,"1d10 + 1d10");
         if(process.env.SCRPG_HERO_CREATION_PREVIEW) {
             const css=await load("dist/hero-creation.css");

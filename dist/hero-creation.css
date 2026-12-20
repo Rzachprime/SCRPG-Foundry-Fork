@@ -139,3 +139,72 @@
     border: 1px solid #926049;
 }
 .scrpg-power-dice-options > span[draggable] { cursor: grab; }
+
+/* Red choices keep the entire category visible and expand one reading panel beneath it. */
+.scrpg-hero-creation .hero-create-red-group {
+    min-width:0;
+    padding:.35rem;
+    border:1px solid var(--hero-create-edge);
+    background:#fff9f3;
+}
+.scrpg-hero-creation .hero-create-red-group > h3 {
+    margin:0 0 .3rem;
+    padding:.18rem .38rem;
+    border:0;
+    color:#fff;
+    background:radial-gradient(#45132368 1px,transparent 1.3px) 0 0/6px 6px,
+        linear-gradient(100deg,#ab374d,var(--hero-create-red) 75%);
+    font:1.25rem "SCRPG Bangers",Impact,sans-serif;
+    letter-spacing:.04em;
+}
+.scrpg-hero-creation .hero-create-red-group .hero-create-red-options {
+    list-style:none;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));
+    gap:.25rem;
+    padding:0;
+}
+.scrpg-hero-creation .hero-create-red-options li { min-width:0; }
+.scrpg-hero-creation .hero-create-red-options button {
+    display:flex;align-items:center;justify-content:space-between;gap:.25rem;
+    width:100%;min-height:1.85rem;line-height:1.15;text-align:left;
+    white-space:normal;overflow-wrap:anywhere;padding:.24rem .36rem;background:#fff;
+}
+.scrpg-hero-creation .hero-create-red-options button[aria-expanded="true"] {
+    background:#f2d9df;
+    border-color:var(--hero-create-red);
+    box-shadow:inset 3px 0 var(--hero-create-red);
+}
+.scrpg-hero-creation .hero-create-red-options button small { flex:none;font-size:.68rem; }
+.scrpg-hero-creation .hero-create-red-preview {
+    margin-top:.45rem;
+    border:1px solid var(--hero-create-red);
+    background:#fffefa;
+    overflow-wrap:anywhere;
+}
+.scrpg-hero-creation .hero-create-red-preview .hero-create-profile { background:#f2d9df; }
+.scrpg-hero-creation .hero-create-red-preview h4 {
+    margin:0;font:1.45rem "SCRPG Bangers",Impact,sans-serif;letter-spacing:.04em;
+}
+.scrpg-hero-creation .hero-create-red-preview header small { display:block; }
+.scrpg-hero-creation .hero-create-red-description { padding:.5rem; }
+.scrpg-hero-creation .hero-create-red-description :is(p,ul,ol):not(:first-child) { margin-top:.4rem; }
+.scrpg-hero-creation .hero-create-red-owned { border-top:1px solid #e0bcc4;padding:.4rem .5rem; }
+.scrpg-hero-creation .hero-create-red-owned ul { list-style:none;padding:0; }
+.scrpg-hero-creation .hero-create-red-owned li {
+    display:flex;align-items:center;justify-content:space-between;gap:.55rem;
+    min-height:1.8rem;padding:.15rem 0;
+}
+.scrpg-hero-creation .hero-create-red-owned li + li { border-top:1px solid #ead9dd; }
+.scrpg-hero-creation .hero-create-red-owned button { flex:none;min-width:1.85rem;color:#762136; }
+
+.scrpg-hero-custom-ability {
+    display: inline-block;
+    padding: 0 .24rem;
+    border: 1px solid #927346;
+    border-radius: .2rem;
+    background: #f8dc9d;
+    color: #29212a;
+    font-size: .72rem;
+    font-weight: 700;
+}

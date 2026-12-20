@@ -75,7 +75,7 @@
                 {{/if}}
             </div>
             <div class="ability-item-child">
-                {{name}}
+                {{name}} {{#if ability.isCustomHeroAbility}}<span class="scrpg-hero-custom-ability" title="Custom Ability (Hallmark)">Custom</span>{{/if}}
             </div>
             <div class="ability-item-child">
                 <div title="{{getLocalizeAbilityTypeTooltip system.type}}">{{getLocalizeAbilityTypeDescription

@@ -1,4 +1,5 @@
 import {applyHeroMechanic,validateHeroMechanicSources} from "./sheets/hero-form-controls.js";
+import {isCustomHeroAbility} from "./hero-creation-catalog.js";
 import { sceneStatusUpdate } from "./scene.js";
 
 const SOURCE_FIELDS = Object.freeze({backgrounds:"background",powerSources:"powerSource",archetypes:"archetype",personality:"personality"});
@@ -121,6 +122,14 @@ export function heroCreationAbilitySource(source) {
     if (data.type !== "ability" || !name) throw new Error("Every selected item must be a named Ability.");
     // Inline the native document's content, not its previous parent's identity or bindings.
     const flags = data.flags?.scrpg ? {scrpg:structuredClone(data.flags.scrpg)} : {};
+    if (isCustomHeroAbility(source)) {
+        flags.scrpg ??= {};
+        flags.scrpg.custom = true;
+    }
+    if (/^(?:Item|Compendium)\.[\w.-]+$/.test(source.uuid ?? "")) {
+        flags.scrpg ??= {};
+        flags.scrpg.heroCreation = {...flags.scrpg.heroCreation,sourceUuid:source.uuid};
+    }
     return {name,type:"ability",...(typeof data.img === "string" && data.img ? {img:data.img} : {}),
         system:{...structuredClone(data.system ?? {}),traitBindings:[]},flags};
 }
