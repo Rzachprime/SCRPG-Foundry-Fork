@@ -44,6 +44,26 @@ test("searches by title and structured filters without fetching document bodies"
         {type:"Actor", uuid:"Compendium.module.terror.Actor.1000000000000001"});
 });
 
+test("identifies the actual supplement folder, not all packs with the same source",async()=>{
+    const oldDirectory={name:"Dawn",folder:{name:"Supplemental Material",folder:{name:"Heroes"}}};
+    const newDirectory={name:"Other Book",folder:{name:"Supplements"}};
+    const adventure=pack("library.adventure",true,"Item",[
+        fixture("Narrative Ability","ability",{aux:"red"},{source:"Dawn"})
+    ]);
+    const supplemental=pack("library.supplement",true,"Item",[
+        fixture("Supplemental Ability","ability",{aux:"green"},{source:"Dawn"})
+    ]);
+    supplemental.folder=oldDirectory;
+    const other=pack("library.other",true,"Item",[
+        fixture("Bonus Ability","ability",{aux:"green"},{source:"Other Book"})
+    ]);
+    other.folder=newDirectory;
+    const {entries}=await buildBrowserIndex([adventure,supplemental,other]);
+    assert.deepEqual(browserOptions(entries,"supplement"),["Dawn","Other Book"]);
+    assert.deepEqual(filterBrowserEntries(entries,{supplement:"Dawn",query:"supplements"}).map(x=>x.name),["Supplemental Ability"]);
+    assert.equal(filterBrowserEntries(entries,{source:"Dawn"}).length,2);
+});
+
 test("ignores hidden packs, even when permissions change before an index arrives", async () => {
     const secret = pack("module.secret", false, "Item", [fixture("Spoiler","power",{}, {})]);
     const macros = pack("module.macros", true, "Macro", []);

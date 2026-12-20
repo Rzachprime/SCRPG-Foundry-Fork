@@ -13,6 +13,7 @@
     gap: .5rem;
 }
 .scrpg-compendium-filters label { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.scrpg-compendium-filters label[hidden] { display: none; }
 .scrpg-compendium-filters :is(input, select) { min-width: 0; width: 100%; }
 .scrpg-compendium-search { grid-column: 1 / -1; }
 .scrpg-compendium-toolbar, .scrpg-compendium-page { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }

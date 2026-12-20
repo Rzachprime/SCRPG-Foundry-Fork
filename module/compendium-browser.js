@@ -5,7 +5,7 @@ import {
 import {canInstallCompendiumContent} from "./compendium-content-installer-logic.js";
 
 const PAGE_SIZE = 50;
-const FILTER_FIELDS = ["kind", "source", "zone", "action", "basicActions"];
+const FILTER_FIELDS = ["kind", "source", "supplement", "zone", "action", "basicActions"];
 const TEMPLATE = "systems/scrpg/templates/apps/compendium-browser.hbs";
 const LAUNCHER = "[data-scrpg-compendium-browser]";
 const packageTitle = pack => game.modules.get(pack.metadata.packageName)?.title
@@ -45,7 +45,8 @@ function appendEntry(tbody, entry) {
     if (qualifiers.length) appendSubline(detail, qualifiers.join(" · "));
 
     const source = cell(row, entry.page ? entry.source + " · p. " + entry.page : entry.source);
-    if (entry.packName !== entry.source) appendSubline(source, entry.packName);
+    if (entry.supplement) appendSubline(source, ["Supplements", entry.supplement, entry.packName].join(" / "));
+    else if (entry.packName !== entry.source) appendSubline(source, entry.packName);
 }
 
 function appendSubline(parent, text) {
@@ -79,7 +80,7 @@ export function registerCompendiumBrowser({openContentInstaller} = {}) {
 
         #entries = [];
         #entryByUuid = new Map();
-        #filters = {query: "", kind: "", source: "", zone: "", action: "", basicActions: ""};
+        #filters = {query: "", kind: "", source: "", supplement: "", zone: "", action: "", basicActions: ""};
         #page = 0;
         #generation = 0;
         #loading = false;
@@ -156,8 +157,16 @@ export function registerCompendiumBrowser({openContentInstaller} = {}) {
                 const select = root.querySelector('select[name="' + field + '"]');
                 const choices = browserOptions(entries, field);
                 if (!choices.includes(this.#filters[field])) this.#filters[field] = "";
-                select.replaceChildren(new Option(select.dataset.allLabel, ""),
-                    ...choices.map(value => new Option(value, value)));
+                const options = choices.map(value => new Option(value, value));
+                if (field === "supplement") {
+                    select.closest("label").hidden = !options.length;
+                    const group = document.createElement("optgroup");
+                    group.label = "Supplements";
+                    group.append(...options);
+                    select.replaceChildren(new Option(select.dataset.allLabel, ""), group);
+                } else {
+                    select.replaceChildren(new Option(select.dataset.allLabel, ""), ...options);
+                }
                 select.value = this.#filters[field];
             }
         }

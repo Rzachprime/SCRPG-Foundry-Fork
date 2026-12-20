@@ -41,7 +41,19 @@ export function displaySource(source, fallback) {
         .replace(/,\s*\d{4} \d{2} \d{2},\s*high res$/i, "").trim();
 }
 
-export function createBrowserEntry(pack, record, packageTitle) {
+export function supplementFolderPath(pack) {
+    const ancestry = [];
+    const visited = new Set();
+    for (let folder = pack.folder; folder && !visited.has(folder); folder = folder.folder) {
+        visited.add(folder);
+        const name = cleanText(folder.name);
+        if (name) ancestry.unshift(name);
+    }
+    const section = ancestry.findIndex(name => /^(?:supplements|supplemental material)$/i.test(name));
+    return section >= 0 && section < ancestry.length - 1 ? ancestry.slice(section + 1).join(" / ") : "";
+}
+
+export function createBrowserEntry(pack, record, packageTitle, supplement = supplementFolderPath(pack)) {
     if (!record?._id || !record.name || !record.type) return null;
     const flag = record.flags?.scrpg ?? {};
     const system = record.system ?? {};
@@ -63,8 +75,8 @@ export function createBrowserEntry(pack, record, packageTitle) {
     const thumbnail = /^(?:icons|systems|modules|worlds)\/(?!\/)[^?#\\]+$/i.test(img) && !img.split("/").includes("..") ? img : "";
     return {
         id: record._id, uuid: pack.getUuid(record._id), documentType: pack.documentName, thumbnail,
-        packId: pack.collection, packName, name: record.name, kind, source, page, zone, action, basicActions,
-        search: normalizeSearch([record.name, kind, source, flag.source, flag.section, packName, zone, action, ...basicActions].join(" "))
+        packId: pack.collection, packName, name: record.name, kind, source, page, zone, action, basicActions, supplement,
+        search: normalizeSearch([record.name, kind, source, flag.source, flag.section, packName, supplement && "Supplements " + supplement, zone, action, ...basicActions].join(" "))
     };
 }
 
@@ -80,8 +92,9 @@ export async function buildBrowserIndex(packs, packageTitle = () => "", concurre
             try {
                 const index = await pack.getIndex({fields: pack.documentName === "Item" ? ITEM_FIELDS : COMMON_FIELDS});
                 if (!isBrowsablePack(pack)) continue;
+                const supplement = supplementFolderPath(pack);
                 for (const record of index.values()) {
-                    const entry = createBrowserEntry(pack, record, packageTitle(pack));
+                    const entry = createBrowserEntry(pack, record, packageTitle(pack), supplement);
                     if (entry) entries.push(entry);
                 }
             } catch (error) {
@@ -95,10 +108,11 @@ export async function buildBrowserIndex(packs, packageTitle = () => "", concurre
     return {entries, failed};
 }
 
-export function filterBrowserEntries(entries, {query = "", kind = "", source = "", zone = "", action = "", basicActions = ""} = {}) {
+export function filterBrowserEntries(entries, {query = "", kind = "", source = "", supplement = "", zone = "", action = "", basicActions = ""} = {}) {
     const terms = normalizeSearch(query).split(" ").filter(Boolean);
     return entries.filter(entry => (!kind || entry.kind === kind)
         && (!source || entry.source === source)
+        && (!supplement || entry.supplement === supplement)
         && (!zone || entry.zone === zone)
         && (!action || entry.action === action)
         && (!basicActions || entry.basicActions.includes(basicActions))

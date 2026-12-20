@@ -38,13 +38,19 @@ const pack = {
         testUserPermission:()=>true, sheet:{render(force){opened={id,force};}}
     })
 };
+const supplemental = documents.pop();
+const supplement = {...pack, collection:"world.supplement", title:"Hero Abilities",
+    folder:{name:"Sample Supplement",folder:{name:"Supplemental Material",folder:{name:"Heroes"}}},
+    getIndex:async()=>new Map([[supplemental._id,supplemental]]),
+    getUuid:id=>"Compendium.world.supplement.Item."+id
+};
 const hiddenPack = {...pack, visible:false, collection:"world.secret", getIndex:async()=>{
     say("TEST_FAILED hidden index accessed");
     throw new Error("Hidden pack accessed");
 }};
 globalThis.Hooks = {on:(name,callback)=>callbacks.set(name,callback)};
 globalThis.foundry = {applications:{api:{ApplicationV2,HandlebarsApplicationMixin:templateMixin}}};
-globalThis.game = {packs:new Map([[pack.collection,pack],[hiddenPack.collection,hiddenPack]]),modules:new Map(),
+globalThis.game = {packs:new Map([[pack.collection,pack],[supplement.collection,supplement],[hiddenPack.collection,hiddenPack]]),modules:new Map(),
     system:{},keybindings:{register(){}},user:{isGM:false}};
 globalThis.ui = {notifications:{warn(){}}};
 try {
@@ -62,6 +68,12 @@ try {
     check(rows().length===50,"page did not cap the number of rows");
     $('[data-browser-command="next"]').click();
     check(rows().length===3,"page two did not show the remaining results");
+    const folder = $('select[name="supplement"]');
+    check(!folder.closest("label").hidden && folder.querySelector("optgroup").label==="Supplements","supplement folder missing");
+    folder.value="Sample Supplement";
+    folder.dispatchEvent(new Event("change"));
+    check(rows().length===1 && rows()[0].textContent.includes("Supplements / Sample Supplement / Hero Abilities"),"folder did not isolate the supplement with breadcrumb");
+    $('[data-browser-command="reset"]').click();
     const zone = $('select[name="zone"]');
     zone.value="Red";
     zone.dispatchEvent(new Event("change"));
@@ -84,7 +96,7 @@ try {
     entry.click();
     await flush();
     check(opened?.id==="0000000000000100" && opened.force===true,"legacy sheet entry did not open");
-    pack.visible=false;
+    supplement.visible=false;
     opened=null;
     entry.click();
     await flush();
