@@ -34,7 +34,8 @@ test("horde saves affect only original tier once and conserve active and defeate
     assert.deepEqual(groupDamageSaves(initial, "d4", 3, [4, 1]), {
         counts: { d4: 1, d6: 1, d8: 5, d10: 0, d12: 4 }, defeated: 1, downgraded: 0, unchanged: 1
     });
-    assert.equal(groupReinforce(next.counts, "d10", 14).d10, 14);
+    assert.equal(groupReinforce(next.counts, "d10", 2).d10, 2);
+    assert.throws(() => groupReinforce(next.counts, "d10", 3), /at most 12/);
     assert.equal(groupRequestedRolls(initial, "d12", 4), 4);
     assert.throws(() => groupRequestedRolls(initial, "d8", 6));
     assert.throws(() => groupRequestedRolls({ d8: 101 }, "d8", 101));
@@ -114,12 +115,12 @@ test("minion, summon, horde and hero roster templates render with shared art and
     assert.doesNotMatch(summon, /npc-product-banner|system.description|choose-product-token/);
     assert.doesNotMatch(summon, /Pay minor twist/);
     const horde = hb.compile(await source("sheets/minion-group-npc.hbs"))({
-        ...data, activeCount: 10, productGroup:true, productPerHero:true, productLabel:"Minions",
+        ...data, activeCount: 10, productGroup:true, productCanEditCount:true, productPerHero:true, productLabel:"Minions",
         buckets: [{ value: "d8", label: "d8", count: 10 }]
     });
     assert.match(horde, /10 active/);
-    assert.match(horde, /npc-product-per-hero" title="One per hero"/);
-    assert.match(horde, /system.encounterCount/);
+    assert.match(horde, /npc-product-count-picker/);
+    assert.match(horde, /system.encounterMode/);
     assert.match(horde, /system\.counts\.d8/);
     assert.match(horde, /data-npc-action="group-save"/);
     const hero = hb.compile(await source("partials/hero-summons.hbs"))({

@@ -147,3 +147,39 @@
         justify-self: center;
     }
 }
+
+.scrpg-npc .npc-product-statline .npc-product-count-picker {
+    inline-size: auto;
+    min-inline-size: 3.2rem;
+    min-block-size: 1.45rem;
+    border: 1px solid #f7c0ae;
+    background: #fff0e6;
+    color: #321b28;
+    font: 700 1rem/1 system-ui, sans-serif;
+    text-shadow: none;
+}
+.scrpg-npc .npc-product-banner .npc-product-count-picker:focus-visible { outline-color: white; }
+.scrpg-npc .npc-roster-drop {
+    padding: .45rem .6rem;
+    border: 1px dashed var(--npc-card-edge);
+}
+.scrpg-npc .npc-roster-slots {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: .24rem;
+    padding: 0;
+    margin: .5rem 0;
+}
+.scrpg-npc .npc-roster-slot {
+    display: grid;
+    place-items: center;
+    min-block-size: 1.7rem;
+    border: 1px solid var(--npc-card-edge);
+    background: #f0d5c9;
+    font: 700 .75rem/1 system-ui, sans-serif;
+}
+.scrpg-npc .npc-roster-slot.is-empty { background: transparent; border-style: dashed; }
+@container npc-product (max-width: 470px) {
+    .scrpg-npc .npc-roster-slots { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}

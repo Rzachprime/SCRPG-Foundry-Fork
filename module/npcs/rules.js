@@ -98,6 +98,30 @@ export function minionAllowedActions(commandedAction) {
 
 
 export const GROUP_ROLL_LIMIT = 100;
+export const GROUP_CAPACITY = 12;
+
+export function groupSize(counts) {
+    return Object.values(groupCounts(counts)).reduce((sum, count) => sum + count, 0);
+}
+
+export function groupOccupancy(counts, defeated = 0) {
+    return groupSize(counts) + integer(defeated, "Knocked-out count");
+}
+
+export function assertGroupCapacity(previous, next, defeatedBefore = 0, defeatedAfter = defeatedBefore) {
+    const size = groupOccupancy(next, defeatedAfter);
+    // Preserve older oversized groups and allow corrective edits.
+    if (size > GROUP_CAPACITY && size > groupOccupancy(previous, defeatedBefore)) {
+        throw new RangeError("A minion group can hold at most " + GROUP_CAPACITY + " minions, including knocked-out members.");
+    }
+    return next;
+}
+
+export function groupEncounterMode(system) {
+    const fixed = Number(system.encounterCount);
+    return system.encounterMode || (!system.encounterOnePerHero &&
+        Number.isInteger(fixed) && fixed >= 1 && fixed <= GROUP_CAPACITY ? String(fixed) : "H");
+}
 
 export function groupCounts(counts = {}) {
     return Object.fromEntries(DIE_SIDES.map(sides => {
@@ -106,11 +130,11 @@ export function groupCounts(counts = {}) {
     }));
 }
 
-export function groupReinforce(counts, die, count) {
+export function groupReinforce(counts, die, count, defeated = 0) {
     const key = "d" + dieSides(die);
     const next = groupCounts(counts);
     next[key] = integer(next[key] + integer(count, "Reinforcement count", 1), "Group size");
-    return next;
+    return assertGroupCapacity(counts, next, defeated);
 }
 
 export function groupRequestedRolls(counts, die, count) {

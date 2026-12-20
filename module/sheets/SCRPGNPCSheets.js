@@ -1,6 +1,6 @@
 import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, villainHealthZone,
     villainRollFormula, summarizeRoll, lieutenantSave, lowerLieutenantDie, minionSave, summonDieFromEffect, minionAllowedActions,
-    groupCounts, groupReinforce, groupRequestedRolls, groupDamageSaves, prototypePortraitUpdate, GROUP_ROLL_LIMIT } from "../npcs/rules.js";
+    groupCounts, groupReinforce, groupRequestedRolls, groupDamageSaves, prototypePortraitUpdate, GROUP_ROLL_LIMIT, GROUP_CAPACITY, groupSize, groupOccupancy, assertGroupCapacity, groupEncounterMode } from "../npcs/rules.js";
 
 const dice = DIE_SIDES.map(n => ({ value: "d" + n, label: "d" + n }));
 const label = (value) => String(value ?? "");
@@ -381,14 +381,77 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         const counts = groupCounts(sys.counts);
         const actionChoices = [{ id: "", name: "Any basic action (autonomous)" },
             ...BASIC_ACTIONS.map(name => ({ id: name, name }))];
-        const activeCount = Object.values(counts).reduce((sum, count) => sum + count, 0);
-        return { ...data, titleLabel: "Minion Group", basicActions: this.allowedActions,
-            productGroup: true, productCount: sys.encounterCount > 0 ? sys.encounterCount : activeCount,
-            productPerHero: sys.encounterOnePerHero,
+        const activeCount = groupSize(counts);
+        const mode = groupEncounterMode(sys);
+        let empty = GROUP_CAPACITY;
+        const slots = dice.flatMap(d => {
+            const length = Math.min(counts[d.value], empty);
+            empty -= length;
+            return Array.from({length}, () => d);
+        });
+        const knockedOut = Math.min(empty, Number(sys.defeatedCount ?? 0));
+        slots.push(...Array.from({length: knockedOut}, () => ({label: "Knocked out"})));
+        slots.push(...Array.from({length: empty - knockedOut}, () => null));
+        const occupancy = groupOccupancy(counts, sys.defeatedCount);
+        return { ...data, titleLabel: "Minion Control", basicActions: this.allowedActions,
+            productGroup: true, productCanEditCount: data.editable, productCount: mode, productPerHero: mode === "H",
+            encounterChoices: ["H", ...Array.from({length: GROUP_CAPACITY}, (_, i) => String(i + 1))]
+                .map(value => ({value, label: value === "H" ? "Ⓗ" : value, selected: value === mode})),
+            slots, occupancy, capacity: GROUP_CAPACITY, overCapacity: occupancy > GROUP_CAPACITY,
             actionChoices: selectOptions(actionChoices, sys.commandedAction), buckets: dice.map(d => ({
                 ...d, count: counts[d.value], selected: sys.dieType === d.value
             })), activeCount, rollLimit: GROUP_ROLL_LIMIT
         };
+    }
+
+    queueGroupWrite(write) {
+        const queued = (this._groupWrite ?? Promise.resolve()).then(write);
+        this._groupWrite = queued.catch(() => {});
+        return queued;
+    }
+
+    async _onDropActor(event, data) {
+        if (!this.isEditable || !this.actor.isOwner) return false;
+        try {
+            const source = data?.type === "Actor" && typeof data.uuid === "string"
+                ? await foundry.utils.fromUuid(data.uuid) : null;
+            if (source?.documentName !== "Actor" || source.type !== "singleMinion" || !source.visible) {
+                throw new Error("Drop a visible Individual Minion actor onto this group.");
+            }
+            return await this.queueGroupWrite(() => {
+                if (!this.isEditable || !this.actor.isOwner) return false;
+                const current = this.actor.system;
+                return this.actor.update({"system.counts": groupReinforce(current.counts, source.system.dieType, 1, current.defeatedCount)});
+            });
+        } catch (error) { notify(error); return false; }
+    }
+
+    async _updateObject(event, formData) {
+        const rosterFields = [...dice.map(({value}) => "system.counts." + value), "system.defeatedCount"];
+        const patch = {...formData};
+        // ActorSheet serializes the whole form, including the displayed roster.
+        // Only queue intentional edits; stale, untouched inputs must not undo a drop.
+        for (const name of [...rosterFields, "system.encounterMode"]) {
+            if (!Object.hasOwn(patch, name)) continue;
+            const field = this.form?.elements?.namedItem(name);
+            const displayed = field?.options
+                ? [...field.options].find(option => option.defaultSelected)?.value
+                : field?.defaultValue;
+            if (displayed !== undefined && String(patch[name]) === displayed) delete patch[name];
+        }
+        return this.queueGroupWrite(async () => {
+            if (!this.isEditable || !this.actor.isOwner) return false;
+            const original = this.actor.system.counts;
+            const delta = Object.fromEntries(dice.flatMap(({value}) =>
+                Object.hasOwn(patch, "system.counts." + value) ? [[value, patch["system.counts." + value]]] : []));
+            const defeatedBefore = this.actor.system.defeatedCount;
+            const defeatedAfter = patch["system.defeatedCount"] ?? defeatedBefore;
+            if (Object.keys(delta).length || defeatedAfter !== defeatedBefore) {
+                try { assertGroupCapacity(original, {...original, ...delta}, defeatedBefore, defeatedAfter); }
+                catch (error) { notify(error); this.render(false); return false; }
+            }
+            return Object.keys(patch).length ? super._updateObject(event, patch) : undefined;
+        });
     }
 
     saveFormula(die) {
@@ -399,36 +462,44 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
     }
 
     async handleNPCAction(action, button) {
-        const sys = this.actor.system;
         if (action === "reinforce-group") {
+            if (!this.isEditable || !this.actor.isOwner) return false;
             const count = this.form.querySelector("[data-reinforcement-count]").value;
-            return this.actor.update({ "system.counts": groupReinforce(sys.counts, sys.dieType, count) });
+            return this.queueGroupWrite(() => {
+                const current = this.actor.system;
+                return this.actor.update({"system.counts": groupReinforce(current.counts, current.dieType, count, current.defeatedCount)});
+            });
         }
         if (["group-roll", "group-save", "group-ability"].includes(action)) {
             const die = "d" + dieSides(this.form.querySelector("[data-active-tier]").value);
-            const count = groupRequestedRolls(sys.counts, die, this.form.querySelector("[data-affected-count]").value);
-            const ability = action === "group-ability" ? this.actor.items.get(button.dataset.itemId) : null;
-            if (action === "group-ability" && (ability?.type !== "ability" || ability.system.type !== "A")) return;
-            if (action === "group-roll" && !this.allowedActions.includes(button.dataset.actionName)) return;
-            const saving = action === "group-save";
-            const damage = Number(this.form.querySelector("[data-group-damage]").value);
-            if (saving && (!Number.isSafeInteger(damage) || damage < 1)) throw new Error("Enter positive whole-number damage.");
-            const formula = saving ? this.saveFormula(die) : die;
-            const rolls = Array.from({ length: count }, () => new foundry.dice.Roll(formula).evaluateSync());
-            const results = rolls.map(roll => roll.total);
-            let title = (ability?.name ?? button.dataset.actionName ?? "Damage saves") + " (" + count + " × " + die + ")";
-            if (saving) {
-                const next = groupDamageSaves(sys.counts, die, damage, results);
-                await this.actor.update({ "system.counts": next.counts,
-                    "system.defeatedCount": Number(sys.defeatedCount ?? 0) + next.defeated });
-                title += " — " + next.defeated + " knocked out, " + next.downgraded + " stepped down, "
-                    + next.unchanged + " unchanged";
-            }
-            // Present each minion's result, not an aggregate damage total.
-            const content = "<p><strong>" + foundry.utils.escapeHTML(title) + "</strong></p><p>"
-                + results.join(", ") + "</p>";
-            return foundry.documents.ChatMessage.create({ speaker: this.speaker(), content, rolls });
+            return this.queueGroupWrite(() => this.actor.isOwner && this.rollGroup(action, button, die));
         }
         return super.handleNPCAction(action, button);
+    }
+
+    async rollGroup(action, button, die) {
+        const sys = this.actor.system;
+        const count = groupRequestedRolls(sys.counts, die, this.form.querySelector("[data-affected-count]").value);
+        const ability = action === "group-ability" ? this.actor.items.get(button.dataset.itemId) : null;
+        if (action === "group-ability" && (ability?.type !== "ability" || ability.system.type !== "A")) return;
+        if (action === "group-roll" && !this.allowedActions.includes(button.dataset.actionName)) return;
+        const saving = action === "group-save";
+        const damage = Number(this.form.querySelector("[data-group-damage]").value);
+        if (saving && (!Number.isSafeInteger(damage) || damage < 1)) throw new Error("Enter positive whole-number damage.");
+        const formula = saving ? this.saveFormula(die) : die;
+        const rolls = Array.from({ length: count }, () => new foundry.dice.Roll(formula).evaluateSync());
+        const results = rolls.map(roll => roll.total);
+        let title = (ability?.name ?? button.dataset.actionName ?? "Damage saves") + " (" + count + " × " + die + ")";
+        if (saving) {
+            const next = groupDamageSaves(sys.counts, die, damage, results);
+            await this.actor.update({ "system.counts": next.counts,
+                "system.defeatedCount": Number(sys.defeatedCount ?? 0) + next.defeated });
+            title += " — " + next.defeated + " knocked out, " + next.downgraded + " stepped down, "
+                + next.unchanged + " unchanged";
+        }
+        // Present each minion's result, not an aggregate damage total.
+        const content = "<p><strong>" + foundry.utils.escapeHTML(title) + "</strong></p><p>"
+            + results.join(", ") + "</p>";
+        return foundry.documents.ChatMessage.create({ speaker: this.speaker(), content, rolls });
     }
 }

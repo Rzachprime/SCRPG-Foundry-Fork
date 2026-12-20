@@ -1,8 +1,7 @@
 <form class="npc-sheet minion-group-sheet npc-product-sheet" autocomplete="off">
   {{> "systems/scrpg/templates/partials/npc-product-overview.hbs" abilityRoll="group-ability"}}
   <section class="npc-section">
-    <h3>Horde roster</h3>
-    <p><strong>{{activeCount}} active</strong> · {{system.defeatedCount}} knocked out. Use this sheet for minions with the same identity and abilities.</p>
+    <h3>Roster counts and reinforcements</h3>
     <div class="npc-grid">
       {{#each buckets}}
       <label>{{label}} active <input type="number" min="0" step="1" name="system.counts.{{value}}" value="{{count}}" /></label>
@@ -18,7 +17,7 @@
           {{#each actionChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
         </select>
       </label>
-      {{#if editable}}<label>Number of reinforcements <input data-reinforcement-count data-scrpg-local type="number" min="1" step="1" value="1" /></label>{{/if}}
+      {{#if editable}}<label>Number of reinforcements <input data-reinforcement-count data-scrpg-local type="number" min="1" max="{{capacity}}" step="1" value="1" /></label>{{/if}}
     </div>
     {{#if editable}}<button type="button" data-npc-action="reinforce-group">Add reinforcements</button>{{/if}}
   </section>

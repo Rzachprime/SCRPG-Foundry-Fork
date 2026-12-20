@@ -3,7 +3,11 @@
     <input name="name" value="{{npcName}}" title="{{npcName}}" aria-label="{{productLabel}} name" />
   </label>
   <div class="npc-product-statline SCRPG">
-    {{#if productPerHero}}
+    {{#if productCanEditCount}}
+    <select class="npc-product-count-picker" name="system.encounterMode" data-dtype="String" title="Encounter count (Ⓗ means one per hero; does not add minions)" aria-label="Encounter count (Ⓗ means one per hero)">
+      {{#each encounterChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    {{else if productPerHero}}
     <abbr class="npc-product-per-hero" title="One per hero" aria-label="One per hero">H</abbr>
     {{else}}
     <strong class="npc-product-count">{{productCount}}</strong>
@@ -12,6 +16,19 @@
     <span class="npc-product-type">{{productLabel}}</span>
   </div>
 </header>
+{{#if productGroup}}
+<section class="npc-section npc-horde-roster">
+    <h3>Minion Control roster</h3>
+    <p><strong>{{occupancy}} / {{capacity}} slots occupied</strong> &middot; {{activeCount}} active &middot; {{system.defeatedCount}} knocked out. Use this sheet for minions with the same identity and abilities.</p>
+    {{#if editable}}<p class="npc-roster-drop">Drop an Individual Minion actor here to add one member at its die rating. The banner count is a display note, not a spawn control.</p>{{/if}}
+    {{#if overCapacity}}<p>This older group exceeds {{capacity}} roster slots. Remove members before adding more.</p>{{/if}}
+    <ol class="npc-roster-slots SCRPG" aria-label="Minion roster slots">
+      {{#each slots}}<li class="npc-roster-slot{{#unless this}} is-empty{{/unless}}" aria-label="{{#if this}}{{label}} minion{{else}}Empty slot{{/if}}">
+        {{#if value}}{{scrpgDieLabel value true}}{{else if this}}<span aria-hidden="true">KO</span>{{else}}<span aria-hidden="true">–</span>{{/if}}
+      </li>{{/each}}
+    </ol>
+</section>
+{{/if}}
 <div class="npc-product-spread{{#if productLargeArt}} npc-product-spread-large{{/if}}">
   <aside class="npc-product-art">
     {{#if npcPortrait}}
@@ -46,13 +63,5 @@
       {{#if editable}}<textarea name="system.notes" aria-label="Tactics" rows="4">{{system.notes}}</textarea>
       {{else}}<div class="npc-rules">{{system.notes}}</div>{{/if}}
     </section>
-    {{#if productGroup}}{{#if editable}}
-    <details class="npc-section npc-product-encounter">
-      <summary>Encounter card count</summary>
-      <label class="npc-check"><input type="checkbox" name="system.encounterOnePerHero" {{checked system.encounterOnePerHero}} /> One minion per hero (H)</label>
-      <label>Fixed count <input type="number" min="0" step="1" name="system.encounterCount" value="{{system.encounterCount}}" /></label>
-      <p>This is a display note, not a spawn control. Leave fixed count at 0 to show the active roster count instead.</p>
-    </details>
-    {{/if}}{{/if}}
   </div>
 </div>

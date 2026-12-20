@@ -265,7 +265,7 @@
     "ACTOR.TypeSingleminion": "Minion (Individual)",
     "ACTOR.TypeSummon": "Summon",
     "ACTOR.TypeLieutenant": "Lieutenant",
-    "ACTOR.TypeMiniongroup": "Minion Group",
+    "ACTOR.TypeMiniongroup": "Minion Control",
     "ACTOR.TypeSingleMinion": "Minion (Individual)",
-    "ACTOR.TypeMinionGroup": "Minion Group"
+    "ACTOR.TypeMinionGroup": "Minion Control"
 }

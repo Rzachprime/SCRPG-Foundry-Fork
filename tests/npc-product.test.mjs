@@ -15,6 +15,8 @@ globalThis.foundry = {
         ActorSheet: class {
             constructor(actor) { this.actor = actor; this.isEditable = actor.isOwner; }
             getData() { return {actor: this.actor}; }
+            _updateObject(_event, data) { return this.actor.update(data); }
+            render() {}
         },
         ItemSheet: class {}
     } },
@@ -51,7 +53,7 @@ test("product counts are reference metadata, not roster mutations", async () => 
     group.system.encounterCount = 4;
     const groupSheet = new SCRPGMinionGroupSheet(group);
     let data = await groupSheet.getData({});
-    assert.equal(data.productCount, 4);
+    assert.equal(data.productCount, "4");
     assert.equal(data.activeCount, 7);
     group.system.encounterOnePerHero = true;
     data = await groupSheet.getData({});
@@ -59,7 +61,9 @@ test("product counts are reference metadata, not roster mutations", async () => 
     assert.equal(data.activeCount, 7);
     assert.deepEqual(group.system.counts, {d4:0,d6:7,d8:0,d10:0,d12:0});
     group.system.encounterCount = 0;
-    assert.equal((await groupSheet.getData({})).productCount, 7);
+    assert.equal((await groupSheet.getData({})).productCount, "H");
+    group.system.encounterMode = "12";
+    assert.equal((await groupSheet.getData({})).productCount, "12");
     const lieutenant = await new SCRPGLieutenantSheet(fixtureActor("lieutenant")).getData({});
     assert.equal(lieutenant.productCount, 1);
     assert.equal(lieutenant.productLargeArt, true);
@@ -115,7 +119,7 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
         actor.system.notes = type === "lieutenant" ? "Stay near the sluice mechanism. Draw attention away from workers repairing it." : "Use the lower walkways as cover. Sound the warning bell if the upper bridge is cut off.";
         actor.items = [ability("Raise the Signal","signal","Use the lantern to draw the watch to your position."),
             ability("Hold the Line","line","Guard the exit until everyone has cleared it.","R")];
-        if(type==="minionGroup"){actor.system.counts.d6=5;actor.system.encounterCount=4;actor.system.encounterOnePerHero=true;}
+        if(type==="minionGroup"){actor.system.counts.d6=5;actor.system.defeatedCount=2;actor.system.encounterCount=4;actor.system.encounterOnePerHero=true;}
         const sheet=new Sheet(actor);
         const markup=hb.compile(await readFile(href("templates/sheets/"+template+".hbs"),"utf8"));
         const data=await sheet.getData({});
@@ -131,7 +135,12 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
         assert.match(html,/data-npc-action="create" data-item-type="ability"/);
         assert.match(html,type==="minionGroup"?/group-ability/:/roll-ability/);
         assert.equal((html.match(/name="system.notes"/g)??[]).length,1);
-        if(type==="minionGroup")assert.match(html,/npc-product-per-hero" title="One per hero"/);
+        if(type==="minionGroup") {
+            assert.match(html,/name="system.encounterMode"/);
+            assert.match(html, /<option value="H" selected>Ⓗ<\/option>/);
+            assert.match(html, /<option value="12" >12<\/option>/);
+            assert.equal((html.match(/class="npc-roster-slot[ "]/g) ?? []).length, 12);
+        }
         views.push([type,html]);
     }
     if (process.env.SCRPG_NPC_PREVIEW_HTML) {
@@ -149,4 +158,79 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
         document.querySelectorAll("main").forEach(main=>{main.hidden=main.dataset.type!==key});</script></html>`;
         await writeFile(process.env.SCRPG_NPC_PREVIEW_HTML,page,"utf8");
     }
+});
+
+const drop = uuid => ({type:"Actor", uuid});
+function writableGroup() {
+    const actor = fixtureActor("minionGroup", { async update(patch) {
+        for (const [path,value] of Object.entries(patch)) {
+            const keys = path.split(".");
+            const target = keys.slice(0,-1).reduce((obj,key)=>obj[key],this);
+            target[keys.at(-1)] = value;
+        }
+        return this;
+    }});
+    return { actor, sheet: new SCRPGMinionGroupSheet(actor) };
+}
+
+test("drop adds one active member by die, serializes at twelve, and rejects invalid Actors", async () => {
+    const {actor,sheet} = writableGroup();
+    const minion = fixtureActor("singleMinion", {documentName:"Actor",update:()=>assert.fail("Source changed")});
+    minion.system.dieType = "d8";
+    foundry.utils = { fromUuid: async id => id === "minion" ? minion : null };
+    actor.system.counts.d6 = 9;
+    actor.system.defeatedCount = 2;
+    const result = await Promise.all([sheet._onDropActor({}, drop("minion")), sheet._onDropActor({}, drop("minion"))]);
+    assert.equal(result.filter(value => value === false).length, 1);
+    assert.equal(actor.system.counts.d8, 1);
+    assert.equal(actor.system.defeatedCount, 2);
+    assert.equal(await sheet._onDropActor({}, drop("missing")), false);
+    actor.system.counts.d6 = 3;
+    minion.visible = false;
+    assert.equal(await sheet._onDropActor({}, drop("minion")), false);
+    minion.visible = true;
+    minion.type = "summon";
+    assert.equal(await sheet._onDropActor({}, drop("minion")), false);
+    minion.type = "singleMinion";
+    actor.isOwner = false;
+    assert.equal(await sheet._onDropActor({}, drop("minion")), false);
+    assert.equal(actor.system.counts.d8, 1);
+});
+
+test("group forms and reinforcements share cap without overwriting untouched counts", async () => {
+    const {actor,sheet} = writableGroup();
+    actor.system.counts.d6 = 10;
+    actor.system.defeatedCount = 1;
+    const field = { defaultValue:"10" };
+    sheet.form = { elements: { namedItem: key => key === "system.counts.d6" ? field : null },
+        querySelector: () => ({value:"1"}) };
+    const added = sheet.handleNPCAction("reinforce-group");
+    const labelEdit = sheet._updateObject({}, {"system.encounterMode":"6", "system.counts.d6":10});
+    await Promise.all([added,labelEdit]);
+    assert.equal(actor.system.counts.d6, 11);
+    assert.equal(actor.system.encounterMode, "6");
+    await assert.rejects(sheet.handleNPCAction("reinforce-group"), /at most 12/);
+    assert.equal(await sheet._updateObject({}, {"system.defeatedCount":2}), false);
+    assert.equal(await sheet._updateObject({}, {"system.counts.d6":12}), false);
+    actor.system.counts.d6 = 14;
+    assert.ok(await sheet._updateObject({}, {"system.counts.d6":13}));
+    assert.equal(await sheet._updateObject({}, {"system.counts.d6":14}), false);
+    assert.equal(actor.system.counts.d6, 13);
+    assert.equal(actor.system.defeatedCount, 1);
+});
+
+test("batch damage saves occupy the same roster slots, even for a legacy oversized group", async () => {
+    const {actor,sheet} = writableGroup();
+    actor.system.counts.d6 = 13;
+    const inputs = {"[data-active-tier]":{value:"d6"}, "[data-affected-count]":{value:"1"},
+        "[data-group-damage]":{value:"6"}, "[data-save-twice]":{checked:false}};
+    sheet.form = {querySelector: selector => inputs[selector]};
+    sheet.speaker = () => ({});
+    foundry.utils.escapeHTML = text => text;
+    foundry.dice = {Roll:class {evaluateSync(){return {total:1};}}};
+    foundry.documents = {ChatMessage:{create: message=>message}};
+    await sheet.handleNPCAction("group-save", {dataset:{}});
+    assert.equal(actor.system.counts.d6, 12);
+    assert.equal(actor.system.defeatedCount, 1);
+    assert.equal((await sheet.getData({})).occupancy, 13);
 });

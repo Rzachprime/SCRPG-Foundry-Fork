@@ -270,6 +270,7 @@ export const MODEL_DEFAULTS = {
             "saveModifier": 0,
             "notes": "",
             "defeatedCount": 0,
+            "encounterMode": "",
             "encounterCount": 0,
             "encounterOnePerHero": false,
             "counts": {
