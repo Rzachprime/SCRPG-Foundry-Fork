@@ -1,23 +1,24 @@
 .scrpg-campaign-page {
     --campaign-ink:#000; --campaign-paper:#fff9eb; --campaign-rule:#ac9082;
     --campaign-letters:"SCRPG Bangers",Impact,sans-serif;
-    color-scheme:light; container:campaign / inline-size; background:var(--campaign-paper); color:var(--campaign-ink);
+    color-scheme:only light; container:campaign / inline-size; background:var(--campaign-paper); color:var(--campaign-ink);
     display:grid; gap:1rem; padding:1rem; min-width:0;
 }
 .scrpg-campaign-window .window-content { background:#fff9eb; }
 .scrpg-campaign-page :is(input,textarea,select,button) {
-    color:var(--campaign-ink); background:#fffdf8; border:1px solid var(--campaign-rule); min-width:0;
+    background:#fffdf8; border:1px solid var(--campaign-rule); min-width:0;
 }
-.scrpg-campaign-page button:not(:disabled):hover {background:#ffe5ac; color:var(--campaign-ink);}
+.scrpg-campaign-page button:not(:disabled):hover {background:#ffe5ac;}
 .scrpg-campaign-page :is(button,a,input,textarea,select):focus-visible { outline:2px solid #79328d; outline-offset:2px; }
 .campaign-masthead {
     display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:.5rem;
     padding:.55rem .65rem; border:1px solid #7c242e; border-left:5px solid #7c242e;
     background:radial-gradient(circle,#9b48253e .7px,transparent 1px) 0 0/5px 5px, linear-gradient(100deg,#ffd280,#fff3cb);
 }
-/* Foundry sets heading and control colors explicitly in dark mode. Keep the paper legible. */
-.scrpg-campaign-page :is(h2,h3,h4,p,label,a,.campaign-links li,.scrpg-polymath-die) {
-    color:var(--campaign-ink);
+/* These panels are always light, even when embedded in a dark Foundry journal. */
+.scrpg-campaign-page :is(h2,h3,h4,p,label,a,button,input,textarea,select,option,.campaign-prose,.campaign-links li,.scrpg-polymath-die) {
+    color:var(--campaign-ink) !important;
+    -webkit-text-fill-color:currentColor;
 }
 .scrpg-campaign-page :is(h2,h3,h4,p) {margin:0;}
 .scrpg-campaign-page :is(input,textarea)::placeholder {color:var(--campaign-ink); opacity:1;}
