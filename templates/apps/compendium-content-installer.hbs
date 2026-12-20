@@ -1,0 +1,52 @@
+<section class="scrpg-installer">
+    {{#if gm}}
+    <header class="scrpg-installer-heading">
+        <h2>SCRPG Private Library</h2>
+        <p>Choose which creation materials to copy from the enabled library into this world.</p>
+    </header>
+    {{#if enabled}}
+    <p>Items are organized under <strong>SCRPG Private Library</strong> in the Items directory. Only GMs can see the new Items by default. Existing Items stay unchanged.</p>
+    <fieldset>
+        <legend>Content to install</legend>
+        <ul class="scrpg-installer-categories">
+        {{#each categories}}
+            <li>
+                <label>
+                    <input type="checkbox" data-category value="{{id}}" {{#if selected}}checked{{/if}} {{#if @root.installing}}disabled{{/if}}>
+                    <span><strong>{{label}}</strong><small>{{pending}} ready to copy · {{installed}} already in this world
+                        {{#if missingPacks}} · {{missingPacks}} pack(s) unavailable in this library version{{/if}}
+                    </small></span>
+                </label>
+            </li>
+        {{/each}}
+        </ul>
+    </fieldset>
+    {{else}}
+    <p>Enable <strong>SCRPG Private Library</strong> under <strong>Manage Modules</strong>, then reopen this installer.</p>
+    {{/if}}
+    {{#if errors.length}}
+    <details class="scrpg-installer-errors" open><summary>Preview issues</summary><ul>
+        {{#each errors}}<li>{{this}}</li>{{/each}}
+    </ul></details>
+    {{/if}}
+    {{#if outcome}}
+    <div role="status">New Items copied: <strong>{{outcome.created}}</strong>.</div>
+    {{#if outcome.errors.length}}
+    <details class="scrpg-installer-errors" open><summary>Import issues</summary><ul>
+        {{#each outcome.errors}}<li>{{this}}</li>{{/each}}
+    </ul></details>
+    {{/if}}
+    {{/if}}
+    <footer class="scrpg-installer-footer">
+        {{#if enabled}}<span role="status"><strong data-selected-count>{{pending}}</strong> selected to copy</span>{{/if}}
+        <button type="button" data-action="refresh" {{#if installing}}disabled{{/if}}>Refresh Preview</button>
+        {{#if enabled}}
+        <button type="button" data-action="install" {{#unless pending}}disabled{{/unless}} {{#if installing}}disabled{{/if}}>
+            {{#if installing}}Installing…{{else}}Install Selected Content{{/if}}
+        </button>
+        {{/if}}
+    </footer>
+    {{else}}
+    <p>Only a Game Master can install private library content.</p>
+    {{/if}}
+</section>

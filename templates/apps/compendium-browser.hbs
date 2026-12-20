@@ -1,0 +1,29 @@
+<section class="scrpg-compendium-browser-content">
+    <div class="scrpg-compendium-filters">
+        <label class="scrpg-compendium-search">Search
+            <input type="search" name="query" placeholder="Search by name, type, or source" autocomplete="off">
+        </label>
+        <label>Type <select name="kind" data-all-label="All types"></select></label>
+        <label>Source <select name="source" data-all-label="All sources"></select></label>
+        <label>Ability zone <select name="zone" data-all-label="All zones"></select></label>
+        <label>Ability timing <select name="action" data-all-label="All timings"></select></label>
+        <label>Basic action <select name="basicActions" data-all-label="All actions"></select></label>
+    </div>
+    <div class="scrpg-compendium-toolbar">
+        <p data-browser-status role="status" aria-live="polite"></p>
+        <button type="button" data-browser-command="reset"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i> Clear Filters</button>
+        <button type="button" data-browser-command="import" hidden><i class="fa-solid fa-file-import" aria-hidden="true"></i> Import Creation Content</button>
+        <button type="button" data-browser-command="refresh"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Refresh</button>
+    </div>
+    <div class="scrpg-compendium-results" aria-label="Compendium search results" tabindex="0">
+        <table>
+            <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Source</th></tr></thead>
+            <tbody data-browser-rows></tbody>
+        </table>
+    </div>
+    <footer class="scrpg-compendium-page">
+        <button type="button" data-browser-command="prev" aria-label="Previous page"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+        <span data-browser-page></span>
+        <button type="button" data-browser-command="next" aria-label="Next page"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+    </footer>
+</section>

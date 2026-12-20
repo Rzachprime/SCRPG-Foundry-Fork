@@ -37,6 +37,25 @@ This is an unofficial package and a copy of the rulebook will be required to use
 - Abilites, Environment Twists, and Minion Forms can be submitted to chat
 - Items on character sheets can be edited and deleted by right clicking on them
 
+## Compendium Browser
+Open **Compendium Packs → Browse Compendiums** to search available Actor and Item
+packs together. Filter by entry type, source, or, for abilities, zone, timing, and basic action.
+Click an entry name to open it, or drag it to a compatible sheet or sidebar. Results
+show a book and page when the source pack provides that information.
+
+The browser respects pack visibility. It does not enable the separate private
+library or make its GM-only packs visible to players.
+
+### Import Creation Content
+Install and enable the separate **SCRPG Private Library** module in the world first.
+The GM welcome screen offers a preview and lets you choose which Hero and Villain
+creation content to copy. You can reopen it anytime from **Import Creation Content**
+in the browser or from the system settings. Nothing is copied until you choose to
+import. Re-running skips items already copied by the installer and leaves existing
+world Items alone. Imported Items start GM-only; adjust permissions for any copies
+you want to share. The browser can also open and reference the compendiums without
+importing anything.
+
 ## Game Settings
 
 The following can be enabled in the game settings

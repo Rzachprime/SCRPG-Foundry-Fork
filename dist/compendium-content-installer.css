@@ -1,0 +1,48 @@
+#scrpg-private-content-installer .scrpg-installer {
+    display: grid;
+    gap: .65rem;
+    padding: .75rem;
+}
+#scrpg-private-content-installer .scrpg-installer-heading {
+    padding: .65rem .8rem;
+    background: #932820;
+    color: #fff7e4;
+    border: 1px solid #35120f;
+}
+#scrpg-private-content-installer .scrpg-installer-heading h2 {
+    margin: 0;
+    color: inherit;
+    border: 0;
+}
+#scrpg-private-content-installer p { margin: .2rem 0; }
+#scrpg-private-content-installer .scrpg-installer-categories {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+#scrpg-private-content-installer .scrpg-installer-categories label {
+    display: flex;
+    align-items: flex-start;
+    gap: .45rem;
+    padding: .5rem .25rem;
+}
+#scrpg-private-content-installer .scrpg-installer-categories small {
+    display: block;
+    line-height: 1.35;
+}
+#scrpg-private-content-installer .scrpg-installer-categories li + li {
+    border-top: 1px solid var(--color-border-light-tertiary, #8b8171);
+}
+#scrpg-private-content-installer .scrpg-installer-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+    justify-content: flex-end;
+}
+#scrpg-private-content-installer .scrpg-installer-footer button { width: auto; }
+#scrpg-private-content-installer .scrpg-installer-errors {
+    border: 1px solid currentColor;
+    padding: .45rem .55rem;
+    overflow-wrap: anywhere;
+}

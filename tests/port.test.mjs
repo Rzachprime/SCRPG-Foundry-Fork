@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 // The startup/sheet and game-flow tests stub browser-only Foundry APIs. The
 // optional manifest test below uses the classes in the installed Foundry app.
-const hooks = new Map(), registrations = [], settings = [], menus = [], templates = [], messages = [];
+const hooks = new Map(), registrations = [], settings = [], menus = [], keys = [], templates = [], messages = [];
 const core = { mergeObject: (a, b) => ({ ...a, ...b }) };
 class Actor {}
 class Item {}
@@ -50,7 +50,7 @@ const fakeFoundry = {
 Object.assign(globalThis, {
     foundry: fakeFoundry, CONFIG: {Actor: {dataModels: {}}, Item: {dataModels: {}}, JournalEntryPage:{dataModels:{},typeLabels:{}}}, Hooks: { once: (key, fn) => hooks.set(key, fn), on: (key, fn) => hooks.set(key, fn) },
     Handlebars: { registerHelper() {} },
-    game: { actors: [], settings: { register: (...args) => settings.push(args), registerMenu: (...args) => menus.push(args), get: () => true } }
+    game: { actors: [], keybindings: { register: (...args) => keys.push(args) }, settings: { register: (...args) => settings.push(args), registerMenu: (...args) => menus.push(args), get: () => true } }
 });
 const src = (name) => new URL("../" + name, import.meta.url);
 const { TaskCheck, SingleCheck, RollAllMinions } = await import(src("module/dice.js"));
@@ -74,7 +74,12 @@ test("registers actor and item sheets without legacy globals, and finds each pre
     assert.deepEqual(Object.keys(CONFIG.JournalEntryPage.dataModels),["campaignManager"]);
     assert.equal(typeof hooks.get("renderJournalDirectory"), "function");
     assert.equal(settings.length, 4);
-    assert.equal(menus.length, 1);
+    assert.equal(menus.length, 2);
+    const installer = menus.find(([,key]) => key === "installPrivateContent");
+    assert.equal(installer[2].restricted,true);
+    assert.equal(typeof hooks.get("ready"),"function");
+    assert.equal(typeof hooks.get("renderCompendiumDirectory"),"function");
+    assert.equal(keys[0][1],"compendiumBrowser");
     const [namespace, key, credits] = menus[0];
     assert.equal(namespace, "scrpg");
     assert.equal(key, "credits");
