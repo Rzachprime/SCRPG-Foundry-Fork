@@ -1,97 +1,77 @@
 {{!-- Sheet for displaying Abilities --}}
 
-<div class="{{cssClass}}">
-    <header class="ability-title sheet-header">
-        <h3 class="{{#color}}{{item.system.aux}}{{/color}}-abilities box-border "><input name="name" type="text"
-                value="{{item.name}}" placeholder="{{ localize 'Name' }}" /></h3>
+<div class="{{cssClass}} scrpg-ability-item" data-ability-zone="{{#color}}{{item.system.aux}}{{/color}}">
+    <header class="scrpg-ability-item-banner">
+        <label><span>{{localize "TYPES.Item.ability"}}</span>
+            <input name="name" type="text" value="{{item.name}}" placeholder="{{localize 'Name'}}" aria-label="{{localize 'Name'}}">
+        </label>
     </header>
 
-    <div class="sheet-content ability-content">
-        {{#if (eq this.item.actor null)}}
-        <table class="{{#color}}{{item.system.aux}}{{/color}}-abilities box-border type-table">
-            <tr>
-                <th>{{localize "SCRPG.type.ability"}}</th>
-                <td>
-                    {{!-- Dropdown menu shows where the ability belongs either green, yellow, red, villain --}}
-                    {{!-- or part of mode/form --}}
-                    <select name="system.aux">
-                        {{selectOptions config.modes selected=item.system.aux localize=true}}
+    <div class="sheet-content scrpg-ability-item-body">
+        <section class="scrpg-ability-item-panel scrpg-ability-item-meta" aria-label="{{localize 'SCRPG.abilities.type'}}">
+            <div class="scrpg-ability-item-fields">
+                {{#if (eq item.actor null)}}
+                <label><span>{{localize "SCRPG.type.ability"}}</span>
+                    <select name="system.aux">{{selectOptions config.modes selected=item.system.aux localize=true}}</select>
+                </label>
+                {{/if}}
+                <label><span>{{localize "SCRPG.abilities.type"}}</span>
+                    <select name="system.type">
+                        {{#each config.abilityType}}
+                        <option value="{{this.type}}" {{scrpgSelected @root.item.system.type this.type}} title="{{localize this.tooltip}}">{{localize this.desc}}</option>
+                        {{/each}}
                     </select>
-                </td>
-            </tr>
-        </table>
-        {{/if}}
+                </label>
+            </div>
+            <div>
+                <div class="scrpg-ability-item-caption">{{localize "SCRPG.abilities.icon"}}</div>
+                <div class="scrpg-ability-item-actions" role="group" aria-label="{{localize 'SCRPG.abilities.icon'}}">
+                        <button type="button" data-item-action-icon="attack" title="{{localize "SCRPG.abilitytypes.attack"}}"
+                            aria-label="{{localize "SCRPG.abilitytypes.attack"}}" aria-pressed="{{#if item.system.icon.attack}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
+                            <img src="systems/scrpg/dist/art/actions/attack.svg" alt="" aria-hidden="true">
+                        </button>
+                        <button type="button" data-item-action-icon="defend" title="{{localize "SCRPG.abilitytypes.defend"}}"
+                            aria-label="{{localize "SCRPG.abilitytypes.defend"}}" aria-pressed="{{#if item.system.icon.defend}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
+                            <img src="systems/scrpg/dist/art/actions/defend.svg" alt="" aria-hidden="true">
+                        </button>
+                        <button type="button" data-item-action-icon="boost" title="{{localize "SCRPG.abilitytypes.boost"}}"
+                            aria-label="{{localize "SCRPG.abilitytypes.boost"}}" aria-pressed="{{#if item.system.icon.boost}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
+                            <img src="systems/scrpg/dist/art/actions/boost.svg" alt="" aria-hidden="true">
+                        </button>
+                        <button type="button" data-item-action-icon="hinder" title="{{localize "SCRPG.abilitytypes.hinder"}}"
+                            aria-label="{{localize "SCRPG.abilitytypes.hinder"}}" aria-pressed="{{#if item.system.icon.hinder}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
+                            <img src="systems/scrpg/dist/art/actions/hinder.svg" alt="" aria-hidden="true">
+                        </button>
+                        <button type="button" data-item-action-icon="overcome" title="{{localize "SCRPG.abilitytypes.overcome"}}"
+                            aria-label="{{localize "SCRPG.abilitytypes.overcome"}}" aria-pressed="{{#if item.system.icon.overcome}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
+                            <img src="systems/scrpg/dist/art/actions/overcome.svg" alt="" aria-hidden="true">
+                        </button>
+                        <button type="button" data-item-action-icon="recover" title="{{localize "SCRPG.abilitytypes.recover"}}"
+                            aria-label="{{localize "SCRPG.abilitytypes.recover"}}" aria-pressed="{{#if item.system.icon.recover}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
+                            <img src="systems/scrpg/dist/art/actions/recover.svg" alt="" aria-hidden="true">
+                        </button>
+                </div>
+            </div>
+        </section>
         {{#if traitBindings.length}}
-        <section aria-label="Ability trait bindings">
+        <section class="scrpg-ability-item-panel scrpg-ability-item-bindings" aria-label="Ability trait bindings">
             <h3>Trait Bindings</h3>
             <ul>{{#each traitBindings}}<li>[{{label}}]: {{#if trait}}{{trait}}{{else}}Unbound{{/if}}</li>{{/each}}</ul>
             {{#if editable}}<button type="button" data-rebind-ability><i class="fas fa-link" aria-hidden="true"></i> Rebind Traits</button>{{/if}}
         </section>
         {{/if}}
-        <table class="{{#color}}{{item.system.aux}}{{/color}}-abilities box-border">
-            <colgroup>
-                <col width="45px">
-                <col width="30px">
-                <col width="auto">
-            </colgroup>
-            <tr>
-                <th>{{localize "SCRPG.abilities.icon"}}</th>
-                <th>{{localize "SCRPG.abilities.type"}}</th>
-                <th>{{localize "SCRPG.abilities.gameText"}}</th>
-            </tr>
-            <tr>
-                <td>
-                    {{!-- buttons for setting what icons are associated with the ability --}}
-                    {{!-- icons turn green if selected --}}
-                    <div class="icon-position">
-                        <button type="button" class="set-attack scrpg-item-action-icon" data-item-action-icon="attack" aria-label="{{localize "SCRPG.abilitytypes.attack"}}" aria-pressed="{{#if item.system.icon.attack}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
-                            <i title={{localize "SCRPG.abilitytypes.attack" }} class="fas fa-hand-rock" {{#if (eq
-                                item.system.icon.attack true)}}style="color:green" {{/if}}></i>
-                        </button>
-                        <button type="button" class="set-defend scrpg-item-action-icon" data-item-action-icon="defend" aria-label="{{localize "SCRPG.abilitytypes.defend"}}" aria-pressed="{{#if item.system.icon.defend}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
-                            <i title={{localize "SCRPG.abilitytypes.defend" }} class="fas fa-shield-alt" {{#if (eq
-                                item.system.icon.defend true)}}style="color:green" {{/if}}></i>
-                        </button>
-                        <button type="button" class="set-overcome scrpg-item-action-icon" data-item-action-icon="overcome" aria-label="{{localize "SCRPG.abilitytypes.overcome"}}" aria-pressed="{{#if item.system.icon.overcome}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
-                            <i title={{localize "SCRPG.abilitytypes.overcome" }} class="fas fa-share" {{#if (eq
-                                item.system.icon.overcome true)}}style="color:green" {{/if}}></i>
-                        </button>
-                        <button type="button" class="set-hinder scrpg-item-action-icon" data-item-action-icon="hinder" aria-label="{{localize "SCRPG.abilitytypes.hinder"}}" aria-pressed="{{#if item.system.icon.hinder}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
-                            <i title={{localize "SCRPG.abilitytypes.hinder" }} class="fas fa-angle-double-down" {{#if
-                                (eq item.system.icon.hinder true)}}style="color:green" {{/if}}></i>
-                        </button>
-                        <button type="button" class="set-boost scrpg-item-action-icon" data-item-action-icon="boost" aria-label="{{localize "SCRPG.abilitytypes.boost"}}" aria-pressed="{{#if item.system.icon.boost}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
-                            <i title={{localize "SCRPG.abilitytypes.boost" }} class="fas fa-angle-double-up" {{#if (eq
-                                item.system.icon.boost true)}}style="color:green" {{/if}}></i>
-                        </button>
-                        <button type="button" class="set-recover scrpg-item-action-icon" data-item-action-icon="recover" aria-label="{{localize "SCRPG.abilitytypes.recover"}}" aria-pressed="{{#if item.system.icon.recover}}true{{else}}false{{/if}}" {{#unless editable}}disabled{{/unless}}>
-                            <i title={{localize "SCRPG.abilitytypes.recover" }} class="fas fa-plus-square" {{#if (eq
-                                item.system.icon.recover true)}}style="color:green" {{/if}}></i>
-                        </button>
-                    </div>
-                </td>
-                {{!-- Ability Type --}}
-                <td class="top-align">
-                    <select name="system.type">
-                                                {{#each config.abilityType}}
-                        <option value="{{this.type}}" {{scrpgSelected @root.item.system.type this.type}} title="{{localize this.tooltip}}">{{localize this.desc}}</option>
-                        {{/each}}
-                    </select>
-                </td>
-                {{!-- Description input --}}
-                <td>
-                    {{#if editable}}
-                    <div data-ability-tag-toolbar role="group" aria-label="Insert a trait placeholder">
-                        <button type="button" data-ability-tag="Power" disabled>[Power]</button>
-                        <button type="button" data-ability-tag="Quality" disabled>[Quality]</button>
-                        <button type="button" data-ability-tag="Power/Quality" disabled>[Power/Quality]</button>
-                        <small>Open the rich text editor to insert at the cursor.</small>
-                    </div>
-                    {{/if}}
-                    <prose-mirror name="system.gameText" toggled data-document-uuid="{{item.uuid}}" {{#if editable}}value="{{item.system.gameText}}"{{else}}disabled{{/if}}>{{{enrichedAbilityGameText}}}</prose-mirror>
-                </td>
-            </tr>
-        </table>
+        <section class="scrpg-ability-item-panel scrpg-ability-item-rules" aria-labelledby="ability-game-text-{{item.id}}">
+            <h3 id="ability-game-text-{{item.id}}">{{localize "SCRPG.abilities.gameText"}}</h3>
+            {{#if editable}}
+            <div class="scrpg-ability-item-tags" data-ability-tag-toolbar role="group" aria-label="Insert a trait placeholder">
+                <button type="button" data-ability-tag="Power" disabled>[Power]</button>
+                <button type="button" data-ability-tag="Quality" disabled>[Quality]</button>
+                <button type="button" data-ability-tag="Power/Quality" disabled>[Power/Quality]</button>
+                <small>Open the rich text editor to insert at the cursor.</small>
+            </div>
+            {{/if}}
+            <prose-mirror name="system.gameText" toggled data-document-uuid="{{item.uuid}}" {{#if editable}}value="{{item.system.gameText}}"{{else}}disabled{{/if}}>{{{enrichedAbilityGameText}}}</prose-mirror>
+        </section>
         <details class="scrpg-ability-automation" data-ability-automation-editor>
             <summary>Roll Setup</summary>
             <p>By default the system reads the Ability’s game text. When it cannot tell how to roll, resolve the Ability manually. Custom setup overrides that reading. It calculates and posts the effects you configure; apply targets, conditions, and other special rules yourself.</p>

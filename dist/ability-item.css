@@ -1,0 +1,130 @@
+/* Ability sheets are printed panels in both Foundry themes. Scope ink to the light surfaces. */
+.SCRPG.sheet.item .scrpg-ability-item {
+    --ability-ink:#241c1d;
+    --ability-muted:#574a43;
+    --ability-paper:#fff9eb;
+    --ability-field:#fffefa;
+    --ability-line:#755c4c;
+    --ability-band:#f0c283;
+    --ability-band-end:#df8e50;
+    --ability-font:"SCRPG Bangers",Impact,sans-serif;
+    --color-text-primary:var(--ability-ink);
+    --color-text-secondary:var(--ability-muted);
+    --color-text-emphatic:var(--ability-ink);
+    --color-text-subtle:var(--ability-muted);
+    color:var(--ability-ink);
+    display:grid;
+    gap:.6rem;
+    padding:.14rem .17rem .3rem;
+}
+.SCRPG.sheet.item .scrpg-ability-item[data-ability-zone="green"] {
+    --ability-band:#d7e6a7; --ability-band-end:#8bb969;
+}
+.SCRPG.sheet.item .scrpg-ability-item[data-ability-zone="yellow"] {
+    --ability-band:#ffe597; --ability-band-end:#e7b84e;
+}
+.SCRPG.sheet.item .scrpg-ability-item:is([data-ability-zone="red"],[data-ability-zone="villain"]) {
+    --ability-band:#fac1ad; --ability-band-end:#e88c78;
+}
+.SCRPG.sheet.item .scrpg-ability-item-banner {
+    padding:.34rem .68rem .38rem;
+    border:2px solid var(--ability-ink);
+    box-shadow:2px 2px 0 var(--ability-ink);
+    background-image:linear-gradient(90deg,transparent,var(--ability-band-end)),
+                     radial-gradient(circle at 1px 1px,#422c2655 .78px,transparent 1px),
+                     linear-gradient(100deg,var(--ability-band),var(--ability-band-end));
+    background-size:auto,5px 5px,auto;
+}
+.SCRPG.sheet.item .scrpg-ability-item-banner span {
+    display:block;
+    font:.97rem/1 var(--ability-font);
+    letter-spacing:.09em;
+}
+.SCRPG.sheet.item .scrpg-ability-item input[name="name"] {
+    display:block;
+    width:100%;
+    height:auto;
+    padding:.1rem 0;
+    background:none;
+    border:0;
+    color:var(--ability-ink);
+    font:1.95rem/1.04 var(--ability-font);
+    letter-spacing:.025em;
+}
+.SCRPG.sheet.item .scrpg-ability-item-body,
+.SCRPG.sheet.item .scrpg-ability-item-fields {display:grid;gap:.58rem;min-width:0}
+.SCRPG.sheet.item .scrpg-ability-item-panel,
+.SCRPG.sheet.item .scrpg-ability-item .scrpg-ability-automation {
+    min-width:0;
+    padding:.48rem .62rem .57rem;
+    border:1px solid var(--ability-line);
+    background:var(--ability-paper);
+    box-shadow:2px 2px 0 #2b211e;
+    margin:0;
+}
+.SCRPG.sheet.item .scrpg-ability-item-meta {
+    display:grid;
+    grid-template-columns:minmax(9rem,1fr) minmax(0,auto);
+    gap:.55rem 1rem;
+    align-items:start;
+}
+.SCRPG.sheet.item .scrpg-ability-item-fields label {display:grid;gap:.15rem}
+.SCRPG.sheet.item .scrpg-ability-item :is(.scrpg-ability-item-fields span,.scrpg-ability-item-caption) {
+    font:1.03rem/1.07 var(--ability-font); letter-spacing:.035em;
+}
+.SCRPG.sheet.item .scrpg-ability-item-actions {display:flex;gap:.26rem;flex-wrap:wrap;margin-top:.2rem}
+.SCRPG.sheet.item .scrpg-ability-item :is(select,button) {
+    --input-text-color:var(--ability-ink);
+    --input-background-color:var(--ability-field);
+    color:var(--ability-ink);
+    background:var(--ability-field);
+    border:1px solid var(--ability-line);
+}
+.SCRPG.sheet.item .scrpg-ability-item select option {color:var(--ability-ink);background:var(--ability-field)}
+.SCRPG.sheet.item .scrpg-ability-item-actions button {
+    position:relative; display:grid; place-items:center; width:2.1rem; min-height:2.15rem;
+    padding:.2rem; box-shadow:none;
+}
+.SCRPG.sheet.item .scrpg-ability-item-actions button img {
+    display:block; width:1.45rem; height:1.45rem; object-fit:contain; border:0;
+}
+.SCRPG.sheet.item .scrpg-ability-item-actions button[aria-pressed="true"] {
+    background:var(--ability-band); border:2px solid var(--ability-ink);
+    box-shadow:inset 0 -3px 0 var(--ability-ink);
+}
+.SCRPG.sheet.item .scrpg-ability-item-actions button:disabled,
+.SCRPG.sheet.item .scrpg-ability-item .scrpg-ability-item-tags button:disabled {
+    opacity:1; cursor:default;
+}
+.SCRPG.sheet.item .scrpg-ability-item .scrpg-ability-item-tags button:disabled {color:var(--ability-muted);background:#f1e7d8}
+.SCRPG.sheet.item .scrpg-ability-item-panel h3 {
+    padding:0 0 .22rem; margin:0 0 .38rem; border-bottom:1px solid #bfa891;
+    color:var(--ability-ink); font:1.36rem/1 var(--ability-font); letter-spacing:.045em;
+}
+.SCRPG.sheet.item .scrpg-ability-item-bindings ul {padding-inline-start:1.2rem; margin:.2rem 0 .48rem}
+.SCRPG.sheet.item .scrpg-ability-item-tags {
+    display:flex; flex-wrap:wrap; align-items:center; gap:.24rem; margin-bottom:.42rem;
+}
+.SCRPG.sheet.item .scrpg-ability-item-tags button,
+.SCRPG.sheet.item .scrpg-ability-item-bindings button {width:auto; min-height:1.65rem; padding:.13rem .36rem}
+.SCRPG.sheet.item .scrpg-ability-item-tags small {display:block;flex-basis:100%;color:var(--ability-muted)}
+.SCRPG.sheet.item .scrpg-ability-item-rules prose-mirror {
+    display:block;
+    min-height:8rem;
+    color:var(--ability-ink);
+    background:var(--ability-field);
+    border:1px solid #bca68e;
+    border-radius:3px;
+    --input-text-color:var(--ability-ink);
+    --editor-text-color:var(--ability-ink);
+}
+.SCRPG.sheet.item .scrpg-ability-item-rules prose-mirror :is(.editor-content,.ProseMirror,.editor-container) {
+    color:var(--ability-ink); background:var(--ability-field); caret-color:var(--ability-ink);
+}
+.SCRPG.sheet.item .scrpg-ability-item-rules prose-mirror .editor-content {padding:.2rem .43rem}
+.SCRPG.sheet.item .scrpg-ability-item-rules prose-mirror a {color:#643556}
+.SCRPG.sheet.item .scrpg-ability-item .scrpg-ability-automation button:enabled:hover,
+.SCRPG.sheet.item .scrpg-ability-item-panel button:enabled:hover {box-shadow:inset 0 0 0 1px var(--ability-ink)}
+.SCRPG.sheet.item .scrpg-ability-item :is(button,select,input,summary):focus-visible {
+    outline:2px solid #633678; outline-offset:2px;
+}

@@ -1683,11 +1683,3 @@
 .SCRPG .minion-form-table .minionForm-child:last-child {
   display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.15rem;
 }
-.SCRPG.sheet.item .scrpg-item-action-icon {
-  min-width: 1.05rem;
-  min-height: 1.05rem;
-  padding: 0;
-  border: 0;
-  box-shadow: none;
-  background: transparent;
-}
