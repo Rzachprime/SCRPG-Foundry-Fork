@@ -95,7 +95,7 @@ see the change. This setting belongs to your Foundry user, not to the actor.
 - **Classic** keeps the earlier appearance.
 
 The choice does not change actor data, permissions, or roll behavior.
-The Book layout extends the printed style to Auxiliary, Summons, and Minions:
+The Book layout extends the printed style to Auxiliary, Summons, and Sidekicks:
 color-coded modes and separate Powered/Civilian Status Dice, linked-actor
 cards with the Minion-Maker chart, and a Minion Forms ledger above the
 individual roll cards. These pages keep their existing game controls.
@@ -111,3 +111,37 @@ category (Environment, Scene, Challenge, or Story Complication), severity
 (Minor or Major), description/trigger, and GM-resolved effect. Drag a Twist
 from its sheet, the Actors directory, or a visible compendium. The default
 examples adapt generic concepts from the Core Rulebook, pp. 200–203.
+
+
+### Challenges
+
+Create a **Challenge** Actor. The **Challenge Type** labels the challenge; rows
+in **Resolution** set its requirements. Add Success, Timer, or OR Divider rows.
+Mark timers separately from successes. Enable the linked-challenge area and
+drop the next Challenge Actor there. Use **Continue to Next Challenge** after
+resolution. The **Guidelines & Art** tab holds a reference and optional art.
+
+For a **Doomsday Device**, drop the world Challenge Actor onto the Scene Actor's
+**Initiative** section. An unresolved device advances the Scene Tracker by one
+when selected to act, once per round. **Reset for Next Round** lets it advance
+again. This does not mark the Challenge's own timer.
+
+Private Scene Actors have **Twists That Have Occurred**; private Adventure
+Actors have **Current Events**. Drop a Twist or create one there. These entries
+record what happened even if the reusable Twist is edited later. Use **Linked
+Twists** on a Challenge to keep its candidate twists nearby. Do not share a
+planning Actor with players if it contains GM notes or twists.
+
+### Sidekicks and Summons
+
+Open a world Hero's **Sidekicks** tab and select **Create Sidekick**. Use this
+as a GM-approved reward; the dialog shows the costs from Core Rulebook p. 248
+without deducting points. The regular Actor lives in **Sidekicks**, can be
+placed on the map and opens a full sheet. Only active Sidekicks can roll.
+Knocking one out deactivates it. On its detail sheet, the GM can recover one die
+step after a scene or clear the knockout at the start of a new issue.
+
+**Summons** are temporary and stay on their own page. Write reusable **Minion
+Forms** on the Hero sheet and drag one onto an editable world Summon, its linked
+Summon row, or an existing minion card. This copies or assigns the form without
+spending a bonus or applying its effects automatically.
