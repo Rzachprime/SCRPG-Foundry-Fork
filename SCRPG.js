@@ -1,4 +1,5 @@
 import { SCRPGTwistSheet } from "./module/sheets/SCRPGTwistSheet.js";
+import { registerTwistLogs } from "./module/twist-logs.js";
 import { SCRPGPlanningSheet } from "./module/sheets/SCRPGEncounterSheets.js";
 import { registerCombatCards } from "./module/combat-cards.js";
 import { registerCampaignJournal } from "./module/sheets/SCRPGCampaignJournalSheet.js";
@@ -98,6 +99,7 @@ function registerSystemSettings() {
 
 Hooks.once("init", function () {
     registerTokenArtEditor();
+    registerTwistLogs();
     console.log("SCRPG | Initialising SCRPG");
 
     CONFIG.SCRPG = SCRPG;
