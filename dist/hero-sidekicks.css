@@ -1,0 +1,13 @@
+.scrpg-hero-sidekicks {color:#151217;background:#f9f3e9;padding:.75rem;margin:.65rem 0;border:1px solid #70606e;}
+.scrpg-hero-sidekicks button {color:#17131a;background:#fff9e9;border:1px solid #8a766b;}
+.scrpg-hero-sidekicks button:enabled:hover {color:#17131a;background:#ffe3a7;}
+.scrpg-hero-sidekicks button:disabled {color:#4a4247;background:#e9e1d8;}
+.scrpg-sidekick-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:.65rem;}
+.scrpg-sidekick-card {min-width:0;border:1px solid #8a766b;background:#fffaf0;padding:.5rem;overflow-wrap:anywhere;}
+.scrpg-sidekick-card[data-active="false"] {background:#eee9e3;}
+.scrpg-sidekick-card p {white-space:pre-wrap;}
+.scrpg-sidekick-card header {display:flex;align-items:center;gap:.55rem;}
+.scrpg-sidekick-card header img {width:3.2rem;height:3.2rem;object-fit:cover;border:1px solid #655966;}
+.scrpg-sidekick-rolls,.scrpg-sidekick-states {display:flex;flex-wrap:wrap;gap:.35rem .5rem;margin:.4rem 0;}
+.scrpg-sidekick-rolls button,.scrpg-sidekick-card header button {width:auto;}
+.scrpg-sidekick-states label {display:inline-flex;gap:.3rem;align-items:center;}

@@ -9,6 +9,7 @@ import * as status from "../status.js";
 import * as scene from "../scene.js";
 import { decorateInlineDice } from "./inline-dice.js";
 import { heroMinionItemFromDrop } from "../npcs/hero-minion-drop.js";
+import { heroSidekickData, bindHeroSidekicks } from "../npcs/hero-sidekick-controls.js";
 import { LINKABLE_MINION_TYPES, SUMMON_LINK_FLAG, normalizeSummonLinks, worldMinionId,
     addSummonLink, assignSummonAbility, removeSummonLink } from "../npcs/summon-links.js";
 
@@ -66,6 +67,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             data.heroCollections = this._prepareHeroCollections();
             data.heroSheetStyled = data.heroSheetLayout !== "classic";
             data.canEditSummonLinks = this.isEditable && this.actor.isOwner;
+            Object.assign(data,heroSidekickData(this),{gm:game.user.isGM});
             const linkAbilities = this.actor.items.filter(item => item.type === "ability");
             const types = { summon: "Summon", singleMinion: "Individual Minion",
                 minionGroup: "Minion Group", minion: "Legacy Minion Roster" };
@@ -397,6 +399,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     }
 
     activateListeners(html) {
+        bindHeroSidekicks(this,html);
         html.find("[data-collection-field]").on("change", this._onCollectionChange.bind(this));
         html.find("[data-collection-nav]").on("click", this._onCollectionPage.bind(this));
         if (this.actor.type==="scene") {
@@ -1441,7 +1444,10 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         if (!this.isEditable || !this.actor.isOwner) return false;
         const match = typeof data?.uuid === "string" && /^Actor\.([a-zA-Z0-9]{16})$/.exec(data.uuid);
         const source = match ? game.actors.get(match[1]) : null;
-        if (minionTarget) return this._copyDroppedMinion(data, source);
+        if (minionTarget) {
+            if (!game.user.isGM) return ui.notifications.warn("Ask the GM to grant an Individual Minion. Create permanent Sidekicks from this page.");
+            return this._copyDroppedMinion(data, source);
+        }
         const id = worldMinionId(data, source);
         if (!id) {
             ui.notifications.warn("Drop a world Summon or Minion actor here. Import compendium actors first.");

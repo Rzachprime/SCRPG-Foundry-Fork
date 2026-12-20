@@ -51,7 +51,8 @@
 
 {{!-- Section for displaying available minons and their abilities --}}
 <div class="section-name section-name-minion">
-    <h3>{{localize "SCRPG.minion.minions"}}</h3>
+    <h3>{{#if (eq actor.type "hero")}}GM-Granted Minions{{else}}{{localize "SCRPG.minion.minions"}}{{/if}}</h3>
+    {{#if (or gm (eq actor.type "villain") (eq actor.type "environment"))}}
     <div class="buttons">
         <a title='{{localize "SCRPG.button.addNew" }}' class="item-create" data-type="heroMinion">
             <i class="fas fa-plus"></i>
@@ -60,6 +61,7 @@
             <i class="fas fa-trash"></i>
         </a>
     </div>
+    {{/if}}
 </div>
 <div class="heroMinion-list item-list box-border">
     {{#each actor.heroMinion as |heroMinion id|}}

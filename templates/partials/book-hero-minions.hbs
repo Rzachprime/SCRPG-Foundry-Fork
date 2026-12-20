@@ -24,12 +24,12 @@
         </table>
     </section>
     <section class="scrpg-book-companion-panel scrpg-book-minion-roster">
-        <h3 class="scrpg-book-companion-title">{{localize "SCRPG.minion.minions"}}</h3>
-        {{#if editable}}<div class="scrpg-book-companion-toolbar">
+        <h3 class="scrpg-book-companion-title">GM-Granted Minions</h3>
+        {{#if (and editable gm)}}<div class="scrpg-book-companion-toolbar">
             <button type="button" class="item-create" data-type="heroMinion"><i class="fas fa-plus" aria-hidden="true"></i> Add minion</button>
             <button type="button" class="delete-all" data-type="heroMinion" title="{{localize "SCRPG.button.deleteMinions"}}"><i class="fas fa-trash" aria-hidden="true"></i> Clear roster</button>
         </div>{{/if}}
-        {{#if editable}}<p class="scrpg-hero-minion-drop-note">Drop an Individual Minion actor here to add a separate roster entry. Drag a Minion Form onto a roster card to assign it.</p>{{/if}}
+        {{#if (and editable gm)}}<p class="scrpg-hero-minion-drop-note">Drop an Individual Minion Actor here to grant it to this Hero.</p>{{/if}}
         <div class="scrpg-book-minion-cards heroMinion-list item-list">
             {{#each actor.heroMinion}}
             <article class="scrpg-book-hero-minion-card heroMinion-item item" data-item-id="{{_id}}" {{#if ../editable}}data-minion-form-target{{/if}}>

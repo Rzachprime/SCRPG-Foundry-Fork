@@ -1,0 +1,35 @@
+<section class="scrpg-book-companion-panel scrpg-hero-sidekicks" aria-label="Sidekicks">
+    <h3 class="scrpg-book-companion-title">Permanent Sidekicks</h3>
+    <p>Sidekicks act at the start of your turn. Activate only the Sidekicks your GM allows for this issue.</p>
+    {{#if canCreateSidekick}}<button type="button" data-sidekick-command="create">+ Create Sidekick</button>
+    {{else}}{{#if editable}}<p>Ask the GM to create a Sidekick from this Hero sheet.</p>{{/if}}{{/if}}
+    <p><small>See Core Rulebook p. 248 for costs and recovery. A knocked-out Sidekick stays out until the next issue.</small></p>
+    <div class="scrpg-sidekick-cards">
+    {{#each sidekicks}}
+        <article class="scrpg-sidekick-card" data-sidekick-id="{{id}}" data-active="{{active}}">
+            <header>
+                <img src="{{img}}" alt="" />
+                <div><button type="button" data-sidekick-command="open">{{name}}</button>
+                    <p>{{#if knockedOut}}Knocked Out{{else}}{{#if active}}Active{{else}}Inactive{{/if}}{{/if}} · {{scrpgDieLabel die true}}</p></div>
+            </header>
+            {{#if canToggle}}
+            <div class="scrpg-sidekick-states">
+                <label><input type="checkbox" data-sidekick-field="active" {{#if active}}checked{{/if}} {{#if knockedOut}}disabled{{/if}}> Active</label>
+                <label><input type="checkbox" data-sidekick-field="knockedOut" {{#if knockedOut}}checked{{#unless canRestore}} disabled{{/unless}}{{/if}}> KO</label>
+            </div>
+            {{/if}}
+            {{#if description}}<p>{{description}}</p>{{/if}}
+            {{#if appearance}}<p><strong>Appearance:</strong> {{appearance}}</p>{{/if}}
+            <div class="scrpg-sidekick-rolls" aria-label="Basic actions">
+                {{#each actions}}<button type="button" data-sidekick-command="roll" data-sidekick-action="{{this}}" {{#unless ../canRoll}}disabled{{/unless}}>{{this}}</button>{{/each}}
+            </div>
+            {{#if abilities}}<details>
+                <summary>Abilities</summary>
+                <div class="scrpg-sidekick-rolls">
+                    {{#each abilities}}<button type="button" data-sidekick-command="ability" data-sidekick-ability="{{id}}" {{#unless ../canRoll}}disabled{{/unless}} title="Roll {{name}}">{{name}}</button>{{/each}}
+                </div>
+            </details>{{/if}}
+        </article>
+    {{else}}<p>No permanent Sidekicks yet.</p>{{/each}}
+    </div>
+</section>
