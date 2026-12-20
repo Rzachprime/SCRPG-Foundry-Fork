@@ -113,6 +113,35 @@ export async function loadHeroCreationCatalog(packs=globalThis.game?.packs, worl
     return catalog;
 }
 
+// Collapse mirror and imported copies of a printed entry, not unrelated homebrew with the same name.
+export function distinctHeroCreationOptions(rows,preferredUuid) {
+    const byUuid=new Map(rows.map(row=>[row.uuid,row]));
+    const choices=new Map();
+    const pages=new Map();
+    const score=row=>(row.uuid===preferredUuid ? 4 : row.packId ? 2 : 0)+(row.page ? 1 : 0);
+    const entries=rows.map(row=>{
+        const original=byUuid.get(row.originUuid);
+        const sameName=original?.type===row.type && normalizeSearch(original.name)===normalizeSearch(row.name);
+        const ref=sameName ? original : row;
+        const printed=ref.sourceKey ? JSON.stringify([ref.type,normalizeSearch(ref.name),ref.sourceKey,
+            ref.type==="ability" ? normalizeSearch(ref.category) : ""]) : null;
+        if (printed && ref.page) {
+            const group=pages.get(printed) ?? new Set();
+            group.add(ref.page);
+            pages.set(printed,group);
+        }
+        return {row,ref,printed};
+    });
+    for (const {row,ref,printed} of entries) {
+        const candidates=pages.get(printed);
+        const page=ref.page ?? (candidates?.size===1 ? candidates.values().next().value : null);
+        const id=printed ? JSON.stringify([printed,page]) : ref.uuid;
+        const seen=choices.get(id);
+        if (!seen || score(row)>score(seen)) choices.set(id,row);
+    }
+    return [...choices.values()];
+}
+
 function grouped(rows) {
     const groups = new Map();
     for (const row of rows) {

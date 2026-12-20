@@ -1,5 +1,5 @@
 import {
-    heroCreationOffers, heroCreationPrinciples, heroCreationProfile, heroCreationRollTable, heroCreationTraits, loadHeroCreationCatalog, resolveHeroCreationItem
+    distinctHeroCreationOptions, heroCreationOffers, heroCreationPrinciples, heroCreationProfile, heroCreationRollTable, heroCreationTraits, loadHeroCreationCatalog, resolveHeroCreationItem
 } from "../hero-creation-catalog.js";
 import { applyHeroCreationOption, appendHeroCreationAbilities } from "../hero-creation-apply.js";
 
@@ -138,7 +138,7 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             window:{title:"Hero Creation",icon:"fa-solid fa-book-open",resizable:true},
             position:{width:940,height:730},
             actions:{
-                tab(event,target){return this.switchTab(target.dataset.creationTab);},
+                heroCreationTab(event,target){return this.switchTab(target.dataset.creationTab);},
                 source(event,target){return this.selectProfile(target.dataset.creationUuid);},
                 apply(){return this.applyProfile();},
                 trait(event,target){return this.addTrait(target.dataset.creationTraitKey);},
@@ -168,20 +168,24 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
                 abilities:addAbilities ?? appendHeroCreationAbilities
             };
             this.selected=new Set();
+            this.lastProfileByTab=new Map();
             this.focusSource({source,initialTab},true);
         }
 
         focusSource({source,initialTab} = {}, initial = false) {
             if (!initial && !source && !initialTab) return;
             const nextTab=normalizedTab(source,initialTab);
-            if (nextTab!==this.tab) this.selected.clear();
+            if (nextTab!==this.tab) {
+                this.selected.clear();
+                if (this.tab && this.focusedUuid) this.lastProfileByTab.set(this.tab,this.focusedUuid);
+            }
             this.tab=nextTab;
             if (source && BY_TYPE[source.type] && canReadItem(source,game.user)) {
                 this.focusedDocument=source;
                 this.focusedUuid=source.uuid;
             } else if (initialTab || initial) {
                 this.focusedDocument=null;
-                this.focusedUuid=null;
+                this.focusedUuid=this.lastProfileByTab.get(nextTab) ?? null;
             }
         }
 
@@ -191,7 +195,7 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             this.catalog ??= await this.deps.load();
             const catalog=this.catalog;
             const tab=byId(this.tab);
-            const optionsForTab=catalog[this.tab] ?? [];
+            const optionsForTab=distinctHeroCreationOptions(catalog[this.tab] ?? [],this.focusedUuid);
             if (!this.focusedUuid && this.tab!=="red") {
                 const current = this.actor.system[tab.field];
                 if (current) this.focusedUuid=optionsForTab.find(row=>row.name===current)?.uuid;
@@ -204,18 +208,18 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             this.restoreOpenDetails = [...(this.element?.querySelectorAll?.("details[data-creation-disclosure][open]") ?? [])]
                 .map(element=>element.dataset.creationDisclosure);
             const offers=profile ? this.deps.offers(catalog,profile) : {};
-            const groups=this.tab==="red" ? catalog.redGroups ?? [] : [
+            const groups=(this.tab==="red" ? catalog.redGroups ?? [] : [
                 {category:"Green",entries:offers.green ?? []},
                 {category:"Yellow",entries:offers.yellow ?? []},
                 {category:"Red",entries:offers.red ?? []}
-            ];
+            ]).map(group=>({...group,entries:distinctHeroCreationOptions(group.entries)}));
             const visible=distinctRows(groups.flatMap(g=>g.entries));
             this.abilityRows=new Map(visible.map(row=>[row.uuid,row]));
             const selectedAbilities=[...this.selected].filter(uuid=>this.abilityRows.has(uuid));
-            this.principles=profile?.principleCategory ? this.deps.principles(catalog,profile) : [];
+            this.principles=profile?.principleCategory ? distinctHeroCreationOptions(this.deps.principles(catalog,profile)) : [];
             const traits=traitRows(catalog,profile);
             const visibleSourceRows=profile?.uuid && !optionsForTab.some(row=>row.uuid===profile.uuid) ?
-                [profile,...optionsForTab] : optionsForTab;
+                distinctHeroCreationOptions([profile,...optionsForTab],profile.uuid) : optionsForTab;
             this.dragRows=new Map([...visibleSourceRows,...visible,...traits.power,...traits.quality].map(row=>[row.uuid || row.id,row]));
             const roll=this.rollOptions(profile);
             return {...parent, name:this.actor.name, tab:this.tab, tabs:TABS.map(item=>({...item,active:item.id===this.tab})),

@@ -895,8 +895,30 @@
 
 
 /* Creation tools use the normal trait controls rather than a second ratings editor. */
-.scrpg-hero-creation-toolbar {display:flex;justify-content:flex-end;padding:.35rem .5rem;}
-.scrpg-hero-creation-toolbar button,[data-hero-creation-open="personalities"] {width:auto;}
+.SCRPG.sheet.actor .sheet-tabs > .scrpg-hero-creation-launcher {
+    width:auto;
+    flex:0 0 auto;
+    margin-inline-start:auto;
+    margin-inline-end:.25rem;
+    align-self:center;
+    padding:.22rem .56rem;
+    border:1px solid #795235;
+    border-radius:.2rem;
+    background:#f7d490;
+    color:#29212a;
+    white-space:nowrap;
+}
+.SCRPG.sheet.actor .scrpg-hero-browse {
+    display:block;
+    margin:.15rem 0 .1rem;
+    width:auto;
+    padding:.08rem .48rem;
+    line-height:1.3;
+    border:1px solid #94775e;
+    background:#fff3d5;
+    color:#29212a;
+}
+.SCRPG.sheet.actor :is(.scrpg-hero-browse,.scrpg-hero-creation-launcher):hover { background:#ffe5ac; }
 [data-hero-trait-surface] :is(.scrpg-book-trait-list,.power-list,.quality-list) {min-height:.85rem;}
 
 

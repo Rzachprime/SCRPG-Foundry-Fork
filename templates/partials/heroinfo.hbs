@@ -104,10 +104,12 @@
                     <td>
                         <h4>{{localize "SCRPG.charInfo.background"}}</h4>
                         <input name="system.background" type="text" value="{{actor.system.background}}">
+                        {{#if editable}}<button type="button" class="scrpg-hero-browse" data-hero-creation-open="backgrounds" title="Browse Backgrounds" aria-label="Browse Backgrounds">Browse</button>{{/if}}
                     </td>
                     <td>
                         <h4>{{localize "SCRPG.charInfo.powerSource"}}</h4>
                         <input name="system.powerSource" type="text" value="{{actor.system.powerSource}}">
+                        {{#if editable}}<button type="button" class="scrpg-hero-browse" data-hero-creation-open="powerSources" title="Browse Power Sources" aria-label="Browse Power Sources">Browse</button>{{/if}}
                     </td>
                 <tr>
                     {{/if}}
@@ -122,12 +124,13 @@
                     <td>
                         <h4>{{localize "SCRPG.charInfo.archetype"}}</h4>
                         <input name="system.archetype" type="text" value="{{actor.system.archetype}}">
+                        {{#if (eq actor.type "hero")}}{{#if editable}}<button type="button" class="scrpg-hero-browse" data-hero-creation-open="archetypes" title="Browse Archetypes" aria-label="Browse Archetypes">Browse</button>{{/if}}{{/if}}
                     </td>
                     {{#if (eq actor.type "hero")}}
                     <td>
                         <h4>{{localize "SCRPG.charInfo.personality"}}</h4>
                         <input name="system.personality" type="text" value="{{actor.system.personality}}">
-                        {{#if editable}}<button type="button" data-hero-creation-open="personalities">Browse Personalities</button>{{/if}}
+                        {{#if editable}}<button type="button" class="scrpg-hero-browse" data-hero-creation-open="personalities" title="Browse Personalities" aria-label="Browse Personalities">Browse</button>{{/if}}
                     </td>
                     {{/if}}
                 </tr>

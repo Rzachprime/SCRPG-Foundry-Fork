@@ -3,6 +3,7 @@ import {readFile,writeFile} from "node:fs/promises";
 import {createRequire} from "node:module";
 import {join} from "node:path";
 import {test} from "node:test";
+import {distinctHeroCreationOptions} from "../module/hero-creation-catalog.js";
 import {readHeroCreationDrag,applyCreationDrag} from "../module/hero-creation-drag.js";
 import {bindHeroCreationDiceCard,heroCreationDragData,openHeroCreationWizard} from "../module/sheets/SCRPGHeroCreationWizard.js";
 
@@ -22,6 +23,17 @@ test("a visible assignment card drags an exact die into the existing Hero rating
     assert.deepEqual(changed,{id:"trait",die:"d10"});
     const concealed={querySelector:()=>assert.fail("Hidden dice card should not bind")};
     bindHeroCreationDiceCard({isContentVisible:false},concealed);
+});
+
+test("creation presentation deduplicates imports and mirrored books, not distinct printed entries",()=>{
+    const native={uuid:"Compendium.mod.personality.Item.n",name:"Curious",type:"personality",sourceKey:"core rulebook",page:101,packId:"mod.personality"};
+    const mirror={...native,uuid:"Compendium.other.personality.Item.m",packId:"other.personality"};
+    const imported={uuid:"Item.i",name:"Curious",type:"personality",originUuid:native.uuid};
+    const custom={...imported,uuid:"Item.custom",originUuid:null};
+    const supplement={...native,uuid:"Compendium.mod.personality.Item.s",sourceKey:"another book"};
+    const variant={...native,uuid:"Compendium.mod.personality.Item.v",page:105};
+    assert.deepEqual(distinctHeroCreationOptions([imported,native,mirror,custom,supplement,variant]),[native,custom,supplement,variant]);
+    assert.deepEqual(distinctHeroCreationOptions([mirror,native,imported],imported.uuid),[imported]);
 });
 
 function item(id,name,type, flags={}, system={}) {
@@ -55,12 +67,14 @@ test("Hero creation window wires real catalog and native apply entry points with
     const archetype=item("arch","Guardian","archetypes",{...baseline,referenceChartPage:72});
     const personality=item("pers","Curious","personality",{...baseline,referenceChartPage:100,customQualityDie:"d8"},
         {statusDie:{green:"d6",yellow:"d8",red:"d10"},out:"<p>Assist.</p>"});
+    const duplicatePersonality=item("pers-copy","Curious","personality",{...baseline,referenceChartPage:100,page:101},personality.system);
+    personality.flags.scrpg.page=101;
     const principle=item("pr","Principle of Responsibility","principles",{category:"Responsibility"},{roleplaying:"<p>Protect.</p>"});
     const unrelated=item("other","Unrelated Principle","principles",{category:"Expertise"});
     const red1=item("red1","Rally","ability",{category:"Athletic",audience:"hero"},{aux:"red",type:"A",gameText:"<p>First effect.</p>"});
     const red2=item("red2","Rally","ability",{category:"Mental",audience:"hero"},{aux:"red",type:"A",gameText:"<p>Second effect.</p>"});
     const source=item("src","Training","powerSources",{...baseline,referenceChartPage:56,nextStepDice:["d10","d6"],abilityIds:[red1.id]});
-    const worldItems=new Map([power,quality,background,archetype,personality,principle,unrelated,red1,red2,source].map(i=>[i.id,i]));
+    const worldItems=new Map([power,quality,background,archetype,personality,duplicatePersonality,principle,unrelated,red1,red2,source].map(i=>[i.id,i]));
     const hero={id:"OwnedHero",name:"Preview Hero",type:"hero",isOwner:true,canUserModify:()=>true,
         system:{personality:"Former",statusDie:{green:"d4",yellow:"d4",red:"d4"}},items:[],
         async update(data){updates.push(data);for(const [k,v] of Object.entries(data)) this.system[k.split(".").at(-1)]=v;},
@@ -89,6 +103,17 @@ test("Hero creation window wires real catalog and native apply entry points with
         documents:{ChatMessage:{getSpeaker:()=>({actor:hero.id}),async create(data){posts.push(data);return data;}}},utils:{escapeHTML:s=>s}};
     try {
         const app=await openHeroCreationWizard(hero,{source:background});
+        assert.equal(app.context.profile.name,"Traveler");
+        const actions=app.constructor.DEFAULT_OPTIONS.actions;
+        const dispatch=async tab=>actions.heroCreationTab.call(app,{}, {dataset:{creationTab:tab}});
+        await dispatch("personalities");
+        assert.equal(app.context.currentField,"Personality");
+        assert.equal(app.context.options.filter(row=>row.name==="Curious").length,1);
+        assert.match(render(app.context),/data-action="heroCreationTab" data-creation-tab="personalities" aria-pressed="true"/);
+        assert.doesNotMatch(render(app.context),/data-action="tab"/);
+        await dispatch("archetypes");
+        assert.equal(app.context.currentField,"Archetype");
+        await dispatch("backgrounds");
         assert.equal(app.context.profile.name,"Traveler");
         assert.equal(updates.length,0);
         const html=render(app.context);

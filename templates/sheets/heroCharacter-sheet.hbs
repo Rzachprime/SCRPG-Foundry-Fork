@@ -16,6 +16,9 @@
         {{/if}}
 
         <a class="item" data-tab="minions">{{#if (eq actor.type "hero")}}Sidekicks{{else}}{{ localize "SCRPG.tabs.minions" }}{{/if}}</a>
+        {{#if (eq actor.type "hero")}}{{#if editable}}
+        <button type="button" class="scrpg-hero-creation-launcher" data-hero-creation-open="backgrounds"><i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> Hero Creation</button>
+        {{/if}}{{/if}}
     </nav>
 
     {{!-- Character Sheet Tab Content --}}
@@ -23,9 +26,6 @@
         {{!-- Hero Tab Content --}}
         {{#if (eq actor.type "hero")}}
         <div class="tab info" data-group="primary" data-tab="info">
-            {{#if editable}}<div class="scrpg-hero-creation-toolbar">
-                <button type="button" data-hero-creation-open="backgrounds"><i class="fa-solid fa-wand-sparkles" aria-hidden="true"></i> Hero Creation</button>
-            </div>{{/if}}
             {{#if (eq heroSheetLayout "book")}}
             {{> "systems/scrpg/templates/partials/book-hero-info.hbs"}}
             {{else}}

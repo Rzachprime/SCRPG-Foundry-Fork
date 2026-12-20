@@ -8,7 +8,7 @@
   </header>
   <nav class="hero-create-tabs" aria-label="Creation steps">
     {{#each tabs}}
-    <button type="button" data-action="tab" data-creation-tab="{{id}}" aria-pressed="{{active}}" {{#if @root.busy}}disabled{{/if}}>{{title}}</button>
+    <button type="button" data-action="heroCreationTab" data-creation-tab="{{id}}" aria-pressed="{{active}}" {{#if @root.busy}}disabled{{/if}}>{{title}}</button>
     {{/each}}
   </nav>
   <p class="hero-create-intro">Choose manually or roll when you want. The Hero and GM decide which options meet the rules; the wizard does not enforce selections.</p>
@@ -50,7 +50,7 @@
         </div>
         {{#if profile.customQualityDie}}<p><strong>Backstory Quality:</strong> {{scrpgDieLabel profile.customQualityDie true}}. Rename it on your Hero sheet.</p>{{/if}}
         {{#if profile.outDisplay}}<p><strong>Out:</strong> {{profile.outDisplay}}</p>{{/if}}
-        <button type="button" data-action="tab" data-creation-tab="red" {{#if busy}}disabled{{/if}}>Open Red Abilities</button>
+        <button type="button" data-action="heroCreationTab" data-creation-tab="red" {{#if busy}}disabled{{/if}}>Open Red Abilities</button>
         {{/if}}
       </section>
       {{else}}

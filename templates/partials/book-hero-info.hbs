@@ -45,14 +45,14 @@
         <section class="characteristics box-border">
             <h3 class="scrpg-book-front-heading">{{localize "SCRPG.charInfo.characteristics"}}</h3>
             <div class="scrpg-book-front-row">
-                {{> scrpgBookField title="SCRPG.charInfo.background" path="system.background" value=actor.system.background}}
-                {{> scrpgBookField title="SCRPG.charInfo.powerSource" path="system.powerSource" value=actor.system.powerSource}}
+                <div>{{> scrpgBookField title="SCRPG.charInfo.background" path="system.background" value=actor.system.background}}{{#if editable}}<button type="button" class="scrpg-hero-browse" data-hero-creation-open="backgrounds" title="Browse Backgrounds" aria-label="Browse Backgrounds">Browse</button>{{/if}}</div>
+                <div>{{> scrpgBookField title="SCRPG.charInfo.powerSource" path="system.powerSource" value=actor.system.powerSource}}{{#if editable}}<button type="button" class="scrpg-hero-browse" data-hero-creation-open="powerSources" title="Browse Power Sources" aria-label="Browse Power Sources">Browse</button>{{/if}}</div>
             </div>
             <div class="scrpg-book-front-row">
-                {{> scrpgBookField title="SCRPG.charInfo.archetype" path="system.archetype" value=actor.system.archetype}}
+                <div>{{> scrpgBookField title="SCRPG.charInfo.archetype" path="system.archetype" value=actor.system.archetype}}{{#if editable}}<button type="button" class="scrpg-hero-browse" data-hero-creation-open="archetypes" title="Browse Archetypes" aria-label="Browse Archetypes">Browse</button>{{/if}}</div>
                 <div>
                   {{> scrpgBookField title="SCRPG.charInfo.personality" path="system.personality" value=actor.system.personality}}
-                  {{#if editable}}<button type="button" data-hero-creation-open="personalities">Browse Personalities</button>{{/if}}
+                  {{#if editable}}<button type="button" class="scrpg-hero-browse" data-hero-creation-open="personalities" title="Browse Personalities" aria-label="Browse Personalities">Browse</button>{{/if}}
                 </div>
             </div>
         </section>

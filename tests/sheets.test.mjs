@@ -267,6 +267,10 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         }
     }
     for (const markup of Object.values(layoutMarkup)) {
+        assert.match(markup,/<nav class="sheet-tabs[^>]+>[\s\S]*?class="scrpg-hero-creation-launcher"[\s\S]*?<\/nav>/);
+        for (const tab of ["backgrounds","powerSources","archetypes","personalities"]) {
+            assert.match(markup,new RegExp('class="scrpg-hero-browse" data-hero-creation-open="'+tab+'" title="Browse [^"]+" aria-label="Browse [^"]+">Browse</button>'));
+        }
         assert.match(markup, /scrpg-minion-name-actions[^]*?item-manage[^]*?Manage Beacon/);
         assert.match(markup, /class="downgrade-minion"[^]*?class="upgrade-minion"/);
     }
@@ -367,7 +371,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     new CharacterSheet(actor)._onBookCostumeClick({...event,target:{closest:()=>({})}});
     assert.equal(clicks, 1, "non-owner and inline links do not activate editor");
     const nonHero = render(await new CharacterSheet({...actor, type:"villain"}).getData({}));
-    assert.doesNotMatch(nonHero, /scrpg-hero-layout|scrpg-polymath-die/);
+    assert.doesNotMatch(nonHero, /scrpg-hero-layout|scrpg-polymath-die|scrpg-hero-browse|scrpg-hero-creation-launcher/);
     assert.equal(hb.helpers.scrpgDieLabel("<script>", true), "<script>");
     if (process.env.SCRPG_PREVIEW_HTML) {
         actor.system.formchanger = false;
