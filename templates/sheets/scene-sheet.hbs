@@ -67,9 +67,10 @@
       <h3 class="scrpg-plan-caption">Initiative</h3>
       <p class="scrpg-active-turn">Active: <strong>{{#if activeTurn}}{{activeTurn}}{{else}}Choose who goes first{{/if}}</strong></p>
     </header>
-    <div class="scrpg-scene-initiative">
+    <div class="scrpg-scene-initiative" {{#if editable}}data-doomsday-drop{{/if}}>
       <section>
         <h4>Available</h4>
+        {{#if editable}}<p>Drop a Doomsday Device Challenge here to add it to Initiative.</p>{{/if}}
         {{#if editable}}<div class="scrpg-plan-buttons">
           <button type="button" class="item-create" data-type="initiativeActor">+ Participant</button>
           <button type="button" class="delete-all" data-type="initiativeActor">Clear Tracker…</button>
@@ -78,6 +79,7 @@
           {{#unless init.system.acted}}
           <div class="initiativeActor-item item scrpg-init-row" data-item-id="{{init._id}}" data-active="{{eq init._id @root.actor.system.activeInitiativeId}}">
             <input class="inline-edit" data-field="name" type="text" aria-label="Participant name" value="{{init.name}}" />
+            {{#if init.system.challengeUuid}}<small title="Advances the Scene Tracker by one on its turn until resolved.">Doomsday Device</small>{{/if}}
             {{#if @root.editable}}
               {{#if (eq init._id @root.actor.system.activeInitiativeId)}}<strong>Active</strong>
               {{else}}<button type="button" data-handoff-turn="{{init._id}}">{{#if @root.activeTurn}}Hand Off{{else}}Make Active{{/if}}</button>{{/if}}
@@ -94,6 +96,7 @@
           {{#if init.system.acted}}
           <div class="initiativeActor-item item scrpg-init-row" data-item-id="{{init._id}}">
             <input class="inline-edit" data-field="name" type="text" aria-label="Participant name" value="{{init.name}}" />
+            {{#if init.system.challengeUuid}}<small title="Advances the Scene Tracker by one on its turn until resolved.">Doomsday Device</small>{{/if}}
             {{#if @root.editable}}<button type="button" class="change-acted-status">Return</button>{{/if}}
           </div>
           {{/if}}

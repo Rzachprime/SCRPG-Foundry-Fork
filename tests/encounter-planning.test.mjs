@@ -7,6 +7,7 @@ import {pathToFileURL} from "node:url";
 import {sceneQuickReference,sceneTurnTransition,addEncounterLink,encounterGroups} from "../module/encounter-planning.js";
 import {createDataModels} from "../module/data/models.js";
 import {campaignCategory} from "../module/campaign-journal.js";
+import {doomsdayInitiativeEntry,doomsdayTurnPatch,isDoomsdayDevice,sceneClockZone} from "../module/doomsday-initiative.js";
 
 const root=process.env.FOUNDRY_APP_ROOT;
 const mock=(type,name,documentName="Actor",visible=true)=>({
@@ -57,8 +58,84 @@ test("real Foundry schemas persist scene roster, challenges, and adventure journ
     assert.deepEqual(scene.toObject().encounterLinks,[{uuid:"Actor.test",count:3}]);
     const challenge=new Actor.challenge({difficulty:"moderate",objective:"Hold the bridge",requiredSuccesses:3,successes:2},{strict:true});
     assert.equal(new Actor.challenge(challenge.toObject(),{strict:true}).successes,2);
+    assert.equal(challenge.challengeType,"complex");
+    const old=new Actor.challenge({complication:"The bridge collapses.",consequences:"The convoy crosses."},{strict:true});
+    assert.equal(old.trigger,"The bridge collapses.");
+    assert.equal(old.outcome,"The convoy crosses.");
+    const custom=new Actor.challenge({...old.toObject(),challengeType:"doomsday",outcome:"",resolutionRows:[
+        {id:"step",kind:"success",label:"Disable the regulator",count:3,checked:2},
+        {id:"separator",kind:"or",label:"",count:0,checked:0},
+        {id:"timer",kind:"timer",label:"Lockdown",count:2,checked:0}
+    ],nextChallengeUuid:"Actor.followUp",visualization:"worlds/test/diagram.png"},{strict:true});
+    assert.equal(custom.outcome,"");
+    assert.equal(custom.resolutionRows[2].kind,"timer");
+    assert.equal(custom.nextChallengeUuid,"Actor.followUp");
+    assert.equal(custom.visualization,"worlds/test/diagram.png");
+    assert.equal(new Actor.scene({advancedDoomsdayIds:["device"]},{strict:true}).advancedDoomsdayIds[0],"device");
+    const {Item}=createDataModels(core);
+    assert.equal(new Item.initiativeActor({challengeUuid:"Actor.device"},{strict:true}).challengeUuid,"Actor.device");
     const adventure=new Actor.adventure({journalUuid:"JournalEntry.one",summary:"Follow the courier."},{strict:true});
     assert.equal(adventure.toObject().journalUuid,"JournalEntry.one");
+});
+
+test("Doomsday advances exactly one scene space per round and never changes a local timer",()=>{
+    const actor={...mock("challenge","Frozen Day"),system:{challengeType:"doomsday"}};
+    assert.equal(isDoomsdayDevice(actor,{}),true);
+    assert.equal(isDoomsdayDevice({...actor,pack:"from.core"},{}),false);
+    assert.equal(isDoomsdayDevice({...actor,type:"villain"},{}),false);
+    assert.equal(doomsdayInitiativeEntry(actor).system.challengeUuid,actor.uuid);
+    const system={greenSpace:{setting:2,current:1},yellowSpace:{setting:2,current:0},
+        redSpace:{setting:1,current:0},advancedDoomsdayIds:[]};
+    const turn={id:"device"};
+    assert.deepEqual(doomsdayTurnPatch(system,turn,false),
+        {"system.advancedDoomsdayIds":["device"],"system.greenSpace.current":2});
+    const crossed={...system,greenSpace:{setting:2,current:2},advancedDoomsdayIds:["device"]};
+    assert.equal(sceneClockZone(crossed),"yellow");
+    assert.equal(doomsdayTurnPatch(crossed,turn,false),null);
+    assert.equal(doomsdayTurnPatch(system,turn,true),null);
+    assert.deepEqual(doomsdayTurnPatch(crossed,{id:"other"},false),
+        {"system.advancedDoomsdayIds":["device","other"],"system.yellowSpace.current":1});
+    const finished={...crossed,yellowSpace:{setting:2,current:2},redSpace:{setting:1,current:1}};
+    assert.equal(doomsdayTurnPatch(finished,{id:"other"},false),null);
+});
+
+test("the Scene sheet activates a dropped device once and does not advance a completed device",async()=>{
+    const device=mock("challenge","Frozen Day");
+    device.system={challengeType:"doomsday",requiredSuccesses:2,successes:0};
+    globalThis.foundry={appv1:{sheets:{ActorSheet:class{}}}};
+    globalThis.game={user:{isGM:true},actors:[]};
+    globalThis.fromUuid=async uuid=>uuid===device.uuid ? device : null;
+    const {default:Sheet}=await import("../module/sheets/SCRPGCharacterSheet.js");
+    const system={activeInitiativeId:"",greenSpace:{setting:2,current:0},yellowSpace:{setting:2,current:0},
+        redSpace:{setting:1,current:0},advancedDoomsdayIds:[]};
+    const items=[];
+    items.get=id=>items.find(item=>item.id===id);
+    items.push({id:"hero",type:"initiativeActor",system:{acted:false}});
+    const actor={type:"scene",isOwner:true,system,items,
+        createEmbeddedDocuments:async (_type,[entry])=>items.push({id:"device",...entry}),
+        updateEmbeddedDocuments:async (_type,patches)=>{
+            for (const patch of patches) items.get(patch._id).system.acted=patch["system.acted"];
+        },
+        update:async patch=>{
+            for (const [key,value] of Object.entries(patch)) {
+                const path=key.split(".").slice(1);
+                const target=path.slice(0,-1).reduce((container,segment)=>container[segment],system);
+                target[path.at(-1)]=value;
+            }
+        }};
+    const sheet=Object.assign(Object.create(Sheet.prototype),{actor,isEditable:true});
+    await sheet.addDoomsdayParticipant(device.uuid);
+    await assert.rejects(sheet.addDoomsdayParticipant(device.uuid),/already on/);
+    await sheet.handoffSceneTurn("hero");
+    assert.equal(system.greenSpace.current,0);
+    await sheet.handoffSceneTurn("device");
+    await sheet.handoffSceneTurn("device");
+    assert.equal(system.greenSpace.current,1);
+    assert.equal(system.activeInitiativeId,"device");
+    await sheet._onResetInitiative({preventDefault(){},currentTarget:{dataset:{type:"initiativeActor"}}});
+    device.system.successes=2;
+    await sheet.handoffSceneTurn("device");
+    assert.equal(system.greenSpace.current,1);
 });
 
 test("Scene and Adventure templates render linked sections and the selected difficulty",{skip:!root},async()=>{

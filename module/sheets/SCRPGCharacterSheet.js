@@ -1,6 +1,8 @@
 import { BASIC_ACTIONS } from "../npcs/rules.js";
 import { planningRoster, bindEncounterRoster } from "./SCRPGEncounterSheets.js";
 import { planningDifficulty, sceneQuickReference, sceneTurnTransition } from "../encounter-planning.js";
+import { doomsdayInitiativeEntry, doomsdayTurnPatch, isDoomsdayDevice, sceneClockZone } from "../doomsday-initiative.js";
+import { isChallengeResolved } from "../challenge-resolution.js";
 import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
 import * as dice from "../dice.js";
 import * as status from "../status.js";
@@ -1429,6 +1431,10 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     }
 
     async _onDropActor(event, data) {
+        if (this.actor.type==="scene" && event.target?.closest?.("[data-doomsday-drop]")) {
+            try { return await this.addDoomsdayParticipant(data?.uuid); }
+            catch (error) { ui.notifications.warn(error.message); return false; }
+        }
         const summonTarget = event.target?.closest?.("[data-summon-link-drop]");
         const minionTarget = event.target?.closest?.("[data-hero-minion-drop]");
         if (this.actor.type !== "hero" || (!summonTarget && !minionTarget)) return super._onDropActor(event, data);
@@ -1711,14 +1717,45 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         scene.SetGreen();
     }
 
+    async addDoomsdayParticipant(uuid) {
+        if (!this.isEditable || !this.actor.isOwner || this.actor.type!=="scene" || this._addingDoomsday) return false;
+        this._addingDoomsday=true;
+        try {
+            const device=uuid && await fromUuid(uuid);
+            if (!isDoomsdayDevice(device,game.user)) throw Error("Drop a Doomsday Device Challenge from the Actors directory. Import compendium devices first.");
+            if (this.actor.items.some(item=>item.type==="initiativeActor" && item.system.challengeUuid===uuid)) {
+                throw Error("This Doomsday Device is already on the Initiative tracker.");
+            }
+            return await this.actor.createEmbeddedDocuments("Item",[doomsdayInitiativeEntry(device)]);
+        } finally { this._addingDoomsday=false; }
+    }
+
+    async doomsdayAdvanceForTurn(entry) {
+        const uuid=entry?.system.challengeUuid;
+        if (!uuid) return null;
+        let target;
+        try { target=await fromUuid(uuid); } catch { /* Deleted or unavailable link. */ }
+        if (!isDoomsdayDevice(target,game.user)) return null;
+        return doomsdayTurnPatch(this.actor.system,entry,isChallengeResolved(target.system));
+    }
+
     async handoffSceneTurn(id) {
         if (!this.isEditable || !this.actor.isOwner || this.actor.type!=="scene" || this._handoffBusy) return;
         const plan=sceneTurnTransition(this.actor.items,this.actor.system.activeInitiativeId,id);
         if (!plan) return;
         this._handoffBusy=true;
         try {
+            const previousZone=sceneClockZone(this.actor.system);
+            const advance=await this.doomsdayAdvanceForTurn(this.actor.items.get(plan.activeId));
             if (plan.done) await this.actor.updateEmbeddedDocuments("Item",[{_id:plan.done,"system.acted":true}]);
-            await this.actor.update({"system.activeInitiativeId":plan.activeId});
+            await this.actor.update({"system.activeInitiativeId":plan.activeId,...advance});
+            if (advance) {
+                const currentZone=sceneClockZone(this.actor.system);
+                if (currentZone!==previousZone) {
+                    if (currentZone==="yellow") await scene.SetYellow();
+                    else if (currentZone==="red") await scene.SetRed();
+                }
+            }
         } finally { this._handoffBusy=false; }
     }
 
@@ -1743,7 +1780,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         let element = event.currentTarget;
         let itemsId = this.actor.items.filter(it => it.type == element.dataset.type).map(m => m._id);
         if (itemsId.length) await this.actor.updateEmbeddedDocuments("Item",itemsId.map(_id=>({_id,"system.acted":false})));
-        await this.actor.update({"system.activeInitiativeId":""});
+        await this.actor.update({"system.activeInitiativeId":"","system.advancedDoomsdayIds":[]});
     }
 
     //Disables and Enables the scene options

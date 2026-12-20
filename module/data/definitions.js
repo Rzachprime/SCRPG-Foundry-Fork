@@ -211,6 +211,8 @@ export const MODEL_DEFAULTS = {
             "description": "",
             "encounterLinks": [],
             "activeInitiativeId": "",
+            "advancedDoomsdayIds": [],
+            "twistLog": [],
             "greenSpace": {
                 "setting": 2,
                 "current": 0
@@ -232,12 +234,20 @@ export const MODEL_DEFAULTS = {
             "requiredSuccesses": 1,
             "successes": 0,
             "complication": "",
-            "consequences": ""
+            "consequences": "",
+            "challengeType": "easy",
+            "resolutionRows": [],
+            "outcome": "",
+            "trigger": "",
+            "twists": "",
+            "nextChallengeUuid": "",
+            "visualization": ""
         },
         "adventure": {
             "summary": "",
             "encounterLinks": [],
-            "journalUuid": ""
+            "journalUuid": "",
+            "twistLog": []
         },
         "minion": {
             "groups": "1",
@@ -396,7 +406,8 @@ export const MODEL_DEFAULTS = {
             }
         },
         "initiativeActor": {
-            "acted": false
+            "acted": false,
+            "challengeUuid": ""
         },
         "villainApproach": {
             "description": "",

@@ -60,6 +60,15 @@ function migrateLegacy(source, defaults, type) {
             }
         }
     }
+    if (type === "challenge") {
+        if (!Object.hasOwn(source,"challengeType")) {
+            if (source.difficulty==="difficult") source.challengeType="advanced";
+            else if (source.difficulty==="moderate" || Number(source.requiredSuccesses)>1) source.challengeType="complex";
+        }
+        for (const [oldField, newField] of [["consequences","outcome"],["complication","trigger"]]) {
+            if (!Object.hasOwn(source, newField) && typeof source[oldField] === "string") source[newField] = source[oldField];
+        }
+    }
     const legacy = collectLegacy(source, defaults);
     if (Object.keys(legacy).length) {
         source.legacyFields = mergeLegacy(record(source.legacyFields) ? source.legacyFields : {}, legacy);
@@ -71,6 +80,24 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
     return Object.fromEntries(Object.entries(defaults).map(([key, initial]) => {
         const path = base ? base + "." + key : key;
         const options = {required: true, nullable: false, initial};
+        if (path === "twistLog") {
+            const row = {id:"",uuid:"",name:"",category:"scene",severity:"minor",description:"",effect:""};
+            return [key,new fields.ArrayField(new fields.SchemaField(fieldsFor(fields,row,htmlPaths,"twistLog")),options)];
+        }
+        if (path === "advancedDoomsdayIds") {
+            return [key,new fields.ArrayField(new fields.StringField({required:true,nullable:false,blank:false}),options)];
+        }
+        if (path === "resolutionRows") {
+            const marks = (initial) => new fields.NumberField({required:true,nullable:false,integer:true,min:0,max:24,initial});
+            const row = new fields.SchemaField({
+                id:new fields.StringField({required:true,nullable:false,blank:false}),
+                kind:new fields.StringField({required:true,nullable:false,choices:["success","timer","or"],initial:"success"}),
+                label:new fields.StringField({required:true,nullable:false,blank:true,trim:false,initial:""}),
+                count:marks(1),
+                checked:marks(0)
+            });
+            return [key,new fields.ArrayField(row,{...options,maxLength:24})];
+        }
         if (path === "encounterLinks") {
             const link = new fields.SchemaField({
                 uuid:new fields.StringField({required:true,nullable:false,blank:false}),
@@ -100,6 +127,10 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
                 ...(path === "requiredSuccesses" ? {min:1,integer:true} : {})})];
         }
         if (typeof initial !== "string") throw new TypeError("Unsupported SCRPG model default: " + path);
+        if (path === "challengeType") {
+            return [key,new fields.StringField({...options,choices:["easy","complex","advanced","linked","doomsday"]})];
+        }
+        if (path === "visualization") return [key,new fields.FilePathField({...options,blank:true,categories:["IMAGE"]})];
         if (path === "difficulty") return [key,new fields.StringField({...options,choices:["easy","moderate","difficult"]})];
         if (path === "statusSource") return [key, new fields.StringField({...options, blank: true, choices: ["", "archetype", "manual", "health"]})];
         if (path === "encounterMode") return [key, new fields.StringField({...options, blank: true,
