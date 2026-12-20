@@ -72,6 +72,25 @@
             {{/if}}
             <prose-mirror name="system.gameText" toggled data-document-uuid="{{item.uuid}}" {{#if editable}}value="{{item.system.gameText}}"{{else}}disabled{{/if}}>{{{enrichedAbilityGameText}}}</prose-mirror>
         </section>
+        {{#if inherentBoostEditor}}
+        <details class="scrpg-ability-automation" data-inherent-boost-editor>
+            <summary>Boost Setup</summary>
+            <p>Add a button that creates an available Bonus. The player decides when to click it; it does not trigger automatically.</p>
+            <label class="scrpg-ability-auto-check"><input type="checkbox" data-grant-boost-enabled
+                {{#if inherentBoostEditor.enabled}}checked{{/if}} {{#unless inherentBoostEditor.editable}}disabled{{/unless}}> Show Create Boost button</label>
+            <div class="scrpg-ability-auto-custom" data-grant-boost-options {{#unless inherentBoostEditor.enabled}}hidden{{/unless}}>
+                <label class="scrpg-ability-auto-field">Boost value <input data-grant-boost-amount type="number" min="1" max="4" step="1"
+                    value="{{inherentBoostEditor.amount}}" {{#unless inherentBoostEditor.editable}}disabled{{/unless}}></label>
+                <label class="scrpg-ability-auto-check"><input type="checkbox" data-grant-boost-empty
+                    {{#if inherentBoostEditor.onlyWithoutBonuses}}checked{{/if}} {{#unless inherentBoostEditor.editable}}disabled{{/unless}}> Only if the Hero has no bonuses</label>
+                <label class="scrpg-ability-auto-field">Timing reminder <input data-grant-boost-timing type="text" maxlength="120"
+                    value="{{inherentBoostEditor.timing}}" {{#unless inherentBoostEditor.editable}}disabled{{/unless}}></label>
+            </div>
+            {{#if inherentBoostEditor.editable}}
+            <footer><button type="button" data-grant-boost-save>Save Boost Setup</button><span role="status" data-grant-boost-status></span></footer>
+            {{/if}}
+        </details>
+        {{/if}}
         <details class="scrpg-ability-automation" data-ability-automation-editor>
             <summary>Roll Setup</summary>
             <p>By default the system reads the Ability’s game text. When it cannot tell how to roll, resolve the Ability manually. Custom setup overrides that reading. It calculates and posts the effects you configure; apply targets, conditions, and other special rules yourself.</p>

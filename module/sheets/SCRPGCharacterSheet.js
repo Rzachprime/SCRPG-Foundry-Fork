@@ -1,3 +1,4 @@
+import {createInherentBoost,inherentBoostSetup} from "../inherent-boost.js";
 import {bindOutTraits,heroOutView,postHeroOut,replaceHeroOut,rollHeroOut} from "../hero-out.js";
 import {bindEnvironmentSheet,prepareEnvironmentView} from "./environment-sheet.js";
 import {isCustomHeroAbility} from "../hero-creation-catalog.js";
@@ -161,6 +162,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             }
             else if (i.type === 'ability') {
                 if (this.actor.type === "hero") {
+                    i.inherentBoost=inherentBoostSetup(i);
                     i.hasTraitBindings = traitBindingTags(i.system.gameText).length > 0;
                     i.isCustomHeroAbility = isCustomHeroAbility(this.actor.items.get?.(i._id ?? i.id) ?? i);
                 }
@@ -513,6 +515,16 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             html.find(".make-roll").click(this._onMakeRoll.bind(this));
             html.find("[data-hero-effect-roll]").click(event => {
                 void this._onCombatEffectRoll(event).catch(error=>ui.notifications.warn(error.message ?? error));
+            });
+            html.find("[data-hero-create-inherent-boost]").click(event=>{
+                event.preventDefault();
+                if (!this.isEditable || !this.actor.isOwner) return;
+                const button=event.currentTarget;
+                const item=this.actor.items.get(button.closest(".item")?.dataset.itemId);
+                void createInherentBoost(this.actor,item).then(result=>{
+                    if (result.reason==="hasBonus") ui.notifications.info("This Ability only creates a Boost if you have no bonuses.");
+                    else if (result.created) ui.notifications.info(item.name+" +"+result.amount+" added to Available Bonuses.");
+                }).catch(error=>ui.notifications.warn(error.message??error));
             });
             bindCombatEffectDrop(this,html);
             //roll just power die

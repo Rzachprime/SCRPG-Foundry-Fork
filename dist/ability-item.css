@@ -128,3 +128,9 @@
 .SCRPG.sheet.item .scrpg-ability-item :is(button,select,input,summary):focus-visible {
     outline:2px solid #633678; outline-offset:2px;
 }
+.SCRPG.sheet.actor .scrpg-inherent-boost {
+    display:inline-flex; align-items:center; gap:.24rem; width:auto; min-height:1.6rem;
+    margin:.18rem 0; padding:.12rem .33rem; border:1px solid #4b5d3b;
+    color:#202615; background:#f7faee; font-weight:700; line-height:1.18;
+}
+.SCRPG.sheet.actor .scrpg-inherent-boost img {width:.95rem;height:.95rem;border:0}

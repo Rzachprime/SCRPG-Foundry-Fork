@@ -1,3 +1,4 @@
+import {inherentBoostEditorView,wireInherentBoostEditor} from "../inherent-boost.js";
 import {ENVIRONMENT_ACTIONS} from "./environment-sheet.js";
 import { describeAbilityBindings, rebindOwnedAbility } from "../ability-bindings.js";
 import { decorateInlineDice } from "./inline-dice.js";
@@ -45,6 +46,7 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
         if (item.type === "ability") {
             data.traitBindings = describeAbilityBindings(item.actor,item);
             data.abilityAutomation = abilityAutomationEditorView(this);
+            data.inherentBoostEditor = inherentBoostEditorView(this);
         }
         if (item.type === "heroMinion") data.availableMinionForms = item.actor?.items.filter(entry => entry.type === "minionForm") ?? [];
         if (item.type === "minionForm") data.showMinionFormBonus = !item.actor || ["hero","summon"].includes(item.actor.type);
@@ -78,7 +80,10 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
 
     _attachPartListeners(partId, element, options) {
         super._attachPartListeners(partId, element, options);
-        if (this.item.type === "ability") wireAbilityAutomationEditor(this,element.querySelector("[data-ability-automation-editor]"));
+        if (this.item.type === "ability") {
+            wireAbilityAutomationEditor(this,element.querySelector("[data-ability-automation-editor]"));
+            wireInherentBoostEditor(this,element.querySelector("[data-inherent-boost-editor]"));
+        }
         for (const choice of element.querySelectorAll("[data-book-die]")) {
             choice.addEventListener("click", this._onBookItemDieChoice.bind(this));
         }

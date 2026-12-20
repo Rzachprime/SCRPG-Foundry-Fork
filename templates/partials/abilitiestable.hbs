@@ -84,6 +84,13 @@
             </div>
             <div class="ability-item-child">
                 <div data-scrpg-inline-dice>{{{system.gameText}}}</div>
+                {{#if ability.inherentBoost}}{{#if @root.editable}}
+                <button type="button" class="scrpg-inherent-boost" data-hero-create-inherent-boost
+                    title="{{ability.inherentBoost.hint}}" aria-label="Create +{{ability.inherentBoost.amount}} {{name}} Boost">
+                    <img src="systems/scrpg/dist/art/actions/boost.svg" width="16" height="16" alt="">
+                    Create +{{ability.inherentBoost.amount}} Boost
+                </button>
+                {{/if}}{{/if}}
             </div>
             <div class="ability-item-child">
                 {{#if (eq @root.actor.type "hero")}}{{#if @root.editable}}{{#if (eq system.type "A")}}
