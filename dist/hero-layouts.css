@@ -1,0 +1,328 @@
+/* Hero presentation only. Classic and non-Hero sheets keep the original styles. */
+.SCRPG.sheet.actor .scrpg-hero-layout {
+    --hero-ink: #192638;
+    --hero-paper: #fcfaf4;
+    --hero-panel: #fffefa;
+    --hero-line: #283749;
+    --hero-accent: #164b70;
+    --hero-head: #eef2f4;
+    --hero-green: #146445;
+    --hero-green-pale: #e6f4e9;
+    --hero-yellow: #f0cd52;
+    --hero-yellow-pale: #fff6d9;
+    --hero-red: #902b37;
+    --hero-red-pale: #fbe8e9;
+    container: scrpg-hero / inline-size;
+    padding: 8px;
+    color: var(--hero-ink);
+    background: var(--hero-paper);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout h2,
+.SCRPG.sheet.actor .scrpg-hero-layout h3,
+.SCRPG.sheet.actor .scrpg-hero-layout h4 { color: inherit; }
+.SCRPG.sheet.actor .scrpg-hero-layout .scrpg-hero-masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: .9rem;
+    padding: .65rem .8rem;
+    border-block: 3px solid var(--hero-line);
+    background: var(--hero-head);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .scrpg-hero-masthead h2 {
+    margin: 0;
+    font: 900 clamp(1.45rem, 4cqi, 2.4rem)/1.05 system-ui, sans-serif;
+    letter-spacing: -.045em;
+    overflow-wrap: anywhere;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .scrpg-hero-kicker,
+.SCRPG.sheet.actor .scrpg-hero-layout .scrpg-hero-alias {
+    font: 750 .73rem/1.3 system-ui, sans-serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .sheet-tabs {
+    height: auto;
+    min-height: 2.2rem;
+    margin-block: .45rem .75rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    border: 1px solid var(--hero-line);
+    background: var(--hero-panel);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .sheet-tabs .item {
+    padding: .4rem .58rem;
+    line-height: 1.1;
+    font-weight: 700;
+    border-bottom: 3px solid transparent;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .sheet-tabs .item.active {
+    background: var(--hero-head);
+    border-bottom-color: var(--hero-accent);
+    text-shadow: none;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .box-border,
+.SCRPG.sheet.actor .scrpg-hero-layout .img-border,
+.SCRPG.sheet.actor .scrpg-hero-layout .left-border {
+    border-color: var(--hero-line);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .section-name,
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.names,.physical,.characteristics) :is(h3,h4) {
+    margin: 0;
+    padding: .25rem .4rem;
+    background: var(--hero-head);
+    color: var(--hero-ink);
+    font-family: system-ui, sans-serif;
+    font-weight: 800;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .section-name > h3 { margin: 0; }
+.SCRPG.sheet.actor .scrpg-hero-layout :is(input:not([type=checkbox]),select,textarea) {
+    color: var(--hero-ink);
+    background: #fffcf5;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(input,select,textarea,a):focus-visible {
+    outline: 2px solid var(--hero-accent);
+    outline-offset: 1px;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .chargrid-hero,
+.SCRPG.sheet.actor .scrpg-hero-layout .scrpg-combat-layout {
+    display: grid;
+    gap: .6rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .chargrid-hero {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .hero-img {
+    height: auto;
+    aspect-ratio: 3 / 4;
+    display: block;
+    object-fit: contain;
+    background: #e3ebef;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.principles,.issues-grid,.powersqualities) {
+    background: var(--hero-panel);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.power-list,.quality-list) a {
+    min-height: 1.65rem;
+    overflow-wrap: anywhere;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.power-list,.quality-list) a .center { font-weight: 800; }
+.SCRPG.sheet.actor .scrpg-hero-layout .section-name-powerquality { width: 100%; height: auto; min-height: 1.625rem; flex-wrap: wrap; }
+.SCRPG.sheet.actor .scrpg-hero-layout .section-name-powerquality .buttons { margin-left: auto; }
+.SCRPG.sheet.actor .scrpg-hero-layout .section-name-powerquality h3 { overflow-wrap: anywhere; }
+.SCRPG.sheet.actor .scrpg-hero-layout .green-abilities {
+    --tier: var(--hero-green);
+    --tier-foreground: #fff;
+    --tier-paper: var(--hero-green-pale);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .yellow-abilities {
+    --tier: var(--hero-yellow);
+    --tier-foreground: #222315;
+    --tier-paper: var(--hero-yellow-pale);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .red-abilities {
+    --tier: var(--hero-red);
+    --tier-foreground: #fff;
+    --tier-paper: var(--hero-red-pale);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .scrpg-tier-title {
+    margin: .55rem 0 0;
+    padding: .2rem .45rem;
+    border: 1px solid var(--hero-line);
+    border-bottom: 0;
+    background: var(--tier);
+    color: var(--tier-foreground);
+    font: 850 .8rem/1.35 system-ui, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .045em;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .scrpg-tier-title:empty { display: none; }
+.SCRPG.sheet.actor .scrpg-hero-layout .ability-table {
+    background: var(--tier-paper, var(--hero-panel));
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .ability-table :is(.ability-title,.ability-item) {
+    grid-template-columns: 2.4rem minmax(4rem, 1.15fr) 2.55rem minmax(0, 3fr) 1.65rem;
+    overflow-wrap: anywhere;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .ability-table .ability-title-child { font-size: .72rem; }
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.green-status-background, .scrpg-zone-green) { background: var(--hero-green-pale); }
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.yellow-status-background,.scrpg-zone-yellow) { background: var(--hero-yellow-pale); }
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.red-status-background,.scrpg-zone-red) { background: var(--hero-red-pale); }
+.SCRPG.sheet.actor .scrpg-hero-layout .out-box { background: var(--hero-head); }
+.SCRPG.sheet.actor .scrpg-hero-layout .scrpg-combat-dice,
+.SCRPG.sheet.actor .scrpg-hero-layout .scrpg-combat-abilities { min-width: 0; }
+
+/* Beta moves the playable ability bands into the middle panel and the dice controls
+   into the right rail. The portrait remains decoration; its editor stays on Hero. */
+.SCRPG.sheet.actor .scrpg-hero-beta {
+    --hero-paper: #f1f4f8;
+    --hero-panel: #fffdfa;
+    --hero-line: #18182c;
+    --hero-accent: #1648c2;
+    --hero-head: #e4eeff;
+    --hero-green: #086745;
+    --hero-green-pale: #e1f8df;
+    --hero-yellow: #ffd552;
+    --hero-yellow-pale: #fff5c3;
+    --hero-red: #a31749;
+    --hero-red-pale: #ffe2ea;
+}
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-hero-masthead {
+    flex-direction: column;
+    gap: .22rem;
+    color: #fff;
+    background: linear-gradient(115deg, #141934 0 68%, #183e8a 68% 87%, #933166 87%);
+    box-shadow: inset 0 -3px #edbb45;
+}
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-hero-masthead h2 {
+    padding-inline: .08em .2em;
+    font-style: italic;
+    font-size: clamp(1.75rem, 5.2cqi, 3.35rem);
+    text-transform: uppercase;
+    text-shadow: 2px 2px #183e8a, 3px 3px #000;
+}
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-hero-kicker { color: #ffe09a; }
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-tier-title {
+    border-inline-start-width: 4px;
+}
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-portrait { display: none; }
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-portrait img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 7 / 12;
+    object-fit: contain;
+    border: 2px solid var(--hero-line);
+    background: radial-gradient(ellipse at 35% 25%, #dff8ff 0, #b7d5ef 40%, #7c90c5 100%);
+}
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-health-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .25rem;
+    margin-bottom: .5rem;
+    padding: .3rem .5rem;
+    background: var(--hero-panel);
+    border: 1px solid var(--hero-line);
+    font-weight: 700;
+}
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-health-summary strong { margin-inline-start: .4em; }
+.SCRPG.sheet.actor .scrpg-hero-beta .scrpg-health-summary span + span { padding: .18rem .35rem; border-radius: .18rem; }
+
+@container scrpg-hero (min-width: 710px) {
+    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-layout {
+        grid-template-columns: minmax(0, 1fr) minmax(13rem, .5fr);
+        align-items: start;
+    }
+    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-abilities { grid-area: 1 / 1; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-dice { grid-area: 1 / 2; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities table { display: block; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities colgroup { display: none; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tbody {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr { display: contents; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(1) td:nth-child(1) { grid-row: 1; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(2) td:nth-child(1) { grid-row: 2; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(1) td:nth-child(2) { grid-row: 3; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(2) td:nth-child(2) { grid-row: 4; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(1) td:nth-child(3) { grid-row: 5; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(2) td:nth-child(3) { grid-row: 6; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(1) td:nth-child(4) { grid-row: 7; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .powersqualities tr:nth-child(2) td:nth-child(4) { grid-row: 8; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .combined-roll {
+        display: flex;
+        flex-direction: column;
+        gap: .18rem;
+        align-items: start;
+    }
+}
+@container scrpg-hero (min-width: 935px) {
+    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-layout {
+        grid-template-columns: minmax(8rem, .38fr) minmax(0, 1fr) minmax(13rem, .5fr);
+    }
+    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-portrait { display: block; grid-area: 1 / 1; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-abilities { grid-area: 1 / 2; }
+    .SCRPG.sheet.actor .scrpg-hero-beta .scrpg-combat-dice { grid-area: 1 / 3; }
+}
+@container scrpg-hero (max-width: 500px) {
+    .SCRPG.sheet.actor .scrpg-hero-layout .chargrid-hero,
+    .SCRPG.sheet.actor .scrpg-hero-layout .principles { grid-template-columns: minmax(0, 1fr); }
+    .SCRPG.sheet.actor .scrpg-hero-layout .principles .left-border { border-left: 0; }
+    .SCRPG.sheet.actor .scrpg-hero-layout .hero-img { max-height: 16rem; }
+}
+
+
+/* Printed-book cues, drawn in CSS rather than using licensed sheet artwork. */
+.SCRPG.sheet.actor .scrpg-hero-book {
+    --hero-paper: #fbf4e6;
+    --hero-head: #f9ddbf;
+    --hero-panel: #fffefa;
+    --hero-line: #332e2b;
+    --hero-accent: #9c3c1b;
+    --hero-green-pale: #d9edcd;
+    --hero-yellow-pale: #f8edaf;
+    --hero-red-pale: #f5c2b8;
+    background-image: radial-gradient(#795e3826 .45px, transparent .75px);
+    background-size: 4px 4px;
+}
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-hero-masthead,
+.SCRPG.sheet.actor .scrpg-hero-book :is(.names,.physical,.characteristics) {
+    border: 1px solid var(--hero-line);
+    box-shadow: 2px 2px #332e2b48;
+    background: var(--hero-head);
+}
+.SCRPG.sheet.actor .scrpg-hero-book :is(.names,.physical,.characteristics) h3 {
+    font-style: italic;
+    color: #8c2f12;
+    text-transform: uppercase;
+}
+.SCRPG.sheet.actor .scrpg-hero-book :is(.section-name-principle,.section-name-powerquality,.section-name-ability) {
+    background: linear-gradient(#f5ae46, #f9d066);
+    border-bottom: 1px solid var(--hero-line);
+    text-transform: uppercase;
+    font-style: italic;
+}
+.SCRPG.sheet.actor .scrpg-hero-book :is(.section-name-principle,.section-name-ability) {
+    width: max-content;
+    max-width: 100%;
+    min-width: min(10rem, 100%);
+}
+.SCRPG.sheet.actor .scrpg-hero-book .issues-grid { background: none; }
+.SCRPG.sheet.actor .scrpg-hero-book .issues-grid > .box-border { background: #e7f0f8; }
+.SCRPG.sheet.actor .scrpg-hero-book .hero-img {
+    background: #fffefa;
+    box-shadow: 2px 2px #332e2b48;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .status-dice {
+    grid-template-columns: auto minmax(0, .8fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: .2rem;
+    padding: .25rem;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .status-dice > :is(small, .scrpg-dice-zone) {
+    font-size: .7rem;
+    font-weight: 800;
+    text-align: center;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .scrpg-dice-zone { padding: .15rem; }
+.SCRPG.sheet.actor .scrpg-hero-layout .status-dice > :is(select,.health-box) {
+    margin: 0;
+    min-width: 0;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .status-dice > select { width: 100%; }
+.SCRPG.sheet.actor .scrpg-hero-layout .status-dice .max-update { width: 2.35rem; text-align: center; }
+.SCRPG.sheet.actor .scrpg-hero-layout .current-health .health-update { text-align: center; font-weight: 800; }
+@container scrpg-hero (max-width: 550px) {
+    .SCRPG.sheet.actor .scrpg-hero-layout .status-dice > :is(span,small) { display: none; }
+    .SCRPG.sheet.actor .scrpg-hero-layout .status-dice { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+}
+
+.SCRPG.sheet.actor .scrpg-hero-book .status-dice .health-box {
+    font-weight: 750;
+    border-width: 2px;
+    border-radius: 0;
+}

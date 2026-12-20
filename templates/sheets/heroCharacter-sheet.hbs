@@ -1,5 +1,12 @@
 {{!-- Sheet for displaying hero and villain type characters --}}
-<form class="{{cssClass}}" autocomplete="off">
+<form class="{{cssClass}}{{#if heroSheetStyled}} scrpg scrpg-hero-layout scrpg-hero-{{heroSheetLayout}}{{/if}}" autocomplete="off">
+    {{#if heroSheetStyled}}
+    <header class="scrpg-hero-masthead">
+        <span class="scrpg-hero-kicker">{{localize "SCRPG.charInfo.heroName"}}</span>
+        <h2>{{actor.name}}</h2>
+        {{#if actor.system.alias}}<span class="scrpg-hero-alias">{{actor.system.alias}}</span>{{/if}}
+    </header>
+    {{/if}}
 
     {{!-- Character Sheet Navigation --}}
     <nav class="sheet-tabs tabs box-border" data-group="primary">
@@ -30,11 +37,30 @@
         </div>
         {{#if (eq actor.limited false)}}
         <div class="tab powerabilities" data-group="primary" data-tab="powerabilities">
-            {{> "systems/scrpg/templates/partials/powerquality.hbs"}}
-            {{#ifSetting "mod"}}
-            {{> "systems/scrpg/templates/partials/mod.hbs"}}
-            {{/ifSetting}}
-            {{> "systems/scrpg/templates/partials/abilities.hbs"}}
+            <div class="scrpg-combat-layout">
+                {{#if (eq heroSheetLayout "beta")}}
+                <aside class="scrpg-combat-portrait">
+                    <img src="{{actor.img}}" alt="{{actor.name}}" />
+                </aside>
+                {{/if}}
+                <div class="scrpg-combat-dice">
+                    {{> "systems/scrpg/templates/partials/powerquality.hbs"}}
+                    {{#ifSetting "mod"}}
+                    {{> "systems/scrpg/templates/partials/mod.hbs"}}
+                    {{/ifSetting}}
+                </div>
+                <div class="scrpg-combat-abilities">
+                    {{#if (eq heroSheetLayout "beta")}}
+                    <div class="scrpg-health-summary">
+                        <span>{{localize "SCRPG.heroSheet.health"}} <strong>{{actor.system.wounds.value}} / {{actor.system.wounds.max}}</strong></span>
+                        {{#if (eq actor.system.scene "green")}}<span class="scrpg-zone-green">{{localize "SCRPG.powerquality.sceneStatus"}}: {{localize "SCRPG.scene.green"}}</span>{{/if}}
+                        {{#if (eq actor.system.scene "yellow")}}<span class="scrpg-zone-yellow">{{localize "SCRPG.powerquality.sceneStatus"}}: {{localize "SCRPG.scene.yellow"}}</span>{{/if}}
+                        {{#if (eq actor.system.scene "red")}}<span class="scrpg-zone-red">{{localize "SCRPG.powerquality.sceneStatus"}}: {{localize "SCRPG.scene.red"}}</span>{{/if}}
+                    </div>
+                    {{/if}}
+                    {{> "systems/scrpg/templates/partials/abilities.hbs"}}
+                </div>
+            </div>
         </div>
         <div class="tab auxiliary" data-group="primary" data-tab="auxiliary">
             {{> "systems/scrpg/templates/partials/auxiliary.hbs"}}

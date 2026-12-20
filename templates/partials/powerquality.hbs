@@ -168,7 +168,7 @@
                     <a class="quality-item item set-power {{#if (eq quality.system.selected 'power')}}quality-item-selected{{/if}}"
                         title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{quality._id}}">
                         <div class="name">{{name}}</div>
-                        <div class="center">{{system.dieType}}</div>
+                        <div class="center">{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
                     </a>
                     {{/each}}
                 </div>
@@ -183,7 +183,7 @@
                     <a class="power-item item set-power {{#if (eq power.system.selected 'power')}}power-item-selected{{/if}}"
                         title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{power._id}}">
                         <div class="name">{{name}}</div>
-                        <div class="center">{{system.dieType}}</div>
+                        <div class="center">{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
                     </a>
                     {{/if}}
                     {{/each}}
@@ -200,7 +200,7 @@
                     <a class="power-item item set-power {{#if (eq power.system.selected 'power')}}power-item-selected{{/if}}"
                         title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{power._id}}">
                         <div class="name">{{name}}</div>
-                        <div class="center">{{system.dieType}}</div>
+                        <div class="center">{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
                     </a>
                     {{/if}}
                     {{/each}}
@@ -221,7 +221,7 @@
                     <a class="power-item item set-quality  {{#if (eq power.system.selected 'quality')}}power-item-selected{{/if}}"
                         title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{power._id}}">
                         <div class="name">{{name}}</div>
-                        <div class="center">{{system.dieType}}</div>
+                        <div class="center">{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
                     </a>
                     {{/if}}
                     {{/each}}
@@ -236,7 +236,7 @@
                     <a class="quality-item item set-quality {{#if (eq quality.system.selected 'quality')}}quality-item-selected{{/if}}"
                         title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{quality._id}}">
                         <div class="name">{{name}}</div>
-                        <div class="center">{{system.dieType}}</div>
+                        <div class="center">{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
                     </a>
                     {{/each}}
                 </div>
@@ -251,7 +251,7 @@
                     <a class="quality-item item set-quality  {{#if (eq quality.system.selected 'quality')}}quality-item-selected{{/if}}"
                         title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{quality._id}}">
                         <div class="name">{{name}}</div>
-                        <div class="center">{{system.dieType}}</div>
+                        <div class="center">{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
                     </a>
                     {{/each}}
                 </div>
@@ -262,15 +262,20 @@
             {{#if (eq actor.type "hero")}}
             <td class="top-align">
                 <div class="status-dice">
+                    {{#if heroSheetStyled}}
+                    <span aria-hidden="true"></span><small>{{localize "SCRPG.heroSheet.die"}}</small>
+                    <small>{{localize "SCRPG.heroSheet.healthRange"}}</small>
+                    {{/if}}
                     {{!-- Green status dice type --}}
+                    {{#if heroSheetStyled}}<span class="scrpg-dice-zone scrpg-zone-green">{{localize "SCRPG.scene.green"}}</span>{{/if}}
                     {{#if (eq actor.system.dividedStatus true)}}
                     {{#if (eq actor.system.poweredMode true)}}
                     <div class="health-box green-border green-status-background">
-                        {{actor.system.statusDie.green}}
+                        {{scrpgDieLabel actor.system.statusDie.green heroSheetStyled}}
                     </div>
                     {{else}}
                     <div class="health-box green-border green-status-background">
-                        {{actor.system.statusDie.civilianGreen}}
+                        {{scrpgDieLabel actor.system.statusDie.civilianGreen heroSheetStyled}}
                     </div>
                     {{/if}}
                     {{else}}
@@ -291,14 +296,15 @@
                     </div>
 
                     {{!-- Yellow status dice type --}}
+                    {{#if heroSheetStyled}}<span class="scrpg-dice-zone scrpg-zone-yellow">{{localize "SCRPG.scene.yellow"}}</span>{{/if}}
                     {{#if (eq actor.system.dividedStatus true)}}
                     {{#if (eq actor.system.poweredMode true)}}
                     <div class="health-box yellow-border yellow-status-background">
-                        {{actor.system.statusDie.yellow}}
+                        {{scrpgDieLabel actor.system.statusDie.yellow heroSheetStyled}}
                     </div>
                     {{else}}
                     <div class="health-box yellow-border yellow-status-background">
-                        {{actor.system.statusDie.civilianYellow}}
+                        {{scrpgDieLabel actor.system.statusDie.civilianYellow heroSheetStyled}}
                     </div>
                     {{/if}}
                     {{else}}
@@ -315,14 +321,15 @@
                     </div>
 
                     {{!-- Red status dice type --}}
+                    {{#if heroSheetStyled}}<span class="scrpg-dice-zone scrpg-zone-red">{{localize "SCRPG.scene.red"}}</span>{{/if}}
                     {{#if (eq actor.system.dividedStatus true)}}
                     {{#if (eq actor.system.poweredMode true)}}
                     <div class="health-box red-border red-status-background">
-                        {{actor.system.statusDie.red}}
+                        {{scrpgDieLabel actor.system.statusDie.red heroSheetStyled}}
                     </div>
                     {{else}}
                     <div class="health-box red-border red-status-background">
-                        {{actor.system.statusDie.civilianRed}}
+                        {{scrpgDieLabel actor.system.statusDie.civilianRed heroSheetStyled}}
                     </div>
                     {{/if}}
                     {{else}}

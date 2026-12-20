@@ -24,6 +24,16 @@
     "SETTINGS.availableAbilities.name": "Available Abilities",
     "SETTINGS.availableAbilities.hint": "Abilities not currently avilable to you due to your current status will be greyed out",
     "SCRPG": {
+        "heroSheet": {
+            "setting": "Hero sheet layout",
+            "hint": "Choose your layout for Hero sheets. Close and reopen an open sheet to apply it. This does not change the character.",
+            "book": "Book",
+            "beta": "Modern Beta",
+            "classic": "Classic",
+            "health": "Health",
+            "die": "Die",
+            "healthRange": "Health Range"
+        },
         "sheet": {
             "die": "Die",
             "description": "Description",

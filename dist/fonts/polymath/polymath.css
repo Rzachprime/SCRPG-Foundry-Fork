@@ -1,0 +1,40 @@
+/* Polymath Dice Font by Jesse Ross. See the adjacent SIL OFL 1.1 license. */
+@font-face {
+    font-family: "SCRPG Polymath";
+    src: url("./Polymath.otf") format("opentype");
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "SCRPG Polymath";
+    src: url("./Polymath-Bold.otf") format("opentype");
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+}
+
+.SCRPG .scrpg-polymath-die {
+    color: var(--scrpg-die-ink, #244d72);
+    display: inline-block;
+    font-family: "SCRPG Polymath", sans-serif;
+    font-feature-settings: "liga" 1, "calt" 1;
+    font-size: 1.4em;
+    font-style: normal;
+    font-weight: var(--scrpg-die-weight, 400);
+    letter-spacing: normal;
+    line-height: 1;
+    text-transform: lowercase;
+    white-space: nowrap;
+}
+
+.SCRPG .scrpg-polymath-die[data-die="d12" i] {
+    text-transform: uppercase;
+}
+
+
+.SCRPG .scrpg-hero-beta {
+    --scrpg-die-ink: #5c2b82;
+    --scrpg-die-weight: 700;
+}

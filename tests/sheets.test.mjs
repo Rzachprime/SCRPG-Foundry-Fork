@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import {readFile, readdir} from "node:fs/promises";
-import {join} from "node:path";
+import {readFile, readdir, writeFile} from "node:fs/promises";
+import {join, resolve} from "node:path";
+import {pathToFileURL} from "node:url";
 import {createRequire} from "node:module";
 import {test} from "node:test";
 import {SCRPG} from "../module/config.js";
@@ -31,9 +32,9 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     const body = end >= 0 ? coreHelpers.slice(start, end + 2)
         : coreHelpers.slice(start, coreHelpers.indexOf("\n}\n", start) + 2);
     const esc = hb.Utils.escapeExpression;
-    const optionFactory = ({options, value, labelAttr}) => ({innerHTML: options.map(o =>
+    const optionFactory = ({options, value, labelAttr, localize: translate}) => ({innerHTML: options.map(o =>
         '<option value="' + esc(String(o.value)) + '"' + (value.map(String).includes(String(o.value)) ? ' selected' : '') + '>'
-        + esc(String(o[labelAttr ?? "label"])) + '</option>').join("")});
+        + esc(String(translate ? localize(o[labelAttr ?? "label"]) : o[labelAttr ?? "label"])) + '</option>').join("")});
     hb.registerHelper("selectOptions", new Function("foundry", "Handlebars", body.replace("export ", "") + "\nreturn selectOptions;")(
         {applications: {fields: {createSelectInput: optionFactory}}}, hb));
     hb.registerHelper("eq", (a,b)=> a === b);
@@ -42,7 +43,9 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     hb.registerHelper("and", (...a)=>a.slice(0,-1).every(Boolean));
     hb.registerHelper("or", (...a)=>a.slice(0,-1).some(Boolean));
     hb.registerHelper("checked", a => a ? "checked" : "");
-    hb.registerHelper("localize", a => a);
+    const lang = JSON.parse(await read("lang/en.json"));
+    const localize = key => typeof key === "string" ? (lang[key] ?? key.split(".").reduce((value, part) => value?.[part], lang) ?? key) : key;
+    hb.registerHelper("localize", localize);
     hb.registerHelper("editor", (a, opts) => new hb.SafeString('<textarea name="' + esc(opts.hash.target) + '">' + esc(a ?? "") + '</textarea>'));
     const registrations = new Map();
     class Sheet {
@@ -56,7 +59,8 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     globalThis.Handlebars = hb;
     globalThis.Hooks = {once: (event, handler) => registrations.set(event, handler)};
     globalThis.CONFIG = {SCRPG};
-    globalThis.game = {actors: new Map(), i18n:{localize: a => a}, settings:{get: () => true}};
+    let layout;
+    globalThis.game = {actors: new Map(), i18n:{localize}, settings:{get: (_, key) => key === "heroSheetLayout" ? layout : true}};
     await import(file("SCRPG.js"));
     for (const name of await readdir(file("templates/partials/"))) {
         hb.registerPartial("systems/scrpg/templates/partials/" + name, await read("templates/partials/" + name));
@@ -69,7 +73,32 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     system.mode = "green1";
     system.modeName.green1 = "Night Form";
     system.scene = "yellow";
-    const actor = {type:"hero", name:"Test Hero", limited:false, isOwner:true, system, items:[], getFlag:()=>[]};
+    Object.assign(system.health, {greenLow:18, yellowHigh:17, yellowLow:9, redHigh:8, redLow:1});
+    Object.assign(system, {
+        alias:"Avery Solano", background:"First Responder", powerSource:"Experiment",
+        archetype:"Powerhouse", personality:"Protector",
+        costume:"An insulated jacket and a pair of tinted flight goggles.",
+        firstDieName:"Light Control", firstDie:"d12", secondDieName:"Engineering", secondDie:"d8",
+        thirdDieName:"yellow", thirdDie:"d8"
+    });
+    Object.assign(system.firstPrinciple, {name:"Protection", roleplaying:"Keep the civilians safe.",
+        minorTwist:"Who panics?", majorTwist:"Who is still in danger?"});
+    Object.assign(system.secondPrinciple, {name:"Discovery", roleplaying:"Investigate the strange light.",
+        minorTwist:"What do you overlook?", majorTwist:"What discovery puts your team at risk?"});
+    const fixtureItem = (type, name, props) => ({_id:name.replaceAll(/\W/g, ""), type, name,
+        system:{...MODEL_DEFAULTS.Item[type], ...props}});
+    const items = [
+        fixtureItem("power", "Light Control", {dieType:"d12", selected:"power", aux:"green1"}),
+        fixtureItem("power", "Flight", {dieType:"d8", aux:"green1"}),
+        fixtureItem("quality", "Engineering", {dieType:"d8", selected:"quality"}),
+        fixtureItem("quality", "Situational Awareness", {dieType:"d10"}),
+        fixtureItem("ability", "Bright Shield", {aux:"green", type:"A", gameText:"Defend using Light Control. Use your Max die."}),
+        fixtureItem("ability", "Guiding Flare", {aux:"green", type:"A", gameText:"Boost an ally using Engineering. Use your Mid die."}),
+        fixtureItem("ability", "Overload", {aux:"yellow", type:"A", gameText:"Attack multiple targets using Light Control. Use your Min die."}),
+        fixtureItem("ability", "Last Light", {aux:"red", type:"R", gameText:"When a nearby ally is Attacked, Defend that ally using Light Control."})
+    ];
+    const portrait = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 220"><path fill="#d8e5ed" d="M0 0h160v220H0z"/><path fill="#edbf48" d="M0 143L160 20v31L0 171z"/><circle cx="80" cy="62" r="32" fill="#234e73"/><path fill="#234e73" d="M18 218v-58q0-55 62-60 62 5 62 60v58z"/><path fill="#ffda73" d="M80 113l-21 39h17l-7 30 31-45H84z"/></svg>');
+    const actor = {type:"hero", name:"Daybreak", img:portrait, limited:false, isOwner:true, system, items, getFlag:()=>[]};
     const context = await new CharacterSheet(actor).getData({});
     const render = hb.compile(await read("templates/sheets/heroCharacter-sheet.hbs"));
     const html = render(context);
@@ -79,6 +108,78 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     assert.match(html, /value="yellow" selected/);
     assert.match(html, /value="green1"\s+selected[^>]*>Night Form/);
     assert.match(html, /data-tab="summons"/);
+    const fields = markup => [...markup.matchAll(/<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"/g)]
+        .map(match => match[1]).sort();
+    const tabs = ["info", "powerabilities", "auxiliary", "summons", "minions"];
+    const layoutMarkup = {};
+    for (layout of ["book", "beta", "classic", "unknown"]) {
+        const next = render(await new CharacterSheet(actor).getData({}));
+        layoutMarkup[layout] = next;
+        assert.equal((next.match(/<form\b/g) ?? []).length, 1);
+        for (const tab of tabs) assert.equal(next.match(new RegExp(`data-tab="${tab}"`, "g")).length, 2);
+        assert.deepEqual(fields(next), fields(html), `identical form bindings for ${layout}`);
+        for (const hook of ["make-roll", "set-power", "set-quality", "roll-status", "roll-out", "add-ability",
+            "status-die-update", "increase-health", "decrease-health", "max-update"]) {
+            const count = markup => (markup.match(new RegExp(`\\b${hook}\\b`, "g")) ?? []).length;
+            assert.ok(count(html) > 0, `fixture renders ${hook}`);
+            assert.equal(count(next), count(html), `identical ${hook} hooks for ${layout}`);
+        }
+    }
+    assert.match(layoutMarkup.book, /scrpg-hero-book/);
+    assert.match(layoutMarkup.book, /scrpg-polymath-die" data-die="d12">d12</);
+    assert.match(layoutMarkup.beta, /scrpg-hero-beta/);
+    assert.match(layoutMarkup.beta, /scrpg-combat-portrait/);
+    assert.match(layoutMarkup.beta, /scrpg-health-summary/);
+    assert.doesNotMatch(layoutMarkup.classic, /scrpg-hero-layout|scrpg-polymath-die/);
+    assert.equal(layoutMarkup.unknown, layoutMarkup.book);
+    layout = "beta";
+    const limited = render(await new CharacterSheet({...actor, limited:true, isOwner:false}).getData({}));
+    assert.doesNotMatch(limited, /data-tab="(?:powerabilities|auxiliary|summons)"|scrpg-combat-portrait/);
+    const nonHero = render(await new CharacterSheet({...actor, type:"villain"}).getData({}));
+    assert.doesNotMatch(nonHero, /scrpg-hero-layout|scrpg-polymath-die/);
+    assert.equal(hb.helpers.scrpgDieLabel("<script>", true), "<script>");
+    if (process.env.SCRPG_PREVIEW_HTML) {
+        actor.system.formchanger = false;
+        actor.system.mode = "main";
+        for (const item of actor.items.filter(item => item.type === "power")) item.system.aux = "main";
+        const examples = [];
+        for (layout of ["book", "beta", "classic"]) examples.push([layout, render(await new CharacterSheet(actor).getData({}))]);
+        const awesome = pathToFileURL(join(root,"public","fonts","fontawesome","css","all.min.css")).href;
+        const css = `<link rel="stylesheet" href="${awesome}">` + ["dist/SCRPG.css", "dist/npc.css", "dist/hero-layouts.css", "dist/fonts/polymath/polymath.css"]
+            .map(path => `<link rel="stylesheet" href="${pathToFileURL(resolve(path)).href}">`).join("");
+        const preview = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+        <title>SCRPG Hero sheet visual fixture</title>${css}
+        <style>
+        *{box-sizing:border-box}body{font:14px system-ui;background:#334250;margin:16px;color:#182638}
+        .fixture{margin:0 auto;max-width:1080px}.fixture-controls{display:flex;gap:.4em;align-items:center;color:white;margin-bottom:.5em}
+        .sheet-body>.tab:not(.active){display:none}textarea,input:not([type=checkbox]){max-width:100%;border:1px solid #8c94a0;padding:4px}
+        input[name]{width:100%;min-width:0}input[type=checkbox]{width:auto}table{width:100%;border-collapse:collapse}
+        h3{font-size:1em}h4{font-size:.9em}a{cursor:pointer}p{margin:.25em}button{cursor:pointer}textarea{width:100%;vertical-align:top;font:inherit}
+        </style>
+        <div class="fixture"><div class="fixture-controls"><label for="layout">Visual fixture (not a Foundry world)</label>
+        <select id="layout"><option value="book">Book</option><option value="beta">Modern Beta</option><option value="classic">Classic</option></select></div>
+        ${examples.map(([key,markup]) => `<div class="SCRPG sheet actor layout" data-layout="${key}">${markup}</div>`).join("")}
+        </div>
+        <script>
+        const params=new URLSearchParams(location.search);
+        const picker=document.getElementById("layout");
+        picker.value=params.get("layout") || "book";
+        let tab=params.get("tab") || "powerabilities";
+        function update(){
+            for(const view of document.querySelectorAll(".layout")){
+                view.hidden=view.dataset.layout!==picker.value;
+                for(const element of view.querySelectorAll("[data-tab]")) {
+                    element.classList.toggle("active",element.dataset.tab===tab);
+                }
+            }
+        }
+        picker.onchange=update;
+        for(const element of document.querySelectorAll("nav [data-tab]"))
+            element.onclick=()=>{tab=element.dataset.tab;update()};
+        update();
+        </script></html>`;
+        await writeFile(process.env.SCRPG_PREVIEW_HTML, preview, "utf8");
+    }
     const item = {name:"Test Ability", type:"ability", system:{...MODEL_DEFAULTS.Item.ability, aux:"yellow", type:"R"}};
     const ability = hb.compile(await read("templates/sheets/ability-sheet.hbs"))({item,config:SCRPG,editable:true});
     assert.match(ability, /value="R"\s+selected/);

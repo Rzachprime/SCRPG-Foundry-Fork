@@ -43,3 +43,21 @@ The following can be enabled in the game settings
 - Colored dice in the chat window
 - Unavailable abilities will grey out depending on your status
 - Bonus and Penalty tracking on Power tab
+
+### Hero sheet layouts
+
+In **Game Settings → SCRPG → Hero sheet layout**, choose **Book** (the default),
+**Modern Beta**, or **Classic**. Close and reopen any already-open Hero sheet to
+see the change. This setting belongs to your Foundry user, not to the actor.
+
+- **Book** uses the published sheet as a visual reference: warm paper,
+  orange section headers, and labeled Green, Yellow, and Red ability bands.
+- **Modern Beta** uses a wide comic-book masthead, a center abilities panel,
+  and a right dice panel. Widen the sheet to see the portrait beside the panels.
+  On narrower windows, controls reflow without changing the available pages.
+- **Classic** keeps the earlier appearance.
+
+The choice does not change actor data, permissions, or roll behavior. The
+Hero, Powers, Auxiliary, Summons, and Minions pages still use the same controls.
+Book and Modern Beta use [Polymath by Jesse Ross](https://hedgemazepress.itch.io/polymath-dice-font)
+for die ratings. The SIL Open Font License is bundled with the font.

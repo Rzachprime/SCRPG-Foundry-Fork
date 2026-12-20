@@ -33,8 +33,21 @@ async function preloadHandlebarsTemplates() {
     return foundry.applications.handlebars.loadTemplates(templatePaths);
 };
 
-// Sets up a system setting to run on and off colored dice as part of the roll templates
+// Register system-wide rules and personal presentation preferences.
 function registerSystemSettings() {
+    game.settings.register("scrpg", "heroSheetLayout", {
+        config: true,
+        scope: "user",
+        name: "SCRPG.heroSheet.setting",
+        hint: "SCRPG.heroSheet.hint",
+        type: String,
+        choices: {
+            book: "SCRPG.heroSheet.book",
+            beta: "SCRPG.heroSheet.beta",
+            classic: "SCRPG.heroSheet.classic"
+        },
+        default: "book"
+    });
     game.settings.register("scrpg", "coloredDice", {
         config: true,
         scope: "world",
@@ -101,6 +114,11 @@ Hooks.once("init", function () {
 
 // Preserve a selected value for hand-authored option lists (including old +1
 // modifier labels persisted as numeric 1). Foundry v14 removed the select block.
+Handlebars.registerHelper("scrpgDieLabel", (label, styled) => {
+    if (!styled || !/^(?:d4|d6|d8|d10|d12)$/i.test(label)) return label;
+    const die = String(label).toLowerCase();
+    return new Handlebars.SafeString(`<span class="scrpg-polymath-die" data-die="${die}">${die}</span>`);
+});
 Handlebars.registerHelper("scrpgSelected", (selected, option) => {
     if (selected == null || option == null) return "";
     const a = String(selected), b = String(option);

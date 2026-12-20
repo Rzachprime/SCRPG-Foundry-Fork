@@ -3,6 +3,19 @@
 {{!-- This partial takes a variable called mode which is uses --}}
 {{!-- to determine where the ability belongs --}}
 <div class="ability-list item-list {{#color}}{{mode}}{{/color}}-abilities">
+    {{#if heroSheetStyled}}
+    <h4 class="scrpg-tier-title">
+        {{#if (eq mode "green")}}{{localize "SCRPG.scene.green"}}{{/if}}
+        {{#if (eq mode "yellow")}}{{localize "SCRPG.scene.yellow"}}{{/if}}
+        {{#if (eq mode "red")}}{{localize "SCRPG.scene.red"}}{{/if}}
+        {{#if (eq mode "green1")}}{{actor.system.modeName.green1}}{{/if}}
+        {{#if (eq mode "green2")}}{{actor.system.modeName.green2}}{{/if}}
+        {{#if (eq mode "green3")}}{{actor.system.modeName.green3}}{{/if}}
+        {{#if (eq mode "yellow1")}}{{actor.system.modeName.yellow1}}{{/if}}
+        {{#if (eq mode "yellow2")}}{{actor.system.modeName.yellow2}}{{/if}}
+        {{#if (eq mode "red1")}}{{actor.system.modeName.red1}}{{/if}}
+    </h4>
+    {{/if}}
     <div class="box-border ability-table" style="{{getAbilitiesEnabledFromStatusClass mode actor.system}}">
         <div class="ability-title">
             <div class="ability-title-child">{{localize "SCRPG.abilities.icon"}}

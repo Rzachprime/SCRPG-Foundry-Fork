@@ -48,6 +48,9 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         data.config = CONFIG.SCRPG;
 
         if (this.actor.type == "hero") {
+            const layout = game.settings.get("scrpg", "heroSheetLayout");
+            data.heroSheetLayout = ["book", "beta", "classic"].includes(layout) ? layout : "book";
+            data.heroSheetStyled = data.heroSheetLayout !== "classic";
             data.canEditSummonLinks = this.isEditable && this.actor.isOwner;
             const linkAbilities = this.actor.items.filter(item => item.type === "ability");
             const types = { summon: "Summon", singleMinion: "Individual Minion",
