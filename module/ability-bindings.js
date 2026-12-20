@@ -1,0 +1,172 @@
+const tags = {
+    "power": ["power","power"],
+    "quality": ["quality","quality"],
+    "power/quality": ["power-or-quality","either"],
+    "psychic power": ["psychic-power","power"],
+    "self control power": ["self-control-power","power"],
+    "signature vehicle": ["signature-vehicle","power"],
+    "signature weaponry": ["signature-weaponry","power"],
+    "a power gained from your archetype": ["archetype-power","power"],
+    "a quality gained from your archetype": ["archetype-quality","quality"],
+    "mental quality": ["mental-quality","quality"],
+    "any physical or mental quality": ["physical-or-mental-quality","quality"]
+};
+export const TRAIT_BINDING_KEYS = Object.freeze(Object.values(tags).map(([key])=>key));
+const diePattern = /^d(?:4|6|8|10|12)$/;
+const itemTypeNames = {power:"Power",quality:"Quality",either:"Power or Quality"};
+const safeText = text => String(text ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+
+/** Read actual printed trait selectors; leave damage, action choices, and unknown tags alone. */
+export function traitBindingTags(gameText) {
+    const text = String(gameText ?? "").replace(/<!--[\s\S]*?-->/g,"")
+        .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,"").replace(/<\/?(?:p|div|li|br)\b[^>]*>/gi,"\n")
+        .replace(/<(?:"[^"]*"|'[^']*'|[^'">])*>/g,"")
+        .replace(/&(?:nbsp|#160|#xa0);/gi," ").replace(/&(?:lbrack|#91|#x5b);/gi,"[").replace(/&(?:rbrack|#93|#x5d);/gi,"]");
+    const found = new Map();
+    for (const [,label] of text.matchAll(/\[([^\[\]\r\n]{1,100})\]/g)) {
+        const normalized = label.trim().toLowerCase().replace(/\s+/g," ").replace(/\s*\/\s*/g,"/");
+        if (!Object.hasOwn(tags,normalized)) continue;
+        const [key,kind] = tags[normalized];
+        if (!found.has(key)) found.set(key,{key,kind,label:label.trim()});
+    }
+    return [...found.values()];
+}
+
+function traits(actor, kind) {
+    return (actor.items?.filter(i => (i.type === kind || kind === "either" && (i.type === "power" || i.type === "quality"))
+        && i.id && diePattern.test(i.system?.dieType)) ?? []);
+}
+
+function findTrait(actor, kind, id) {
+    if (!id) return null;
+    return traits(actor,kind).find(i=>i.id===id) ?? null;
+}
+
+function existingTrait(actor, tag, bindings) {
+    const matches = (bindings ?? []).filter(row=>row.key===tag.key);
+    return matches.length===1 ? findTrait(actor,tag.kind,matches[0].itemId) : null;
+}
+
+export function describeAbilityBindings(actor, ability) {
+    if (actor?.type!=="hero" || ability?.type!=="ability") return [];
+    return traitBindingTags(ability.system?.gameText).map(tag=>({
+        ...tag, trait:existingTrait(actor,tag,ability.system?.traitBindings)?.name ?? null
+    }));
+}
+
+function traitLabel(item, options) {
+    const mode = item.system.aux && item.system.aux!=="main" ? " · "+item.system.aux : "";
+    const id = options.filter(row=>row.name===item.name && row.type===item.type).length>1 ? " · "+item.id : "";
+    return `${item.name} (${itemTypeNames[item.type]} ${item.system.dieType}${mode}${id})`;
+}
+
+async function selections(title, text, fields, {required=false,ok="Save"}={}) {
+    const content = `<p>${safeText(text)}</p>` + fields.map(({key,label,options,selected},index)=>`
+        <div class="form-group"><label for="scrpg-bind-${index}">${safeText(label)}</label>
+        <select id="scrpg-bind-${index}" name="${key}" ${required?'required':''}>
+            <option value="">${required ? "Choose a trait" : "Leave unbound"}</option>
+            ${options.map(i=>`<option value="${safeText(i.id)}" ${i.id===selected?'selected':''}>${safeText(traitLabel(i,options))}</option>`).join("")}
+        </select></div>`).join("");
+    return foundry.applications.api.DialogV2.input({window:{title},content,rejectClose:false,ok:{label:ok}});
+}
+
+/** On drop always discard bindings belonging to another actor, even if IDs happen to match locally. */
+export async function prepareDroppedAbility(actor, source) {
+    const system = {...source.system, traitBindings:[]};
+    const tags = traitBindingTags(system.gameText);
+    if (!tags.length) return {...source,system};
+    const bindings = await chooseBindings(actor,tags,[],{title:"Bind Ability Traits",ok:"Add Ability"});
+    return bindings && actor.isOwner ? {...source,system:{...system,traitBindings:bindings}} : null;
+}
+
+async function chooseBindings(actor, tags, existing, {title,ok,required=false}) {
+    const fields=tags.map(tag=>({...tag,label:"["+tag.label+"]",options:traits(actor,tag.kind),selected:existingTrait(actor,tag,existing)?.id}));
+    if (required && fields.some(field=>!field.options.length)) {
+        ui.notifications.warn("This hero needs an eligible trait for "+fields.filter(f=>!f.options.length).map(f=>f.label).join(", ")+".");
+        return null;
+    }
+    const result = await selections(title,
+        required ? "Select a trait for each unbound or unavailable placeholder."
+            : "Select traits that match the printed requirements. The printed ability text will not change.",
+        fields,{required,ok});
+    if (!result) return null;
+    const bindings = [];
+    for (const f of fields) {
+        const id = result[f.key];
+        if (!id && !required) continue;
+        const trait = findTrait(actor,f.kind,id);
+        if (!trait) { ui.notifications.warn("That trait is no longer available."); return null; }
+        bindings.push({key:f.key,itemId:trait.id});
+    }
+    return bindings;
+}
+
+export async function rebindOwnedAbility(actor, ability) {
+    if (!canChange(actor,ability)) return null;
+    const tags = traitBindingTags(ability.system.gameText);
+    if (!tags.length) return null;
+    const bindings = await chooseBindings(actor,tags,ability.system.traitBindings,{title:"Rebind Ability Traits",ok:"Save Bindings"});
+    if (!bindings || !canChange(actor,ability) || !sameTags(tags,traitBindingTags(ability.system.gameText))) return null;
+    return ability.update({"system.traitBindings":bindings});
+}
+
+function sameTags(a,b) {
+    return a.map(x=>x.key).join("|")===b.map(x=>x.key).join("|");
+}
+function canChange(actor, ability) {
+    return actor?.type==="hero" && actor.isOwner && ability?.type==="ability" && actor.items.get(ability.id)===ability && ability.isOwner!==false;
+}
+
+/**
+ * Pick one Power and one Quality for a normal hero task roll. An explicit
+ * placeholder takes precedence; the other slot can use the active selection.
+ * No text interpretation or automatic ability effects are performed here.
+ */
+export async function boundAbilityPool(actor, ability) {
+    const tags = traitBindingTags(ability.system.gameText);
+    if (!tags.length) return {};
+    if (!canChange(actor,ability)) return null;
+    const prior = ability.system.traitBindings ?? [];
+    const missing = tags.filter(t=>!existingTrait(actor,t,prior));
+    const repairs = missing.length ? await chooseBindings(actor,missing,prior,{title:"Complete Ability Bindings",ok:"Use Traits",required:true}) : [];
+    if (!repairs || !canChange(actor,ability) || !sameTags(tags,traitBindingTags(ability.system.gameText))) return null;
+    const combined = tags.map(tag=>repairs.find(b=>b.key===tag.key) ?? {key:tag.key,itemId:existingTrait(actor,tag,prior)?.id});
+    if (combined.some(b=>!b.itemId)) return null;
+
+    const choices = {};
+    const unresolved = [];
+    const kinds = ["power","quality"];
+    for (const kind of kinds) {
+        const explicit = [...new Set(combined.map(b=>findTrait(actor,kind,b.itemId)).filter(Boolean))];
+        const options = explicit.length ? explicit : traits(actor,kind);
+        const active = options.filter(i=>i.system.selected===kind);
+        if (options.length===1) choices[kind]=options[0].id;
+        else if (!explicit.length && active.length===1) choices[kind]=active[0].id;
+        else if (options.length) unresolved.push({key:kind,label:itemTypeNames[kind],options});
+    }
+    if (unresolved.length) {
+        const result = await selections("Complete Ability Roll", "Choose only the remaining trait for this roll. Already determined traits are not changed.",
+            unresolved,{required:true,ok:"Roll"});
+        if (!result) return null;
+        for (const field of unresolved) {
+            if (!field.options.some(i=>i.id===result[field.key])) return null;
+            choices[field.key]=result[field.key];
+        }
+    }
+    if (!canChange(actor,ability) || !sameTags(tags,traitBindingTags(ability.system.gameText))) return null;
+    if (combined.some((b,index)=>!findTrait(actor,tags[index].kind,b.itemId))) {
+        ui.notifications.warn("An ability-bound trait changed. Try the roll again."); return null;
+    }
+    const picked = kinds.map(kind=>findTrait(actor,kind,choices[kind]));
+    if (picked.some((trait,index)=>choices[kinds[index]] && !trait)) {
+        ui.notifications.warn("A trait changed. Try the roll again."); return null;
+    }
+    if (repairs.length) await ability.update({"system.traitBindings":combined});
+    const {firstDie,secondDie,thirdDie,firstDieName,secondDieName,thirdDieName} = actor.system;
+    const dice = [picked[0]?.system.dieType ?? firstDie,picked[1]?.system.dieType ?? secondDie,thirdDie];
+    if (!dice.every(d=>diePattern.test(d))) {
+        ui.notifications.warn("Set the hero's current Status and any missing roll dice first.");
+        return null;
+    }
+    return {formula:`{${dice.join(",")}}`,names:[picked[0]?.name ?? firstDieName,picked[1]?.name ?? secondDieName,thirdDieName]};
+}

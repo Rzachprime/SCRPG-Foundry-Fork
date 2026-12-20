@@ -373,7 +373,8 @@ export const MODEL_DEFAULTS = {
                 "recover": false
             },
             "type": "A",
-            "gameText": ""
+            "gameText": "",
+            "traitBindings": []
         },
         "villainStatus": {
             "dieType": "d4",

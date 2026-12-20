@@ -1,3 +1,4 @@
+import { describeAbilityBindings, rebindOwnedAbility } from "../ability-bindings.js";
 import { decorateInlineDice } from "./inline-dice.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -36,6 +37,7 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
             bookItemStyles: ["power", "quality"].includes(item.type) && game.settings.get("scrpg", "heroSheetLayout") === "book",
             bookItemCanEdit: this.isEditable && item.isOwner
         });
+        if (item.type === "ability") data.traitBindings = describeAbilityBindings(item.actor,item);
         if (item.type === "heroMinion") data.availableMinionForms = item.actor?.items.filter(entry => entry.type === "minionForm") ?? [];
         if (item.type === "minionForm") data.showMinionFormBonus = !item.actor || ["hero","summon"].includes(item.actor.type);
         return data;
@@ -93,6 +95,12 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
             if (editor?.classList.contains("inactive")) decorate();
             editor?.addEventListener("close", decorate);
         }
+        element.querySelector("[data-rebind-ability]")?.addEventListener("click",()=>{
+            if (!this.isEditable || this._rebindingAbility) return;
+            this._rebindingAbility=true;
+            void rebindOwnedAbility(this.item.actor,this.item).catch(error=>ui.notifications.warn(error.message ?? error))
+                .finally(()=>{this._rebindingAbility=false;});
+        });
         for (const control of element.querySelectorAll("[data-item-action-icon]")) {
             control.addEventListener("click", event => this._toggleActionIcon(event));
         }

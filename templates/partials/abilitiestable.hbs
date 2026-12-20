@@ -87,7 +87,7 @@
             </div>
             <div class="ability-item-child">
                 {{#if (eq @root.actor.type "hero")}}{{#if @root.editable}}{{#if (eq system.type "A")}}
-                  {{#if (or system.icon.attack system.icon.boost system.icon.hinder)}}
+                  {{#if (or system.icon.attack system.icon.boost system.icon.hinder hasTraitBindings)}}
                     <button type="button" class="scrpg-effect-roll" data-hero-effect-roll="ability" title="Roll {{name}}" aria-label="Roll {{name}}"><i class="fas fa-dice" aria-hidden="true"></i></button>
                   {{/if}}
                 {{/if}}{{/if}}{{/if}}

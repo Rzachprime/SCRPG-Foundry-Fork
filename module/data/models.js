@@ -1,3 +1,4 @@
+import { TRAIT_BINDING_KEYS } from "../ability-bindings.js";
 import { TWIST_CATEGORIES, TWIST_SEVERITIES } from "../twists.js";
 import { MODEL_DEFAULTS, HTML_PATHS } from "./definitions.js";
 import { GROUP_CAPACITY } from "../npcs/rules.js";
@@ -98,6 +99,13 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
                 checked:marks(0)
             });
             return [key,new fields.ArrayField(row,{...options,maxLength:24})];
+        }
+        if (path === "traitBindings") {
+            const row = new fields.SchemaField({
+                key:new fields.StringField({required:true,nullable:false,blank:false,choices:TRAIT_BINDING_KEYS}),
+                itemId:new fields.DocumentIdField({required:true,nullable:false})
+            });
+            return [key,new fields.ArrayField(row,{...options,maxLength:TRAIT_BINDING_KEYS.length})];
         }
         if (path === "encounterLinks") {
             const link = new fields.SchemaField({

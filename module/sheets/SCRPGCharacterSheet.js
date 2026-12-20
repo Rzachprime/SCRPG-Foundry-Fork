@@ -3,6 +3,7 @@ import { planningRoster, bindEncounterRoster } from "./SCRPGEncounterSheets.js";
 import { planningDifficulty, sceneQuickReference, sceneTurnTransition } from "../encounter-planning.js";
 import { doomsdayInitiativeEntry, doomsdayTurnPatch, isDoomsdayDevice, sceneClockZone } from "../doomsday-initiative.js";
 import { isChallengeResolved } from "../challenge-resolution.js";
+import { boundAbilityPool, describeAbilityBindings, prepareDroppedAbility, rebindOwnedAbility, traitBindingTags } from "../ability-bindings.js";
 import { bindCombatEffectDrop, effectKindsForAbility } from "../combat-cards.js";
 import * as dice from "../dice.js";
 import * as status from "../status.js";
@@ -145,6 +146,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
                 mods.push(i)
             }
             else if (i.type === 'ability') {
+                if (this.actor.type === "hero") i.hasTraitBindings = traitBindingTags(i.system.gameText).length > 0;
                 abilities.push(i)
             }
         }
@@ -472,7 +474,9 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             html.find(".set-villain-status").click(this._onSetVillainStatus.bind(this));
             //roll set power, quality and status
             html.find(".make-roll").click(this._onMakeRoll.bind(this));
-            html.find("[data-hero-effect-roll]").click(this._onCombatEffectRoll.bind(this));
+            html.find("[data-hero-effect-roll]").click(event => {
+                void this._onCombatEffectRoll(event).catch(error=>ui.notifications.warn(error.message ?? error));
+            });
             bindCombatEffectDrop(this,html);
             //roll just power die
             html.find(".roll-power").click(this._onRollPower.bind(this));
@@ -658,7 +662,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         return this.actor.createEmbeddedDocuments("Item", [itemData]);
     }
 
-    _onCombatEffectRoll(event) {
+    async _onCombatEffectRoll(event) {
         event.preventDefault();
         if (!this.isEditable || !this.actor.isOwner || this.actor.type !== "hero") return;
         const button = event.currentTarget;
@@ -668,9 +672,15 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         }
         const item = this.actor.items.get(button.closest(".item")?.dataset.itemId);
         const effectKinds = effectKindsForAbility(item);
-        if (!effectKinds.length) return;
-        return dice.TaskCheck(this.actor,{effectKinds,effectLabel:item.name,
-            flavor:foundry.utils.escapeHTML(item.name)});
+        if (item?.system.type !== "A" || (!effectKinds.length && !describeAbilityBindings(this.actor,item).length)) return;
+        if (this._rollingAbility) return;
+        this._rollingAbility=true;
+        try {
+            const pool = await boundAbilityPool(this.actor,item);
+            if (!pool) return;
+            return await dice.TaskCheck(this.actor,{...pool,effectKinds,effectLabel:item.name,
+                flavor:foundry.utils.escapeHTML(item.name)});
+        } finally { this._rollingAbility=false; }
     }
 
     //Rolls an item into the chat
@@ -709,11 +719,13 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
                 content: "<p><strong>" + foundry.utils.escapeHTML(item.name) + "</strong></p>",
                 buttons: [
                     {action:"edit", label:"Edit", icon:"fa-solid fa-pen"},
+                    ...(describeAbilityBindings(this.actor,item).length ? [{action:"rebind",label:"Rebind Traits",icon:"fa-solid fa-link"}] : []),
                     {action:"delete", label:"Delete…", icon:"fa-solid fa-trash"},
                     {action:"cancel", label:"Cancel", type:"button", default:true}
                 ]
             });
             if (action === "edit") this._openManagedItem(id);
+            if (action === "rebind") await rebindOwnedAbility(this.actor,item);
             if (action === "delete") await this._confirmItemDelete(id);
         } finally { this._itemActionsOpen = false; }
     }
@@ -1511,7 +1523,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         if (!this.actor.isOwner) return false;
         const item = await Item.implementation.fromDropData(data);
         if (!item) return false;
-        const itemData = item.toObject();
+        let itemData = item.toObject();
         if (this.actor.type === "hero" && ["villain", "lieutenant"].includes(itemData.flags?.scrpg?.audience)) return false;
         if (this.actor.type === "villain" && itemData.flags?.scrpg?.audience === "hero") return false;
 
@@ -1566,6 +1578,11 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         // Handle item sorting within the same Actor
         if (this.actor.uuid === item.parent?.uuid) return this._onSortItem(event, itemData);
 
+        // Store bindings only on the new owned copy, never on the dropped source.
+        if (this.actor.type === "hero" && itemData.type === "ability") {
+            itemData = await prepareDroppedAbility(this.actor,itemData);
+            if (!itemData) return false;
+        }
         // Create the owned item
         delete itemData._id;
         return this._onDropItemCreate(itemData, event);

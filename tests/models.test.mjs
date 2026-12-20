@@ -44,6 +44,7 @@ test("real Foundry models preserve the defaults for all 25 Actor and Item types"
             const {legacyFields, ...source} = new models[doc][type]({}, {strict: true}).toObject();
             assert.deepEqual(legacyFields, {}, type);
             const expected = oldDefaults(legacyGroup, type);
+            if (doc === "Item" && type === "ability") expected.traitBindings = [];
             if (type === "hero") {
                 expected.powerless = false;
                 expected.ascendingDamage = false;

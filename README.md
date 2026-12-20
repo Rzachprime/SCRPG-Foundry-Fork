@@ -145,3 +145,13 @@ step after a scene or clear the knockout at the start of a new issue.
 Forms** on the Hero sheet and drag one onto an editable world Summon, its linked
 Summon row, or an existing minion card. This copies or assigns the form without
 spending a bonus or applying its effects automatically.
+### Binding hero ability traits
+
+Drop an Ability on a Hero to assign its printed trait placeholders, such as
+`[Power]`, `[Quality]`, or `[Power/Quality]`, to that Hero's own traits. The
+printed text and source compendium entry are unchanged. Choose **Rebind Traits**
+from the ability's right-click menu or item editor after a retcon. Roll an
+action ability with its dice button; it uses the current ratings of its bound
+traits and prompts for unresolved choices. The chat-bubble button still posts
+the original ability text without rolling. This is a task-roll helper, not
+automatic execution of the printed effects or special reaction rules.

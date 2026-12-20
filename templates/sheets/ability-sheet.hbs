@@ -20,6 +20,13 @@
                 </td>
             </tr>
         </table>
+        {{#if traitBindings.length}}
+        <section aria-label="Ability trait bindings">
+            <h3>Trait Bindings</h3>
+            <ul>{{#each traitBindings}}<li>[{{label}}]: {{#if trait}}{{trait}}{{else}}Unbound{{/if}}</li>{{/each}}</ul>
+            {{#if editable}}<button type="button" data-rebind-ability><i class="fas fa-link" aria-hidden="true"></i> Rebind Traits</button>{{/if}}
+        </section>
+        {{/if}}
         {{/if}}
         <table class="{{#color}}{{item.system.aux}}{{/color}}-abilities box-border">
             <colgroup>
