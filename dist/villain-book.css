@@ -244,12 +244,13 @@
     .villain-sheet :is(.villain-combat-pool,.villain-mod-create) { grid-column:1 / -1; }
 }
 
-.villain-sheet .villain-basic-head { display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:.2rem; margin-bottom:.2rem; }
-.villain-sheet .villain-basic-head h3 { margin:-1.05rem 0 .05rem -.15rem; border:1px solid #603b23; padding:.14rem .55rem; box-shadow:2px 2px #47271945; }
-.villain-sheet .villain-basic-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.12rem; }
-.villain-sheet .villain-basic-actions > span { font:1rem/1 var(--villain-lettering); margin-inline-end:.12rem; }
+.villain-sheet .villain-basic-head { display:flex; align-items:center; flex-wrap:wrap; gap:.23rem .42rem; margin:-1.03rem 0 .23rem; }
+.villain-sheet .villain-basic-head h3 { margin:0 0 0 -.15rem; border:1px solid #603b23; padding:.14rem .53rem; box-shadow:2px 2px #47271945; }
+.villain-sheet .villain-basic-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.1rem; padding:.08rem .17rem; background:#fffefa; }
+.villain-sheet .villain-basic-actions > span { font:.85rem/1 var(--villain-lettering); margin-inline-end:.1rem; }
 .scrpg-npc .villain-sheet .villain-basic-actions button {
-    display:grid; place-items:center; width:1.46rem; height:1.46rem; padding:.12rem; border:1px solid var(--villain-rule); background:#fffdf8;
+    display:grid; place-items:center; width:1.3rem; height:1.3rem; min-width:1.3rem; min-height:1.3rem;
+    padding:.09rem; border:1px solid var(--villain-rule); background:#fffdf8;
 }
 .scrpg-npc .villain-sheet .villain-basic-actions button[aria-pressed="true"] { background:#ffe6a0; border-color:#973629; }
 .villain-sheet .villain-basic-actions img { border:0; display:block; }
