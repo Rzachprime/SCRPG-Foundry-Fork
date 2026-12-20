@@ -6,7 +6,7 @@ import {tmpdir} from "node:os";
 import {test} from "node:test";
 import {SCRPG} from "../module/config.js";
 import {environmentRollPool, prepareEnvironmentView,bindEnvironmentSheet} from "../module/sheets/environment-sheet.js";
-const actor={type:"environment",name:"Harbor Signal Station",img:"icons/svg/city.svg",isOwner:true,system:{
+const actor={type:"environment",name:"Harbor Signal Station",img:"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 272"><path fill="#7695a1" d="M0 0h480v272H0z"/><circle cx="346" cy="77" r="42" fill="#f4d38a"/><path fill="#3b6371" d="M0 168h480v104H0z"/><path fill="#243d46" d="M0 230L161 183 228 190 331 236 480 257v15H0z"/><path fill="#efc76e" stroke="#394655" stroke-width="6" d="M167 196V131h63v65z"/><path fill="#52425b" d="M154 132l46-35 46 35z"/><path fill="#fff3c2" d="M188 142h18v19h-18z"/><path stroke="#94b8bc" stroke-width="3" d="M285 205h155m-110 17h147M8 198h52"/></svg>'),isOwner:true,system:{
     firstDie:"d6",secondDie:"d8",thirdDie:"d10",firstDieName:"Wind",thirdDieName:"Sea",
     description:"A disused signal house overlooks a crowded harbor."
 },flags:{scrpg:{environmentNotes:"Cadets train here on Sundays."}}};
@@ -40,14 +40,21 @@ test("native click handler makes old Twists text-only, optional ones combined, a
     assert.equal(calls[1].environmentTwist.name,"Rip Current");
     assert.equal(calls[2].basicAction,"Boost");
     assert.deepEqual(calls[3],{"system.firstDie":"d12"});
+    twists[1].flags.scrpg.environmentAction="Attack";
+    await click({environmentTwist:"two"});
+    assert.equal(calls[4].basicAction,"Attack");
+    assert.equal(calls[4].effectLabel,"Rip Current");
+    delete twists[1].flags.scrpg.environmentAction;
     sheet.actor.isOwner=false;
     await click({environmentTwist:"two"});
-    assert.equal(calls.length,4);
+    assert.equal(calls.length,5);
 });
 
 test("actual Environment actor template lays out all three zones and gates private tab/legacy records", {skip:!process.env.FOUNDRY_APP_ROOT}, async()=>{
     const hb=createRequire(join(process.env.FOUNDRY_APP_ROOT,"package.json"))("handlebars").create();
-    hb.registerHelper({eq:(a,b)=>a===b,localize:a=>a,editor:(a,opts)=>new hb.SafeString('<p data-editor="'+opts.hash.target+'">'+hb.escapeExpression(a)+'</p>'), scrpgDieLabel:a=>new hb.SafeString('<span class="scrpg-polymath-die" data-die="'+a+'">'+a+'</span>')});
+    const lang=JSON.parse(await readFile(new URL("../lang/en.json",import.meta.url),"utf8"));
+    const localize=key=>lang[key]??key.split(".").reduce((value,part)=>value?.[part],lang)??key;
+    hb.registerHelper({eq:(a,b)=>a===b,localize,editor:(a,opts)=>new hb.SafeString('<p data-editor="'+opts.hash.target+'">'+hb.escapeExpression(a)+'</p>'), scrpgDieLabel:a=>new hb.SafeString('<span class="scrpg-polymath-die" data-die="'+a+'">'+a+'</span>')});
     const read = path=>readFile(new URL("../"+path,import.meta.url),"utf8");
     for (const file of ["environment","environmenttwist","minions"]) hb.registerPartial("systems/scrpg/templates/partials/"+file+".hbs",await read("templates/partials/"+file+".hbs"));
     const render=hb.compile(await read("templates/sheets/environment-sheet.hbs"));
@@ -68,6 +75,33 @@ test("actual Environment actor template lays out all three zones and gates priva
         }))).join("\n");
         await writeFile(join(tmpdir(),"scrpg-environment-preview.html"),
             '<!doctype html><meta charset="utf-8"><style>*{box-sizing:border-box}body{font:16px system-ui;margin:1rem}.SCRPG{max-width:860px;margin:auto} .tab.minions{display:none}.sheet-tabs{padding:.4rem;background:#eedfee}img{max-width:100%}.scrpg-env-portrait{min-height:175px;background:linear-gradient(150deg,#557789,#f1d789 62%,#3b5363 63%)}'+css+'</style><main class="SCRPG"><div class="window-content">'+
-            markup.replaceAll("systems/scrpg/dist/",new URL("../dist/",import.meta.url).href)+'</div></main>');
+            markup.replaceAll("systems/scrpg/dist/",new URL("../dist/",import.meta.url).href).replace(/<i class="fas ([^"]+)" aria-hidden="true"><\/i>/g,(_tag,icon)=>({"fa-plus":"+","fa-ellipsis":"⋯","fa-dice":"◇","fa-comment-alt":"▱"}[icon]??""))+'</div></main>');
     }
+});
+
+test("actual chat integration emits a single three-dice Twist post and leaves automated effects to chosen basic actions", async()=>{
+    const messages=[];
+    globalThis.game={settings:{get:()=>false}};
+    globalThis.foundry={
+        applications:{handlebars:{renderTemplate:async (path,data)=>path.includes("environmentTwist")
+            ? "<article>"+data.description+"</article>" : "<section>Three dice</section>"},
+        ux:{TextEditor:{implementation:{enrichHTML:async description=>description}}}},
+        documents:{ChatMessage:{getSpeaker:()=>({}),create:async message=>messages.push(message)}},
+        dice:{Roll:class {
+            constructor(formula){this.formula=formula;this.dice=[{total:4,faces:6},{total:7,faces:8},{total:5,faces:10}];}
+            async evaluate(){return this;}
+            async toMessage(message){messages.push({...message,formula:this.formula});}
+        }}
+    };
+    const source={...actor,items:[]};
+    const {TaskCheck,ItemRoll}=await import("../module/dice.js");
+    await TaskCheck(source,environmentRollPool(source,undefined,twists[1]));
+    assert.equal(messages.length,1);
+    assert.equal(messages[0].formula,"{d6,d8,d10}");
+    assert.equal(messages[0].content,"<section>Three dice</section><article>The tide surges.</article>");
+    assert.equal(messages[0].flags,undefined);
+    await ItemRoll(twists[0]);
+    assert.equal(messages[1].content,"<article>The lookout sounds a bell.</article>");
+    await TaskCheck(source,environmentRollPool(source,"Attack"));
+    assert.equal(messages[2].flags.scrpg.combatEffect.amount,5);
 });
