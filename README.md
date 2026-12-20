@@ -142,10 +142,11 @@ placed on the map and opens a full sheet. Only active Sidekicks can roll.
 Knocking one out deactivates it. On its detail sheet, the GM can recover one die
 step after a scene or clear the knockout at the start of a new issue.
 
-**Summons** are temporary and stay on their own page. Write reusable **Minion
-Forms** on the Hero sheet and drag one onto an editable world Summon, its linked
-Summon row, or an existing minion card. This copies or assigns the form without
-spending a bonus or applying its effects automatically.
+**Summons** are temporary and stay on their own page. Use **Create Summon**
+on the Hero's Summons tab to create and link a world Actor with a starting
+die and allowed action. This doesn't roll the summoning ability or spend
+anything. Write reusable **Minion Forms** and drag one onto an editable
+Summon, its linked row, or an existing minion card.
 
 To group Summons, create an Actor of type **Summons Roster** and drop world
 Summon Actors onto its sheet. There is no twelve-member limit. Select a Summon
@@ -161,6 +162,18 @@ Drop an Ability on a Hero to assign its printed trait placeholders, such as
 printed text and source compendium entry are unchanged. Choose **Rebind Traits**
 from the ability's right-click menu or item editor after a retcon. Roll an
 action ability with its dice button; it uses the current ratings of its bound
-traits and prompts for unresolved choices. The chat-bubble button still posts
-the original ability text without rolling. This is a task-roll helper, not
-automatic execution of the printed effects or special reaction rules.
+traits and prompts for unresolved choices. The sheet and chat show names in
+place of bound placeholders; editable text is unchanged. The chat-bubble
+button posts without rolling. This does not automate printed effects or
+special reaction rules.
+
+
+### Compact NPC combat
+
+Minions, Lieutenants, and Summons show only their available basic actions.
+Create a Boost or Hinder chip, then move it to Actions, Save, or Damage. You
+can drag it or use its Move menu. Enter incoming damage before adjustments:
+a Damage Boost reduces it, while a Damage Hinder increases it. A Save Boost
+adds to the save roll, while a Save Hinder subtracts from it. One-use chips
+expire when used; persistent chips remain. This doesn't change the underlying
+Minion or Lieutenant save rules.
