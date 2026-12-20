@@ -11,5 +11,5 @@ The sourced packs use Foundry's legacy import format as an editable data source.
 ## Villain pages
 
 - **Stat Block:** follows the printed Villain sheet. Click a power, quality, status row, or ability name to open its item.
-- **Combat:** update Health, select a Power + Quality + Status pool, and roll action abilities. Both pages use the same embedded abilities.
+- **Combat:** update Health, select a Power + Quality + Status pool, and roll action abilities. Add any number of Abilities, Upgrades, and Masteries with their own add buttons. Both pages use the same embedded abilities.
 - **Setup & Notes:** Health calculator, Mods, portrait settings, and GM notes. The last open page is remembered locally per user and actor.

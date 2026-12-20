@@ -182,6 +182,36 @@ test("villain page controls remember the last page without changing the Actor", 
     assert.equal(rerenders, 3);
 });
 
+test("villain Combat creates separate abilities, upgrades, and repeatable masteries", async () => {
+    installNPCSheetFixture();
+    globalThis.foundry.applications = { ux: { TextEditor: { implementation: { enrichHTML: async text => text } } } };
+    const { SCRPGVillainSheet } = await import("../module/sheets/SCRPGNPCSheets.js");
+    const sheet = new SCRPGVillainSheet();
+    const opened = [];
+    sheet.actor = {
+        uuid: "Actor.villain-create-test", type: "villain", isOwner: true, name: "Test", items: [],
+        system: { wounds: { value: 20, max: 50 } },
+        async createEmbeddedDocuments(kind, [data]) {
+            assert.equal(kind, "Item");
+            const id = String(this.items.length + 1);
+            const item = { ...data, id, getFlag: (scope,key) => data.flags?.[scope]?.[key],
+                sheet: {render: () => opened.push(id)} };
+            this.items.push(item);
+            return [item];
+        }
+    };
+    const click = group => sheet.handleNPCAction("create", {dataset: {itemType:"ability", villainGroup:group}});
+    for (const group of ["Ability", "Upgrade", "Mastery", "Mastery", "wrong"]) await click(group);
+    sheet.actor.readOnly = true;
+    await click("Upgrade");
+    const model = await sheet.getData();
+    assert.deepEqual(opened, ["1","2","3","4"]);
+    assert.deepEqual(model.standardAbilities.map(i=>i.id), ["1"]);
+    assert.deepEqual(model.upgrades.map(i=>i.id), ["2"]);
+    assert.deepEqual(model.masteries.map(i=>i.id), ["3","4"]);
+    assert.deepEqual(sheet.actor.system.wounds, { value: 20, max: 50 });
+});
+
 const root = process.env.FOUNDRY_APP_ROOT;
 
 test("both NPC templates compile and render with installed Handlebars", { skip: !root }, async () => {
@@ -215,7 +245,8 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
         standardAbilities: [{ id: "two", name: "Shatter the Floor", kind: "A", actions: [{key:"attack",label:"Attack"}], enrichedEffect: "<p>Test.</p><p>The Regent sends a wave of glass across the floor.</p>" },
             {id: "watch", name: "A Thousand Reflections", kind: "I", enrichedEffect: "<p>Keep this ability in view while mirror constructs are active.</p>"}],
         upgrades: [{ id: "repair", name: "Mirror Renewal", kind: "A", group: "Upgrade", enrichedEffect: "<p>Rebuild a shattered mirror.</p>" }],
-        masteries: [{ id: "throne", name: "Hall of Mirrors", kind: "R", group: "Mastery", enrichedEffect: "<p>Reveal another reflection.</p>" }]
+        masteries: [{ id: "throne", name: "Hall of Mirrors", kind: "R", group: "Mastery", enrichedEffect: "<p>Reveal another reflection.</p>" },
+            { id: "crown", name: "Unbroken Crown", kind: "I", group: "Mastery", enrichedEffect: "<p>Count the Regent's last standing reflection as a mirror.</p>" }]
     };
     const villain = renderVillain(villainData);
     const combat = renderVillain({...villainData, villainPage:"back"});
@@ -236,6 +267,8 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.match(combat, /<option value="one" selected>Flight/);
     assert.match(combat, /data-band="Yellow"/);
     assert.equal([...combat.matchAll(/data-npc-action="ability-pool"/g)].length, 2);
+    assert.deepEqual([...combat.matchAll(/data-villain-group="([^"]+)"/g)].map(m=>m[1]), ["Ability","Upgrade","Mastery"]);
+    assert.match(combat, /Hall of Mirrors[\s\S]*Unbroken Crown/);
     assert.doesNotMatch(villain, /data-npc-action="(?:pool|ability-pool)"/);
     assert.doesNotMatch(combat, /Health calculator|name="system\.notes"/);
     assert.doesNotMatch(setup, /data-npc-action="(?:pool|ability-pool)"/);

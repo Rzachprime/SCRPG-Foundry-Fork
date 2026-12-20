@@ -36,11 +36,33 @@
       <button class="villain-entry" type="button" data-open-item="{{id}}" title="Open {{name}}">{{name}}</button>
     </th>
     <td>{{kind}}</td>
-    <td><div class="npc-rules">{{{enrichedEffect}}}</div>
+    <td>
+      {{#if ../combat}}
+      <div class="villain-row-actions">
+        {{#if ../editable}}{{#if (eq kind "A")}}<button type="button" class="villain-roll" data-npc-action="ability-pool" data-item-id="{{id}}" aria-label="Roll {{name}}">Roll dice</button>{{/if}}{{/if}}
+      </div>
+      {{/if}}
+      <div class="npc-rules">{{{enrichedEffect}}}</div>
       {{#if ../editable}}<button class="villain-remove" type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">×</button>{{/if}}
     </td>
   </tr>
   {{/each}}
+  {{/inline}}
+
+  {{#*inline "villainCombatGroup"}}
+  <section class="villain-print-abilities villain-combat-group" aria-label="{{title}}">
+    <header class="villain-group-head">
+      <h3 class="villain-caption">{{title}}</h3>
+      {{#if editable}}<button class="villain-add" type="button" data-npc-action="create" data-item-type="ability" data-villain-group="{{group}}">+ {{addLabel}}</button>{{/if}}
+    </header>
+    <table class="item-list">
+      <thead><tr><th scope="col">Icon</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Game Text</th></tr></thead>
+      <tbody>
+        {{> villainAbilityRows entries=entries combat=true}}
+        {{#unless entries}}<tr><td colspan="4" class="npc-empty">{{empty}}</td></tr>{{/unless}}
+      </tbody>
+    </table>
+  </section>
   {{/inline}}
 
   <nav class="villain-nav" aria-label="Villain sheet pages">
@@ -59,7 +81,7 @@
     <h3>Villain dice pool</h3>
     <p>Roll with the archetype’s status die, or choose a manual die. Health bands do not restrict villain abilities.</p>
     <label>Status basis <input name="system.statusBasis" value="{{system.statusBasis}}" placeholder="Example: active inventions and mods" /></label>
-    <div class="npc-grid npc-pool">
+    <div class="npc-pool villain-pool-fields">
       <label>Power
         <select name="system.powerRowId">
           <option value="">Default d4</option>
@@ -84,12 +106,14 @@
         </select>
       </label>
     </div>
-    {{#if editable}}<button type="button" class="villain-roll" data-npc-action="pool">Roll Power + Quality + Status</button>{{/if}}
-      {{#if editable}}<button type="button" data-npc-action="fill-health">Set current to maximum</button>{{/if}}
+    {{#if editable}}<div class="villain-pool-actions">
+      <button type="button" class="villain-roll" data-npc-action="pool">Roll Power + Quality + Status</button>
+      <button type="button" data-npc-action="fill-health">Set current to maximum</button>
+    </div>{{/if}}
   </section>
-    {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Abilities" entries=standardAbilities canRoll=editable roll="ability-pool"}}
-    {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Upgrades" entries=upgrades canRoll=editable roll="ability-pool"}}
-    {{> "systems/scrpg/templates/partials/npc-abilities.hbs" title="Masteries" entries=masteries canRoll=editable roll="ability-pool"}}
+    {{> villainCombatGroup title="Abilities" entries=standardAbilities group="Ability" addLabel="Add Ability" empty="No abilities yet."}}
+    {{> villainCombatGroup title="Upgrades" entries=upgrades group="Upgrade" addLabel="Add Upgrade" empty="No upgrades yet."}}
+    {{> villainCombatGroup title="Masteries" entries=masteries group="Mastery" addLabel="Add Mastery" empty="No masteries yet."}}
   {{else if (eq villainPage "setup")}}
     <h2>{{npcName}}</h2>
     <details class="npc-section">

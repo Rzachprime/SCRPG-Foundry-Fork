@@ -269,7 +269,18 @@ export class SCRPGVillainSheet extends NPCSheet {
         };
     }
 
+    async createVillainAbility(group) {
+        if (!this.isEditable || !this.actor.isOwner || !["Ability", "Upgrade", "Mastery"].includes(group)) return;
+        const data = { type: "ability", name: "New " + group, system: { aux: "villain", type: "A" } };
+        if (group !== "Ability") data.flags = { scrpg: { villainGroup: group } };
+        const [item] = await this.actor.createEmbeddedDocuments("Item", [data]);
+        item?.sheet?.render(true);
+    }
+
     async handleNPCAction(action, button) {
+        if (action === "create" && button.dataset.itemType === "ability") {
+            return this.createVillainAbility(button.dataset.villainGroup ?? "Ability");
+        }
         if (action === "recalculate") {
             const sys = this.actor.system;
             const max = villainHealth(sys.villainBuild ?? { approachHealth: 0, archetypeHealth: 0, heroCount: 4, upgradeHealth: 0 });
