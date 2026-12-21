@@ -1,3 +1,4 @@
+import {sceneModsForRoll} from "../scene-mods.js";
 import {comicChatFlags} from "../chat-message-shell.js";
 import {openVillainCreation} from "../villain-creation.js";
 import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, villainHealthRanges, villainHealthZone, villainHealthEdit,
@@ -23,6 +24,14 @@ const combatFields = Object.freeze({bonus: "Boost (next roll)", penalty: "Hinder
 const combatFieldsFor = state => Object.entries(npcCombatModifiers(state))
     .map(([key,value]) => ({key,value,label:combatFields[key]}));
 const combatFormula = (dice, mod) => mod ? dice + (mod < 0 ? " - " : " + ") + Math.abs(mod) : dice;
+function npcActionSceneMods(actor,ability,action,group=null) {
+    const tags=ability ? effectKindsForAbility(ability) : [action];
+    const conditions=[...sceneModsForRoll(actor,tags),...(group ? sceneModsForRoll(group,tags) : [])];
+    return [...new Map(conditions.map(mod=>[mod.id,mod])).values()];
+}
+const sceneBonus=conditions=>conditions.reduce((sum,mod)=>sum+mod.value,0);
+const sceneFlavor=(name,conditions)=>foundry.utils.escapeHTML(name+(conditions.length
+    ? " | Scene Mods: "+conditions.map(mod=>mod.name+" ("+(mod.value>0?"+":"")+mod.value+")").join(", ") : ""));
 const productPages = new Map();
 const villainDossierFields = Object.freeze({
     motivations: "Motivations", lairs: "Lairs", typicalMinions: "Typical Minions",
@@ -681,12 +690,13 @@ class SingleDieNPCSheet extends NPCSheet {
             if (!ability && !this.allowedActions.includes(name)) return;
             const modifiers = this.usesProductCombat ? npcCombatModifiers(this.actor.system.combatModifiers) : null;
             const chips = npcChips(this.actor);
-            const bonus = npcCombatModifierTotal(modifiers) + npcChipTotal(chips,"action");
+            const conditions=npcActionSceneMods(this.actor,ability,name);
+            const bonus = npcCombatModifierTotal(modifiers) + npcChipTotal(chips,"action") + sceneBonus(conditions);
             const roll = await new foundry.dice.Roll(combatFormula("d" + dieSides(dieType), bonus)).evaluate();
             const patch=spentNpcChipPatch(this.actor,"self",chips,["action"]);
             if (modifiers?.bonus || modifiers?.penalty) patch["system.combatModifiers"]=consumeNpcCombatModifiers(modifiers);
             if (Object.keys(patch).length) await this.actor.update(patch);
-            return roll.toMessage({ speaker: this.speaker(), flags:comicChatFlags(), flavor: foundry.utils.escapeHTML(name) });
+            return roll.toMessage({ speaker: this.speaker(), flags:comicChatFlags(), flavor: sceneFlavor(name,conditions) });
         }
         if (action === "save") {
             const field=this.form.querySelector("[data-npc-combat-damage], [data-lieutenant-damage], [data-single-die-damage]");
@@ -1154,7 +1164,8 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             const {memberCards,counts,defeatedCount} = this.actor.system;
             const modifiers = npcCombatModifiers(slot.card.combatModifiers);
             const chips = npcChips(this.actor,slot.key);
-            const formula = combatFormula("d" + dieSides(slot.value), npcCombatModifierTotal(modifiers)+npcChipTotal(chips,"action"));
+            const conditions=npcActionSceneMods(source ?? this.actor,ability,payload.actionName,source ? this.actor : null);
+            const formula = combatFormula("d" + dieSides(slot.value), npcCombatModifierTotal(modifiers)+npcChipTotal(chips,"action")+sceneBonus(conditions));
             const roll = await new foundry.dice.Roll(formula).evaluate();
             const patch=spentNpcChipPatch(this.actor,slot.key,chips,["action"]);
             if (modifiers.bonus || modifiers.penalty) {
@@ -1163,7 +1174,7 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             }
             if (Object.keys(patch).length) await this.actor.update(patch);
             return roll.toMessage({speaker:this.speaker(), flags:comicChatFlags(),
-                flavor:foundry.utils.escapeHTML(slot.name + ": " + (ability?.name ?? payload.actionName))});
+                flavor:sceneFlavor(slot.name + ": " + (ability?.name ?? payload.actionName),conditions)});
         });
     }
 
@@ -1223,7 +1234,8 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         const saving = action === "group-save";
         const damage = Number(this.form.querySelector("[data-group-damage]").value);
         if (saving && (!Number.isSafeInteger(damage) || damage < 1)) throw new Error("Enter positive whole-number damage.");
-        const formula = saving ? this.saveFormula(die) : die;
+        const conditions=saving ? [] : npcActionSceneMods(this.actor,ability,button.dataset.actionName);
+        const formula = saving ? this.saveFormula(die) : combatFormula(die,sceneBonus(conditions));
         const rolls = [];
         for (let i = 0; i < count; i++) rolls.push(await new foundry.dice.Roll(formula).evaluate());
         const results = rolls.map(roll => roll.total);
@@ -1237,7 +1249,7 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
                 + next.unchanged + " unchanged";
         }
         // Present each minion's result, not an aggregate damage total.
-        const content = "<p><strong>" + foundry.utils.escapeHTML(title) + "</strong></p><p>"
+        const content = "<p><strong>" + sceneFlavor(title,conditions) + "</strong></p><p>"
             + results.join(", ") + "</p>";
         return foundry.documents.ChatMessage.create({ speaker: this.speaker(), flags:comicChatFlags(), content, rolls });
     }

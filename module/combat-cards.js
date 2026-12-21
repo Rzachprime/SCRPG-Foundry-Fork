@@ -155,6 +155,7 @@ export async function produceEffect(message,draft) {
         position:{width:530},ok:{label:"Calculate & Post"},render:(_event,dialog)=>bindCombatEffectEditor(dialog.element)
     });
     if (!result || !canPost() || !data.kinds.some(option=>option.value===result.kind)) return;
+    if (data.hasSceneMods && result.attackMode!=="builder") return ui.notifications.warn("Use Effect Builder for a roll affected by Scene Mods.");
     const label=String(result.label || draft.label || kinds[result.kind]).trim().slice(0,100) || kinds[result.kind];
     const origin=originFor(message);
     if (result.attackMode === "builder") {

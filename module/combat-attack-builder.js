@@ -50,6 +50,13 @@ function parseRows(fields,draft,mixed) {
     if (!Array.isArray(rows) || !rows.length || rows.length > maxAttacks
         || draft?.ranked?.length !== 3 || !draft.ranked.every(die => validNumber(die,1,12))) return null;
     const mods = new Map(effectBuilderModifiers(draft).map(mod => [mod.id, mod]));
+    const alreadyAllocated = new Set(rows.flatMap(row=>Array.isArray(row?.modifiers) ? row.modifiers : []));
+    const required = new Map();
+    if (mixed) for (const mod of mods.values()) {
+        if (!mod.action || alreadyAllocated.has(mod.id)) continue;
+        const match=rows.find(row=>mod.action==="all" || mod.action===sceneAction(row?.kind ?? "damage"));
+        if (match) required.set(match,[...(required.get(match)??[]),mod.id]);
+    }
     const exclusiveSigns = new Set();
     const used = new Set();
     const results = [];
@@ -60,7 +67,7 @@ function parseRows(fields,draft,mixed) {
         const kind = mixed && Object.hasOwn(row,"kind") ? row.kind : "damage";
         if (!Object.hasOwn(effectRowLabels,kind)) return null;
         let total = row.ranks.reduce((sum,rank) => sum + draft.ranked[ranks.indexOf(rank)],0) + row.adjustment;
-        for (const id of row.modifiers) {
+        for (const id of [...row.modifiers,...(required.get(row)??[])]) {
             if (used.has(id) || !mods.has(id)) return null;
             const mod = mods.get(id);
             if (mod.action && mod.action!=="all" && mod.action!==sceneAction(kind)) return null;
@@ -104,6 +111,11 @@ export function bindAttackBuilder(root) {
 
     function sync() {
         const all = rows();
+        for (const chip of choices.values()) {
+            if (!chip.dataset.sceneAction || chip.closest("[data-attack-row]")) continue;
+            const match=all.find(row=>accepts(chip,row));
+            if (match) match.querySelector("[data-attack-tray]").append(chip);
+        }
         add.disabled = all.length >= maxAttacks;
         payload.value = JSON.stringify(all.map((row,index) => {
             const kind=row.querySelector("[data-effect-row-kind]").value;
@@ -122,8 +134,10 @@ export function bindAttackBuilder(root) {
         for (const chip of choices.values()) {
             const select = chip.querySelector("select");
             const assignedTo = chip.closest("[data-attack-row]")?.dataset.attackRow;
-            select.replaceChildren(new Option("Unassigned",""));
-            all.forEach((row,index)=>{if (accepts(chip,row)) select.add(new Option("Effect #"+(index+1),row.dataset.attackRow));});
+            const options=all.map((row,index)=>({row,index})).filter(({row})=>accepts(chip,row));
+            const needsAssignment=chip.dataset.sceneAction && options.length;
+            select.replaceChildren(...(needsAssignment ? [] : [new Option("Unassigned","")]));
+            for (const {row,index} of options) select.add(new Option("Effect #"+(index+1),row.dataset.attackRow));
             select.value = assignedTo ?? "";
         }
     }

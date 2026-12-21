@@ -90,3 +90,17 @@ test("TaskCheck adds matching Scene conditions to Basic Attack once without maki
         assert.equal(effectsFromFields({attackRows},combatEffectDraft)[0].amount,7);
     } finally {delete globalThis.canvas;delete globalThis.game;delete globalThis.foundry;}
 });
+
+test("Attack-only Scene Hinder applies once to a mixed card, never to its Boost",()=>{
+    const draft={kinds:["damage","boost"],ranked:[9,5,3],modifiers:[],
+        sceneMods:[{id:"scene-smoke",name:"Smoke",action:"attack",value:-2}]};
+    const rows=[
+        {kind:"damage",ranks:["mid"],adjustment:0,modifiers:[]},
+        {kind:"boost",ranks:["min"],adjustment:0,modifiers:[]},
+        {kind:"damage",ranks:["mid"],adjustment:0,modifiers:[]}
+    ];
+    const result=(rows,draft)=>effectsFromFields({attackRows:JSON.stringify(rows)},draft).map(row=>row.amount);
+    assert.deepEqual(result(rows,draft),[3,1,5],"the Boost still uses raw 3 (a +1 Boost)");
+    assert.deepEqual(result(rows,{...draft,sceneMods:[]}),[5,1,5]);
+    assert.deepEqual(result(rows.map((row,i)=>({...row,modifiers:i===2?["scene-smoke"]:[]})),draft),[5,1,3]);
+});

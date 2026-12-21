@@ -48,8 +48,15 @@ test("real single-die sheet passes adjusted damage/save into existing policies a
         assert.equal(writes[0]["system.dieType"],"d4");
         assert.deepEqual(writes[0]["flags.scrpg.npcCombatChips.self"],[chips[1],chips[3]]);
         assert.match(messages[0].flavor,/6 incoming → 5/);
+        globalThis.canvas={scene:{id:"test-map",getFlag:()=>({sourceUuid:"Actor.scene",participants:[actor.uuid],rows:[
+            {id:"cover",name:"Smoke",value:-2,scope:"everyone",action:"attack",enabled:true},
+            {id:"unrelated",name:"Training",value:10,scope:"everyone",action:"boost",enabled:true}
+        ]})}};
         await npc.handleNPCAction("roll-action",{dataset:{actionName:"Attack"}});
-        assert.equal(rolls.at(-1),"d6 - 1");
+        assert.equal(rolls.at(-1),"d6 - 3");
+        assert.match(messages.at(-1).flavor,/Scene Mods: Smoke \(-2\)/);
+        assert.doesNotMatch(messages.at(-1).flavor,/Training/);
+        delete globalThis.canvas;
         assert.deepEqual(writes[1]["flags.scrpg.npcCombatChips.self"],chips.slice(0,3));
         const lieutenant=new SCRPGLieutenantSheet({...actor,type:"lieutenant"});
         lieutenant.form=npc.form;
@@ -61,7 +68,7 @@ test("real single-die sheet passes adjusted damage/save into existing policies a
         incoming="0";
         await lieutenant.handleNPCAction("save",{dataset:{}});
         assert.equal(writes.length,3);
-    } finally {delete globalThis.foundry;}
+    } finally {delete globalThis.foundry;delete globalThis.canvas;}
 });
 test("compact entry handlers create a signed chip, move it to the chosen tray, and reject cross-NPC drags", async()=>{
     const {bindCompactNpcCombat}=await import("../module/npcs/compact-combat.js");

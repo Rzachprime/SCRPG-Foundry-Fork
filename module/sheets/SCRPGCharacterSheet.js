@@ -1828,7 +1828,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
                 throw Error("This Actor is already on the Initiative tracker.");
             }
             const entries=await this.actor.createEmbeddedDocuments("Item",[initiativeEntry(actor)]);
-            await syncSceneModsToMaps(this);
+            await syncSceneModsToMaps(this).catch(error=>ui.notifications.warn("Participant added, but Scene Mods could not sync: "+(error.message??error)));
             return entries;
         } finally { this._addingSceneParticipant=false; }
     }
@@ -1849,10 +1849,10 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             content:"<p>Remove this entry from Initiative? The Actor will not be deleted.</p>",rejectClose:false})) return;
         if (!this.canEditSceneInitiative || this.actor.items.get(id)!==item) return;
         await this.actor.deleteEmbeddedDocuments("Item",[id]);
-        await syncSceneModsToMaps(this);
         if (this.actor.system.activeInitiativeId===id) await this.actor.update({
             "system.activeInitiativeId":"","system.initiativeStarted":true
         });
+        await syncSceneModsToMaps(this).catch(error=>ui.notifications.warn("Participant removed, but Scene Mods could not sync: "+(error.message??error)));
     }
 
     async resetSceneInitiative() {
