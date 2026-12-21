@@ -1,0 +1,48 @@
+/* Color the public Foundry message shell; the card inside keeps its own styling. */
+.chat-message.scrpg-chat-shell:where(:not(.whisper,.blind)) {
+    --scrpg-chat-paper: #fffcf1;
+    --scrpg-chat-tint: #f9eed9;
+    --scrpg-chat-edge: #a38d6d;
+    --scrpg-chat-ink: #302833;
+    --scrpg-chat-muted: #564855;
+    --chat-message-background: linear-gradient(115deg, var(--scrpg-chat-tint), var(--scrpg-chat-paper) 74%);
+    /* Foundry's inline user border, when present, still wins. */
+    --chat-message-border-color: var(--scrpg-chat-edge);
+}
+.chat-message.scrpg-chat-shell[data-scrpg-chat-tone="gm"] {
+    --scrpg-chat-paper: #f1fbf7;
+    --scrpg-chat-tint: #d4eee6;
+    --scrpg-chat-edge: #629187;
+}
+.chat-message.scrpg-chat-shell[data-scrpg-chat-tone="hero"] {
+    --scrpg-chat-paper: #fffaf0;
+    --scrpg-chat-tint: #faeacb;
+    --scrpg-chat-edge: #aa8b57;
+}
+.chat-message.scrpg-chat-shell[data-scrpg-chat-tone="npc"] {
+    --scrpg-chat-paper: #fff6f3;
+    --scrpg-chat-tint: #f6dcdb;
+    --scrpg-chat-edge: #aa7277;
+}
+.chat-message.scrpg-chat-shell[data-scrpg-chat-tone="companion"] {
+    --scrpg-chat-paper: #f1fbfc;
+    --scrpg-chat-tint: #dceef2;
+    --scrpg-chat-edge: #719ba8;
+}
+.chat-message.scrpg-chat-shell:where(:not(.whisper,.blind)) > .message-header {
+    color: var(--scrpg-chat-muted);
+}
+.chat-message.scrpg-chat-shell:where(:not(.whisper,.blind)) > .message-header > .message-sender {
+    flex: 1 1 0%;
+    min-width: 0;
+    color: var(--scrpg-chat-ink);
+    font: 400 1.18rem/1.14 "SCRPG Bangers", Impact, sans-serif;
+    letter-spacing: .035em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.chat-message.scrpg-chat-shell:where(:not(.whisper,.blind)) > .message-header > .message-metadata {
+    flex: 0 0 auto;
+    align-items: center;
+    color: var(--scrpg-chat-muted);
+}
