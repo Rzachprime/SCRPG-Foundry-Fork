@@ -265,7 +265,7 @@ function appendAttackDice(container, ranks, dice) {
         }
         container.append(label);
     });
-    if (parts.length) container.append(" / ");
+
 }
 
 function renderEffect(message, html) {
@@ -284,26 +284,40 @@ function renderEffect(message, html) {
     const inside=html.querySelector(".message-content") ?? html;
     if (inside.querySelector(".scrpg-combat-effect")) return;
     const controls=document.createElement("div");
-    controls.className="scrpg-combat-effect";
+    controls.className="scrpg-combat-effect SCRPG scrpg-comic-effects";
     for (const {effect:rowEffect,number,ranks,dice,noEffect} of [...(effect ? [{effect}] : []),...rows]) {
         const group = document.createElement("div");
         group.className = "scrpg-chat-effect-row";
+        group.dataset.comicKind = noEffect ? "none" : rowEffect.kind;
+        const banner = document.createElement("div");
+        banner.className = "scrpg-comic-banner";
+        banner.textContent = rowEffect?.label ?? "Attack #"+number;
+        group.append(banner);
         if (noEffect) {
-            group.append((rowEffect?.label ?? "Attack #"+number)+" / ");
-            appendAttackDice(group,ranks,dice);
-            group.append("No effect");
+            const details = document.createElement("div");
+            details.className = "scrpg-comic-effect-details";
+            appendAttackDice(details,ranks,dice);
+            const summary = document.createElement("span");
+            summary.className = "scrpg-comic-no-effect";
+            summary.textContent = "No effect";
+            details.append(summary);
+            group.append(details);
             controls.append(group);
             continue;
         }
         const chip=document.createElement("button");
         chip.type="button";
         chip.draggable=true;
+        chip.className="scrpg-comic-effect-details scrpg-comic-effect-chip";
         chip.dataset.effectKind=rowEffect.kind;
-        if (number) {
-            chip.append(rowEffect.label+" / ");
-            appendAttackDice(chip,ranks,dice);
-        }
-        chip.append(describe(rowEffect));
+        if (number) appendAttackDice(chip,ranks,dice);
+        const value=document.createElement("span");
+        value.className="scrpg-comic-effect-value";
+        value.textContent = rowEffect.kind === "boost" ? "+"+rowEffect.amount : rowEffect.kind === "hinder" ? "-"+rowEffect.amount : String(rowEffect.amount);
+        const detail=document.createElement("span");
+        detail.textContent=kinds[rowEffect.kind]+(rowEffect.persistent ? " · Persistent" : "")+(rowEffect.exclusive ? " · Exclusive" : "");
+        chip.append(value,detail);
+        chip.setAttribute("aria-label",rowEffect.label+": "+describe(rowEffect));
         chip.title="Drag onto a character or supported NPC sheet";
         chip.addEventListener("dragstart",event=>{
             if (!event.dataTransfer) return;
@@ -313,7 +327,8 @@ function renderEffect(message, html) {
         group.append(chip);
         const apply=document.createElement("button");
         apply.type="button";
-        apply.textContent="Apply to Targets.";
+        apply.className="scrpg-comic-apply";
+        apply.textContent="Apply to Targets";
         if (number) apply.setAttribute("aria-label","Apply "+rowEffect.label+" to targets");
         apply.addEventListener("click",()=>void applyToTargets(message,rowEffect,number).catch(error=>ui.notifications.warn(error.message)));
         group.append(apply);
@@ -322,6 +337,7 @@ function renderEffect(message, html) {
     if (draft && (message.isAuthor || game.user.isGM)) {
         const button=document.createElement("button");
         button.type="button";
+        button.className="scrpg-comic-post";
         button.textContent=effect ? "Post Adjusted Effect." : "Post Effect.";
         button.addEventListener("click",()=>void produceEffect(message,draft).catch(error=>ui.notifications.warn(error.message)));
         controls.append(button);

@@ -1,7 +1,8 @@
 {{!-- Displays typical role of Power quality and status together --}}
 
 {{!-- Table of selected power, quality and status for roll --}}
-<div class="SCRPG chat roll">
+<div class="SCRPG chat roll scrpg-comic-roll" data-roll-tone="{{coloring}}">
+    <header class="scrpg-comic-banner">{{#if singleAbilityDie}}Ability Roll{{else}}Action Roll{{/if}}</header>
     <div class="dice-rolled box-border main-roll" style="border: 2px solid {{coloring}}">
         <table>
             {{#if singleAbilityDie}}
@@ -55,16 +56,17 @@
     {{> "systems/scrpg/templates/chat/partials/modDisplay.hbs"}}
 
     {{!-- Roll result displayed in order of Max, Mid and Min --}}
-    <div class="dice-results box-border" style="border: 2px solid {{coloring}}">
+    <dl class="scrpg-comic-dice" aria-label="Roll results">
         {{#each dice}}
-        <p style="font-weight: bold; margin-left: 6px;">{{this.dicePosition}} :</p>
-        <div class="dice" style="margin-right: 6px">
-            <label> {{this.total}} </label>
-            {{#if this.img}}
-            <img class="{{this.imgClass}}" src="{{this.img}}" />
-            {{/if}}
+        <div class="scrpg-comic-result {{this.imgClass}}">
+            <dt>{{this.dicePosition}}</dt>
+            <dd>
+                {{#if this.img}}
+                <span class="scrpg-polymath-die" data-die="d{{this.faces}}" aria-label="d{{this.faces}}">d{{this.faces}}</span>
+                {{/if}}
+                <strong>{{this.total}}</strong>
+            </dd>
         </div>
         {{/each}}
-    </div>
-
+    </dl>
 </div>
