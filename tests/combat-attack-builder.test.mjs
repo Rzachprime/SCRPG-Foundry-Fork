@@ -65,3 +65,28 @@ test("scene conditions seed once into the matching effect and cannot be copied o
     assert.equal(effectsFromFields(fields(["scene-boost"],[]),draft),null);
     assert.equal(effectsFromFields(fields(["scene-all"],["scene-all"]),draft),null);
 });
+
+test("TaskCheck adds matching Scene conditions to Basic Attack once without making them character items",async()=>{
+    const actor={id:"hero",uuid:"Actor.hero",type:"hero",system:{},items:[],
+        deleteEmbeddedDocuments:()=>assert.fail("Scene mods are not embedded items")};
+    const row=(id,value,action)=>({id,name:id,value,action,enabled:true,scope:"everyone"});
+    globalThis.canvas={scene:{id:"map",getFlag:()=>({sourceUuid:"Actor.scene",participants:[actor.uuid],
+        rows:[row("Wind",-1,"all"),row("High ground",2,"attack"),row("unused",9,"boost")].map((mod,i)=>({...mod,id:"mod"+i}))})}};
+    globalThis.game={settings:{get:()=>false}};
+    let shown=[];
+    globalThis.foundry={dice:{Roll:class {
+        dice=[{faces:10,total:9},{faces:8,total:6},{faces:6,total:2}];
+        async evaluate(){return this;}
+        async toMessage(data){return data;}
+    }},applications:{handlebars:{renderTemplate:async(_path,data)=>{shown=data.sceneMods;return "";}}},documents:{ChatMessage:{getSpeaker:()=>({actor:"hero"})}}};
+    try {
+        const {flags}=await TaskCheck(actor,{formula:"{d10,d8,d6}",basicAction:"Attack"});
+        const {combatEffect,combatEffectDraft}=flags.scrpg;
+        assert.equal(combatEffect.amount,7);
+        assert.deepEqual(combatEffectDraft.modifiers,[]);
+        assert.deepEqual(shown.map(mod=>[mod.action,mod.signed]),[["all","-1"],["attack","+2"]]);
+        const view=combatEffectDraftView(combatEffectDraft,effectRowLabels,combatEffect);
+        const attackRows=JSON.stringify([{kind:"damage",ranks:["mid"],adjustment:0,modifiers:JSON.parse(view.initialModifierRows)[0]}]);
+        assert.equal(effectsFromFields({attackRows},combatEffectDraft)[0].amount,7);
+    } finally {delete globalThis.canvas;delete globalThis.game;delete globalThis.foundry;}
+});
