@@ -11,9 +11,26 @@ export function attackModifiers(items) {
         const value = Number(item.system?.value ?? item.value);
         if (!/^[\w-]{1,80}$/.test(id ?? "") || !validNumber(value,-99,99) || !value || mods.has(id)) continue;
         const name = String(item.name ?? "").slice(0, 100) || (value > 0 ? "Bonus" : "Penalty");
-        mods.set(id,{id,value,name,display:(value > 0 ? "+" : "")+value});
+        const exclusive = item.system?.exclusive === true || item.exclusive === true;
+        const persistent = item.system?.persistent === true || item.persistent === true;
+        mods.set(id,{id,value,name,display:(value > 0 ? "+" : "")+value,...(exclusive ? {exclusive} : {}),...(persistent ? {persistent} : {})});
     }
     return [...mods.values()];
+}
+
+export function initialAttackModifierRows(modifiers, selectedIds = [], borneExtraAttacks = null) {
+    const all = attackModifiers(modifiers);
+    const ids = new Set(Array.isArray(selectedIds) ? selectedIds : []);
+    const chosen = all.filter(item => ids.has(item.id));
+    const size = Number.isSafeInteger(borneExtraAttacks) && borneExtraAttacks >= 0 ? Math.min(maxAttacks,1+borneExtraAttacks) : 1;
+    const rows = Array.from({length:size},()=>[]);
+    let extra = 1;
+    for (const item of chosen) {
+        // Borne: place distinct bonuses on extra Mid attacks. Penalties remain movable.
+        const index = item.value > 0 && extra < size ? extra++ : 0;
+        rows[index].push(item.id);
+    }
+    return rows;
 }
 
 export function attacksFromFields(fields, draft) {
@@ -22,7 +39,8 @@ export function attacksFromFields(fields, draft) {
     try { rows = JSON.parse(fields?.attackRows ?? ""); } catch { return null; }
     if (!Array.isArray(rows) || !rows.length || rows.length > maxAttacks
         || draft?.ranked?.length !== 3 || !draft.ranked.every(die => validNumber(die,1,12))) return null;
-    const mods = new Map(attackModifiers(draft.modifiers).map(mod => [mod.id, mod.value]));
+    const mods = new Map(attackModifiers(draft.modifiers).map(mod => [mod.id, mod]));
+    const exclusiveSigns = new Set();
     const used = new Set();
     const results = [];
     for (const row of rows) {
@@ -32,8 +50,12 @@ export function attacksFromFields(fields, draft) {
         let total = row.ranks.reduce((sum,rank) => sum + draft.ranked[ranks.indexOf(rank)],0) + row.adjustment;
         for (const id of row.modifiers) {
             if (used.has(id) || !mods.has(id)) return null;
+            const mod = mods.get(id);
+            const sign = Math.sign(mod.value);
+            if (mod.exclusive && exclusiveSigns.has(sign)) return null;
+            if (mod.exclusive) exclusiveSigns.add(sign);
             used.add(id);
-            total += mods.get(id);
+            total += mod.value;
         }
         if (total > 10000) return null;
         results.push({number:results.length+1,ranks:ranks.filter(rank => row.ranks.includes(rank)),amount:Math.max(0,total)});
@@ -91,7 +113,18 @@ export function bindAttackBuilder(root) {
         return row;
     }
 
-    addRow();
+    let initial = [[]];
+    try { initial = JSON.parse(builder.dataset.initialModifierRows ?? "[[]]"); }
+    catch { /* An older roll has no initial assignments. */ }
+    for (const ids of initial.slice(0,maxAttacks)) {
+        const row = addRow();
+        for (const id of ids) {
+            const chip = choices.get(id);
+            if (chip) row.querySelector("[data-attack-tray]").append(chip);
+        }
+    }
+    if (!rows().length) addRow();
+    sync();
     builder.addEventListener("click",event=>{
         if (event.target.closest("[data-attack-add]")) addRow()?.querySelector("[data-attack-rank]:checked")?.focus();
         const remove = event.target.closest("[data-attack-remove]");

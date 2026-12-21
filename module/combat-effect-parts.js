@@ -1,4 +1,4 @@
-import {attackModifiers,bindAttackBuilder} from "./combat-attack-builder.js";
+import {attackModifiers,bindAttackBuilder,initialAttackModifierRows} from "./combat-attack-builder.js";
 
 export const DAMAGE_PARTS=Object.freeze([
     {key:"primary",label:"Primary",rank:"mid",primary:true,enabled:true},
@@ -23,12 +23,25 @@ export function combatEffectDraftView(draft,kindNames,current) {
     if (!allowed.length) return null;
     const kind=allowed.includes(current?.kind) ? current.kind : allowed[0];
     const ranks=diceRanks.map((rank,index)=>({...rank,amount:draft.ranked[index]}));
+    const modifiers=attackModifiers(draft.modifiers);
+    const initialRows=initialAttackModifierRows(modifiers,draft.selectedModifierIds,draft.borneExtraAttacks);
+    const selected = new Set(initialRows.flat());
+    const selectedModifiers=modifiers.filter(modifier=>selected.has(modifier.id));
+    const modifierTotal=selectedModifiers.reduce((sum,modifier)=>sum+modifier.value,0);
+    const adjustedMid=Math.max(0,draft.ranked[1]+modifierTotal);
+    const compound=allowed.length>1;
+    const modifierInput=compound ? draft.ranked[1] : adjustedMid;
+    const defaultModifier=modifierInput>=12 ? 4 : modifierInput>=8 ? 3 : modifierInput>=4 ? 2 : modifierInput>0 ? 1 : 0;
+    const initialDamage=kind==="damage" && current?.kind === kind ? current.amount : adjustedMid;
+    const bounded = Number.isSafeInteger(draft.borneExtraAttacks) && draft.borneExtraAttacks>11;
     return {kind,kinds:allowed.map(value=>({value,label:kindNames[value],selected:value===kind})),
-        ranks,attackMode:draft.attackBuilder && kind==="damage" ? "builder" : "single",modifiers:attackModifiers(draft.modifiers),singleAmount:kind==="damage" && current?.amount>0 ? current.amount : draft.ranked[1],
+        ranks,attackMode:(draft.attackBuilder || selected.size) && kind==="damage" ? "builder" : "single",
+        modifiers, selectedModifiers, modifierTotal, compound, initialModifierRows:JSON.stringify(initialRows),
+        attackCountTruncated:bounded,singleAmount:initialDamage,
         damageParts:DAMAGE_PARTS.map(part=>({...part,
-            amount:part.primary && kind==="damage" && current?.amount>0 ? current.amount : ranks.find(rank=>rank.value===part.rank).amount,
+            amount:part.primary ? initialDamage : ranks.find(rank=>rank.value===part.rank).amount,
             ranks:ranks.map(rank=>({...rank,selected:rank.value===part.rank}))})),
-        label:current?.label ?? draft.label ?? "",modifierAmount:kind!=="damage" ? current?.amount ?? 1 : 1,
+        label:current?.label ?? draft.label ?? "",modifierAmount:kind!=="damage" ? current?.amount ?? defaultModifier : defaultModifier,
         persistent:current?.persistent===true,exclusive:current?.exclusive===true};
 }
 
@@ -89,11 +102,11 @@ export function bindCombatEffectEditor(element) {
         if (field===choice || field===mode || field.matches("[data-effect-enable]")) sync();
         if (field.matches("[data-effect-single-rank]")) {
             const selected=Array.from(single.querySelectorAll("[data-effect-single-rank]:checked"));
-            singleAmount.value=selected.length ? selected.reduce((sum,die)=>sum+Number(die.dataset.effectValue),0) : "";
+            singleAmount.value=selected.length ? Math.max(0,selected.reduce((sum,die)=>sum+Number(die.dataset.effectValue),0)+Number(single.dataset.modifierTotal ?? 0)) : "";
         }
         if (field.matches("[data-effect-rank]") && field.checked) {
             const amount=field.closest("[data-effect-part]").querySelector("[data-effect-part-amount]");
-            amount.value=field.dataset.effectValue;
+            amount.value=Math.max(0,Number(field.dataset.effectValue)+Number(field.closest("[data-effect-part]").dataset.modifierTotal ?? 0));
         }
     });
     sync();

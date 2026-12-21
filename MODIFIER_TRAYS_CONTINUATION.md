@@ -1,0 +1,9 @@
+# Hero modifier trays / Post Effect
+
+Base 983fc35, independent modifier-trays worktree. Hero modifier rows now separate Available and Next Roll, with an individually selectable chip and Add All for each sign. Selections update existing Items, with one exclusive per sign and no copied modifiers.
+
+Core Rulebook pp. 22, 26-27: in normal Hero task rolls with modifier setting on, next-roll penalties apply; bonuses stay optional. One matching exclusive penalty is automatically included; where several compete, make an explicit choice before rolling. Ability text indicating penalty exceptions remains manually reviewed. The penalty creator determines which effect die receives their penalty; Attack Builder starts with a movable assignment. Standalone SingleCheck and NPC behavior are unchanged. Selected one-use and persistent modifiers are spent/unselected respectively after verified original chat post.
+
+The original Hero roll snapshots modifier IDs and die faces. Attack Builder uses that snapshot, preserves other chips as unassigned, and checks for duplicate and exclusive chips when posting. Straightforward single Boost/Hinder uses the adjusted die result before conversion to the tier. Compound modifier cards do not reuse the attack adjustments; manual assignment is still needed between different effect kinds. Borne of Conflict checks name and rule pattern; the extra row count uses held bonuses, and selected bonuses start on distinct extra Mid rows. At most 12 rows can be shown; page notes extra hits beyond the limit. Older grouped cards use rank text if no die type is stored.
+
+Verified with installed Foundry dependencies via FOUNDRY_APP_ROOT: full Node suite 248 passed, 10 skipped, zero failed; includes mocked native TaskCheck snapshot/consumption and Post Effect arithmetic. No world mutation, install, publish, or version bump. Live interaction remains to be validated by parent.

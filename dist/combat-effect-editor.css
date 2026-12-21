@@ -129,3 +129,6 @@
     outline:2px solid #46368a;
     outline-offset:1px;
 }
+
+.scrpg-chat-effect-row > button { max-width:100%; height:auto; white-space:normal; overflow-wrap:anywhere; }
+.scrpg-chat-attack-rank { display:inline-block; white-space:nowrap; }

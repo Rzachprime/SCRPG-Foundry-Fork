@@ -155,7 +155,8 @@ export async function produceEffect(message,draft) {
         if (!attacks) return ui.notifications.warn("Choose dice and valid adjustments for each attack.");
         const rows = attacks.map(({number,ranks,amount}) => {
             const suffix = " #"+number;
-            return {number,ranks,effect:{kind:"damage",amount,label:label.slice(0,100-suffix.length)+suffix}};
+            return {number,ranks, dice:attackDiceParts(ranks,draft.rankedFaces),
+                effect:{kind:"damage",amount,label:label.slice(0,100-suffix.length)+suffix}};
         });
         const heading = document.createElement("p");
         heading.textContent = label;
@@ -240,6 +241,33 @@ async function applyToTargets(message,effect,number) {
     for (const actor of targets) reportEffect(await applyTargetChatEffect(actor,message,number),actor);
 }
 
+const rankedDiceNames = ["max","mid","min"];
+const displayDieFaces = [4,6,8,10,12];
+export function attackDiceParts(ranks,faces) {
+    return Array.isArray(ranks) ? ranks.filter(rank=>rankedDiceNames.includes(rank)).map(rank=>{
+        const value=Array.isArray(faces) ? faces[rankedDiceNames.indexOf(rank)] : null;
+        return {rank,faces:displayDieFaces.includes(value) ? value : null};
+    }) : [];
+}
+function appendAttackDice(container, ranks, dice) {
+    const parts=attackDiceParts(ranks,rankedDiceNames.map(rank=>Array.isArray(dice) ? dice.find(entry=>entry?.rank===rank)?.faces : null));
+    parts.forEach(({rank,faces},index)=>{
+        if (index) container.append(" + ");
+        const label=document.createElement("span");
+        label.className="scrpg-chat-attack-rank";
+        label.append(rank[0].toUpperCase()+rank.slice(1));
+        if (faces) {
+            const icon=document.createElement("span");
+            icon.className="scrpg-polymath-die scrpg-inline-die";
+            icon.dataset.die="d"+faces;
+            icon.textContent="d"+faces;
+            label.append(" ",icon);
+        }
+        container.append(label);
+    });
+    if (parts.length) container.append(" / ");
+}
+
 function renderEffect(message, html) {
     if (!message.isContentVisible || !html?.querySelector) return;
     const draft=message.getFlag("scrpg","combatEffectDraft");
@@ -257,13 +285,13 @@ function renderEffect(message, html) {
     if (inside.querySelector(".scrpg-combat-effect")) return;
     const controls=document.createElement("div");
     controls.className="scrpg-combat-effect";
-    for (const {effect:rowEffect,number,ranks,noEffect} of [...(effect ? [{effect}] : []),...rows]) {
+    for (const {effect:rowEffect,number,ranks,dice,noEffect} of [...(effect ? [{effect}] : []),...rows]) {
         const group = document.createElement("div");
         group.className = "scrpg-chat-effect-row";
-        const dice = Array.isArray(ranks) ? ranks.filter(r=>["max","mid","min"].includes(r)).map(r=>r[0].toUpperCase()+r.slice(1)).join(" + ") : "";
-        const title = number ? rowEffect.label+" | "+(dice ? dice+" | " : "") : "";
         if (noEffect) {
-            group.textContent = title+"No effect";
+            group.append((rowEffect?.label ?? "Attack #"+number)+" / ");
+            appendAttackDice(group,ranks,dice);
+            group.append("No effect");
             controls.append(group);
             continue;
         }
@@ -271,7 +299,11 @@ function renderEffect(message, html) {
         chip.type="button";
         chip.draggable=true;
         chip.dataset.effectKind=rowEffect.kind;
-        chip.textContent=number ? rowEffect.label+" � "+(Array.isArray(ranks) ? ranks.filter(r=>["max","mid","min"].includes(r)).map(r=>r[0].toUpperCase()+r.slice(1)).join(" + ")+" � " : "")+describe(rowEffect) : describe(rowEffect);
+        if (number) {
+            chip.append(rowEffect.label+" / ");
+            appendAttackDice(chip,ranks,dice);
+        }
+        chip.append(describe(rowEffect));
         chip.title="Drag onto a character or supported NPC sheet";
         chip.addEventListener("dragstart",event=>{
             if (!event.dataTransfer) return;

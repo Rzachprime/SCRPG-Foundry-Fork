@@ -1,3 +1,11 @@
+{{#*inline "scrpgModChip"}}
+<button type="button" class="mod-item item mod-select box-border {{color}}-abilities{{#if item.system.selected}} {{color}}-border{{/if}}"
+    data-item-id="{{item._id}}" aria-pressed="{{#if item.system.selected}}true{{else}}false{{/if}}">
+    {{#if item.system.named}}{{item.name}} {{/if}}{{item.system.value}}
+    {{#if item.system.persistent}}<i title='{{localize "SCRPG.mod.persistent"}}' class="fas fa-hourglass"></i>{{/if}}
+    {{#if item.system.exclusive}}<i title='{{localize "SCRPG.mod.exclusive"}}' class="fas fa-lock"></i>{{/if}}
+</button>
+{{/inline}}
 {{!-- Available Mods --}}
 <section>
     <div class="section-name section-name-mod">
@@ -59,6 +67,15 @@
                     </div>
                 </td>
                 <td>
+                    {{#if (eq actor.type "hero")}}
+                    <button type="button" data-mod-add-all="1" title="Select available bonuses for the next roll; choose between competing exclusives">Add All</button>
+                    <div class="bonuses" aria-label="Available bonuses"><small>Available</small>
+                        {{#each actor.mod}}{{#if (gte system.value 1)}}{{#unless system.selected}}{{> scrpgModChip item=this color="green"}}{{/unless}}{{/if}}{{/each}}
+                    </div>
+                    <div class="bonuses" aria-label="Bonuses for next roll"><small>Next Roll</small>
+                        {{#each actor.mod}}{{#if (gte system.value 1)}}{{#if system.selected}}{{> scrpgModChip item=this color="green"}}{{/if}}{{/if}}{{/each}}
+                    </div>
+                    {{else}}
                     <div class="bonuses">
                         {{#each actor.mod as |mod id|}}
                         {{#if (gte system.value 0)}}
@@ -77,8 +94,18 @@
                         {{/if}}
                         {{/each}}
                     </div>
+                    {{/if}}
                 </td>
                 <td>
+                    {{#if (eq actor.type "hero")}}
+                    <button type="button" data-mod-add-all="-1" title="Select available penalties for the next roll; choose between competing exclusives">Add All</button>
+                    <div class="penalties" aria-label="Available penalties"><small>Available</small>
+                        {{#each actor.mod}}{{#if (lte system.value -1)}}{{#unless system.selected}}{{> scrpgModChip item=this color="red"}}{{/unless}}{{/if}}{{/each}}
+                    </div>
+                    <div class="penalties" aria-label="Penalties for next roll"><small>Next Roll</small>
+                        {{#each actor.mod}}{{#if (lte system.value -1)}}{{#if system.selected}}{{> scrpgModChip item=this color="red"}}{{/if}}{{/if}}{{/each}}
+                    </div>
+                    {{else}}
                     <div class="penalties">
                         {{#each actor.mod as |mod id|}}
                         {{#if (lte system.value 0)}}
@@ -97,6 +124,7 @@
                         {{/if}}
                         {{/each}}
                     </div>
+                    {{/if}}
                 </td>
             </tr>
         </table>

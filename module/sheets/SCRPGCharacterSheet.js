@@ -1,3 +1,4 @@
+import {heroAddAllModifierUpdates} from "../hero-roll-modifiers.js";
 import {createInherentBoost,inherentBoostSetup} from "../inherent-boost.js";
 import {bindOutTraits,heroOutView,postHeroOut,replaceHeroOut,rollHeroOut} from "../hero-out.js";
 import {bindEnvironmentSheet,prepareEnvironmentView} from "./environment-sheet.js";
@@ -607,6 +608,12 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             html.find(".display-scene").click(this._onDisplayScene.bind(this));
             //mod select
             html.find(".mod-select").click(this._onModSelect.bind(this));
+            html.find("[data-mod-add-all]").click(async event => {
+                if (!this.isEditable || !this.actor.isOwner || this.actor.type !== "hero") return;
+                const sign = Number(event.currentTarget.dataset.modAddAll);
+                const updates = heroAddAllModifierUpdates([...this.actor.items],sign);
+                if (updates.length) await this.actor.updateEmbeddedDocuments("Item",updates);
+            });
             //DeleteAll
             html.find(".delete-all").click(this._onDeleteAll.bind(this));
             //Deletes all minions
@@ -1446,27 +1453,16 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         let element = event.currentTarget;
         let itemId = element.closest(".item").dataset.itemId;
         let item = this.actor.items.get(itemId);
-        let isExclusive = item.system.exclusive;
-        let updatedSelectedValue = !item.system.selected;
-
-        //if exclusive, deselect all other exclusive mods
-        if (isExclusive && updatedSelectedValue) {
-            let isBonus = parseInt(item.system.value) > 0;       //Check if Bonus or Penality
-            let otherExclusives;
-
-            if (isBonus) {
-                otherExclusives = this.actor.items.filter(it => it.type == "mod" && it.system.exclusive == true && parseInt(it.system.value) > 0);
-            }
-            else {
-                otherExclusives = this.actor.items.filter(it => it.type == "mod" && it.system.exclusive == true && parseInt(it.system.value) < 0);
-            }
-
-            //Foreach exclusive, deselect
-            otherExclusives.forEach(oe => oe.update({ 'system.selected': false }))
+        if (!item || item.type !== "mod" || !this.isEditable || !this.actor.isOwner) return;
+        const selected = !item.system.selected;
+        const updates = [{_id:item.id,"system.selected":selected}];
+        if (selected && item.system.exclusive) {
+            const sign = Math.sign(Number(item.system.value));
+            updates.push(...this.actor.items.filter(other => other.id !== item.id && other.type === "mod"
+                && other.system.exclusive && other.system.selected && Math.sign(Number(other.system.value)) === sign)
+                .map(other => ({_id:other.id,"system.selected":false})));
         }
-
-        //Toggle selected state for current
-        item.update({ 'system.selected': updatedSelectedValue });
+        return this.actor.updateEmbeddedDocuments("Item",updates);
     }
 
     //creates a new environment twist

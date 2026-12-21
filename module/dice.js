@@ -1,3 +1,4 @@
+import {borneOfConflictExtraAttacks,heroRollModifiers,needsManualPenaltyReview,spendHeroRollModifiers} from "./hero-roll-modifiers.js";
 import {attackModifiers} from "./combat-attack-builder.js";
 import {calculatedAbilityEffects} from "./ability-automation.js";
 import { basicCombatEffect, postCalculatedAbilityEffects } from "./combat-cards.js";
@@ -24,13 +25,21 @@ export async function TaskCheck(actor = null, pool = null) {
     let penalty = [];
     let bonus = [];
 
-    if (mods) {
-        selectedmods = actor.items.filter(it => it.type == "mod" && it.system.selected)
-        penalty = mods.filter(m => (m.system.selected == true) && parseInt(m.system.value) < 0).length > 0;
-        bonus = mods.filter(m => (m.system.selected == true) && parseInt(m.system.value) > 0).length > 0;
-    }
-
-    const modifiers = attackModifiers(actor.items.filter(item => item.type === "mod"));
+    const hero = actor.type === "hero";
+    const manualPenalties = needsManualPenaltyReview(pool?.abilityItem);
+    const allMods = actor.items.filter(item => item.type === "mod");
+    if (hero && modsOn) {
+        const resolution = heroRollModifiers(allMods,{manualPenalties});
+        if (resolution.requiresChoice) return ui.notifications.warn(resolution.requiresChoice < 0
+            ? "Choose one exclusive penalty before rolling."
+            : "Choose only one exclusive bonus before rolling.");
+        selectedmods = resolution.selected;
+    } else if (mods) selectedmods = allMods.filter(item => item.system.selected);
+    penalty = selectedmods.some(item => Number(item.system.value) < 0);
+    bonus = selectedmods.some(item => Number(item.system.value) > 0);
+    const modifiers = attackModifiers(allMods);
+    const selectedModifierIds = hero ? attackModifiers(selectedmods).map(item => item.id) : [];
+    const borneExtraAttacks = hero ? borneOfConflictExtraAttacks(pool?.abilityItem,modifiers) : null;
     const messageTemplate = "systems/scrpg/templates/chat/mainroll.hbs";
 
     //Sets the roll formula and rolls it
@@ -44,7 +53,7 @@ export async function TaskCheck(actor = null, pool = null) {
     let dicePosition = ["Max", "Mid", "Min"];
 
     //Checks to see if the actor missed using all available negative mods and then sets penalty true
-    if ((actor.type != "environment")
+    if ((!hero || manualPenalties) && (actor.type != "environment")
         && modsOn
         && await usedAllValidPenalties(mods)) { coloring = "red" };
 
@@ -76,9 +85,10 @@ export async function TaskCheck(actor = null, pool = null) {
         penalty: penalty
     }
 
-    await RemoveUsedMods(actor);
-
-    await UnselectPersistentMods(actor);
+    if (!hero || !modsOn) {
+        await RemoveUsedMods(actor);
+        await UnselectPersistentMods(actor);
+    }
 
     //renders roll template using mainroll.hbs
     let render = await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData)
@@ -90,7 +100,7 @@ export async function TaskCheck(actor = null, pool = null) {
     const basicKind = ({Attack:"damage",Boost:"boost",Hinder:"hinder"})[pool?.basicAction];
     const effectKinds = pool?.effectKinds ?? (basicKind ? [basicKind] : []);
     const effectDraft = effectKinds.length && diceresults.length===3 ? {kinds:effectKinds,
-        ranked:diceresults.map(die=>die.total), modifiers, attackBuilder:Boolean(pool?.abilityItem), label:pool.effectLabel ?? basicEffect?.label ?? "Combat effect"} : null;
+        ranked:diceresults.map(die=>die.total), rankedFaces:diceresults.map(die=>die.faces), modifiers, selectedModifierIds, borneExtraAttacks, attackBuilder:Boolean(pool?.abilityItem), label:pool.effectLabel ?? basicEffect?.label ?? "Combat effect"} : null;
     let messageData = {
         speaker: foundry.documents.ChatMessage.getSpeaker(pool ? { actor } : undefined),
         content: render,
@@ -103,7 +113,14 @@ export async function TaskCheck(actor = null, pool = null) {
         messageData.content += "<p>Modifiers were selected. Resolve this ability's effects manually.</p>";
     }
     if (pool?.abilityItem && !pool.abilityPlan) messageData.content += "<p>Resolve this ability's effects manually from its text.</p>";
+    if (hero && manualPenalties && allMods.some(item => Number(item.system.value) < 0)) {
+        messageData.content += "<p>This ability mentions a penalty exception. Review which penalties apply.</p>";
+    }
     const message=await rollResult.toMessage(messageData);
+    if (hero && modsOn && message?.id) {
+        try { await spendHeroRollModifiers(actor,selectedmods); }
+        catch (error) { ui.notifications.warn("The roll posted, but some modifiers could not be cleared. Check the sheet before rolling again."); }
+    }
     if (effects?.length && message?.id) {
         try {await postCalculatedAbilityEffects(message,effects,pool.effectLabel ?? "Ability");}
         catch (error) {ui.notifications.warn("The dice were rolled, but the calculated effect cards could not be posted. Use the existing roll to resolve them.");}
