@@ -1,16 +1,16 @@
 /** Opt-in world import of creation content from the separately enabled private data module. */
 export const PRIVATE_LIBRARY_ID = "scrpg-private-library";
-const pack = (name, type) => ({name, type});
+const pack = (name, type, folder) => ({name, type, folder});
 export const CONTENT_CATEGORIES = [
     {id: "hero-creation", folder: "Hero Creation", packs: [
-        pack("core-powers", "power"), pack("core-qualities", "quality"),
-        pack("core-hero-backgrounds", "backgrounds"), pack("core-hero-power-sources", "powerSources"),
-        pack("core-hero-archetypes", "archetypes"), pack("core-hero-personalities", "personality"),
-        pack("core-hero-principles", "principles"), pack("dawn-power-sources", "powerSources")
+        pack("core-powers", "power", "Powers"), pack("core-qualities", "quality", "Qualities"),
+        pack("core-hero-backgrounds", "backgrounds", "Backgrounds"), pack("core-hero-power-sources", "powerSources", "Power Sources"),
+        pack("core-hero-archetypes", "archetypes", "Archetypes"), pack("core-hero-personalities", "personality", "Personalities"),
+        pack("core-hero-principles", "principles", "Principles"), pack("dawn-power-sources", "powerSources", "Power Sources")
     ]},
     {id: "hero-abilities", folder: "Hero Abilities", packs: [
-        pack("core-hero-green", "ability"), pack("core-hero-yellow", "ability"),
-        pack("core-hero-red", "ability"), pack("dawn-hero-abilities", "ability")
+        pack("core-hero-green", "ability", "Green Abilities"), pack("core-hero-yellow", "ability", "Yellow Abilities"),
+        pack("core-hero-red", "ability", "Red Abilities"), pack("dawn-hero-abilities", "ability", "Dawn of the Shardborne")
     ]},
     {id: "villain-creation", folder: "Villain Creation", packs: [
         pack("core-villain-approaches", "villainApproach"), pack("core-villain-archetypes", "villainArchetype")
@@ -108,7 +108,40 @@ async function ensureFolder(world, folders, name, parent = null) {
     }
 }
 
-async function prepareItem(world, spec, source, id, folderId) {
+/** Keep native source grouping within Foundry's four-level world folder limit. */
+export function heroImportFolderPath(spec, sourceFolders, item) {
+    if (!spec.folder) return [];
+    const ancestry = [];
+    const seen = new Set();
+    for (let parent = item.folder; parent && ancestry.length < 4;) {
+        const folder = typeof parent === "string" ? sourceFolders?.get(parent) : parent;
+        const id = folder?.id ?? folder?._id;
+        if (!id || seen.has(id) || !folder.name?.trim()) break;
+        seen.add(id);
+        ancestry.unshift(folder.name.trim());
+        parent = folder.folder ?? folder._source?.folder;
+    }
+    return ancestry.length ? [spec.folder, ancestry.join(" / ")] : [spec.folder];
+}
+
+function folderResolver(world, folderClass, root) {
+    const pending = new Map();
+    async function resolve(path) {
+        if (!path.length) return root.id;
+        const key = JSON.stringify(path);
+        if (!pending.has(key)) {
+            const operation = resolve(path.slice(0,-1))
+                .then(parent=>ensureFolder(world, folderClass, path.at(-1), parent))
+                .then(folder=>folder.id)
+                .catch(err=>{pending.delete(key);throw err;});
+            pending.set(key,operation);
+        }
+        return pending.get(key);
+    }
+    return resolve;
+}
+
+async function prepareItem(world, spec, source, id, resolveFolder) {
     const uuid = sourceUuid(spec.name, id);
     if (!source.visible) throw Error("The source pack is no longer accessible.");
     const doc = await source.getDocument(id);
@@ -118,19 +151,19 @@ async function prepareItem(world, spec, source, id, folderId) {
     const data = world.items.fromCompendium(doc, {clearFolder: true, clearOwnership: true});
     data._id = stableId(uuid);
     if (world.items.get(data._id)) throw Error("The stable world Item ID is already in use; existing Item was left untouched.");
-    data.folder = folderId;
+    data.folder = await resolveFolder(heroImportFolderPath(spec, source.folders, doc));
     data.ownership = {default: 0}; // CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE
     data._stats = {...data._stats, compendiumSource: uuid};
     return data;
 }
 
-async function installPack(world, itemClass, row, definition, folder, result) {
+async function installPack(world, itemClass, row, definition, resolveFolder, result) {
     const {spec, source, pending} = row;
     for (let offset = 0; offset < pending.length; offset += BATCH_SIZE) {
         const ids = pending.slice(offset, offset + BATCH_SIZE);
         const sources = installedSources(world);
         const prepared = await Promise.allSettled(ids.filter(id => !sources.has(sourceUuid(spec.name, id)))
-            .map(id => prepareItem(world, spec, source, id, folder.id)));
+            .map(id => prepareItem(world, spec, source, id, resolveFolder)));
         const freshSources = installedSources(world);
         const entries = [];
         const rejected = [];
@@ -171,7 +204,8 @@ export async function installCompendiumContent(world, {itemClass, folderClass}, 
             const definition = CONTENT_CATEGORIES.find(d => d.id === category.id);
             try {
                 const folder = await ensureFolder(world, folderClass, definition.folder, root.id);
-                for (const row of category.sources) await installPack(world, itemClass, row, definition, folder, result);
+                const resolveFolder = folderResolver(world, folderClass, folder);
+                for (const row of category.sources) await installPack(world, itemClass, row, definition, resolveFolder, result);
             } catch (error) {
                 result.errors.push(packError(definition, "folder/import", error));
             }

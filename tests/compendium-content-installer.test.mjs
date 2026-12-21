@@ -87,19 +87,39 @@ test("install imports only selected missing UUIDs with NONE and no edits to any 
     const first = await installCompendiumContent(world, deps, ["hero-creation", "invalid-injected-category"]);
     assert.equal(first.created, 7);
     assert.equal(first.errors.length, 0);
-    assert.equal(folders.length, 2);
-    assert.deepEqual(folders.map(f => [f.name, f.type]), [["SCRPG Private Library","Item"],["Hero Creation","Item"]]);
+    assert.equal(folders.length, 8);
+    assert.deepEqual(folders.slice(0,2).map(f => [f.name, f.type]), [["SCRPG Private Library","Item"],["Hero Creation","Item"]]);
     assert.equal(folders[1].folder, folders[0]._id);
+    const path={quality:"Qualities",backgrounds:"Backgrounds",powerSources:"Power Sources",archetypes:"Archetypes",personality:"Personalities",principles:"Principles"};
     assert.equal(world.items.get("existing"), edited);
     assert.equal(world.items.get("unrelated"), unrelated);
     for (const doc of installs.flat()) {
-        assert.equal(doc.folder, folders[1]._id);
+        const target=world.folders.get(doc.folder);
+        assert.equal(target.name,path[doc.type]);
+        assert.equal(target.folder.id,folders[1]._id);
         assert.deepEqual(doc.ownership, {default:0});
         assert.match(doc._stats.compendiumSource, /^Compendium\.scrpg-private-library\..+\.Item\./);
     }
     assert.deepEqual(await installCompendiumContent(world, deps, ["hero-creation"]), {created: 0, errors: []});
-    assert.equal(folders.length, 2);
+    assert.equal(folders.length, 8);
     assert.equal(installs.length, 7);
+});
+
+test("new hero imports preserve native grant folders without exceeding four levels", async () => {
+    const fly={_id:"f",name:"Flyer",folder:"a"}, arch={_id:"a",name:"Archetypes",folder:null};
+    const records={"core-hero-green":[{type:"ability",_id:"A000000000000001",name:"First",folder:"f"},
+        {type:"ability",_id:"A000000000000002",name:"Second",folder:"f"}]};
+    const {world,deps,installs,folders}=fixture({records});
+    world.packs.get(PRIVATE_LIBRARY_ID+".core-hero-green").folders=new Collection([["f",fly],["a",arch]]);
+    const result=await installCompendiumContent(world,deps,["hero-abilities"]);
+    assert.equal(result.errors.length,0);
+    const same=installs.flat().filter(i=>i.name==="First"||i.name==="Second");
+    assert.equal(same.length,2);
+    assert.equal(same[0].folder,same[1].folder);
+    assert.equal(folders.filter(f=>f.name==="Archetypes / Flyer").length,1);
+    const path=[];
+    for(let folder=world.folders.get(same[0].folder);folder;folder=folder.folder)path.unshift(folder.name);
+    assert.deepEqual(path,["SCRPG Private Library","Hero Abilities","Green Abilities","Archetypes / Flyer"]);
 });
 
 test("player, missing module and empty selection cannot copy anything", async () => {
@@ -132,7 +152,7 @@ test("a failure names the exact pack batch, preserves other progress, and can be
     deps.itemClass.createDocuments = orig;
     const retry = await installCompendiumContent(world, deps, ["hero-abilities"]);
     assert.deepEqual(retry, {created: 40, errors: []});
-    assert.equal(folders.length, 2);
+    assert.equal(folders.length, 6);
 });
 
 test("automatic welcome offers the GM an inert preview once; manual settings entry remains available", async () => {
