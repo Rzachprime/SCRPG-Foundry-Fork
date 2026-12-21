@@ -44,6 +44,7 @@ test("installed Handlebars renders exclusive mechanics, Psyche selection lock an
     const load=path=>readFile(new URL("../"+path,import.meta.url),"utf8");
     const hb=createRequire(join(process.env.FOUNDRY_APP_ROOT,"package.json"))("handlebars").create();
     hb.registerHelper("eq",(a,b)=>a===b);
+    hb.registerHelper("not",value=>!value);
     hb.registerHelper("and",(...args)=>args.slice(0,-1).every(Boolean)); hb.registerHelper("or",(...args)=>args.slice(0,-1).some(Boolean));
     hb.registerHelper("scrpgDieLabel",d=>d);
     hb.registerHelper("scrpgStatusDiceLabel",(mode,zone)=>mode+" "+zone);

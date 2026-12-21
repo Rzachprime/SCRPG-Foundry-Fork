@@ -37,6 +37,7 @@
         {{#if (eq actor.limited false)}}
         <div class="tab powerabilities" data-group="primary" data-tab="powerabilities">
             {{#if heroAuxCombat}}
+            {{#if (eq heroSheetLayout "book")}}{{> "systems/scrpg/templates/partials/book-companion-masthead.hbs" pageLabel=(localize "SCRPG.tabs.powers")}}{{/if}}
             <section class="hero-aux-combat-link box-border">
                 <p>Use Auxiliary to switch forms and run combat in one place.</p>
                 <button type="button" data-hero-open-aux-combat>Open Auxiliary Combat</button>
@@ -47,13 +48,12 @@
         </div>
         <div class="tab auxiliary" data-group="primary" data-tab="auxiliary">
             {{#if (eq heroSheetLayout "book")}}{{> "systems/scrpg/templates/partials/book-companion-masthead.hbs" pageLabel=(localize "SCRPG.tabs.auxiliary")}}{{/if}}
-            {{> "systems/scrpg/templates/partials/auxiliary.hbs"}}
             {{#if heroAuxCombat}}
-            {{#unless heroDivided.conflict}}
             <section class="scrpg-hero-aux-combat powerabilities" aria-label="Auxiliary Combat">
-              {{> "systems/scrpg/templates/partials/hero-combat-page.hbs" embeddedCombat=true}}
+                {{> "systems/scrpg/templates/partials/hero-combat-page.hbs" embeddedCombat=true}}
             </section>
-            {{/unless}}
+            {{else}}
+            {{> "systems/scrpg/templates/partials/auxiliary.hbs"}}
             {{/if}}
         </div>
         <div class="tab summons" data-group="primary" data-tab="summons">

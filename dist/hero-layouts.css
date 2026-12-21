@@ -961,7 +961,12 @@
 
 .hero-aux-combat-link {padding:.65rem;margin:.6rem 0;}
 .SCRPG.sheet.actor .scrpg-hero-aux-combat {margin-block-start:1rem;}
-.SCRPG.sheet.actor .scrpg-hero-book .scrpg-hero-aux-combat .scrpg-book-roll-grid-form {
-    grid-template-columns:repeat(2,minmax(0,1fr));
+.SCRPG.sheet.actor .scrpg-hero-layout .scrpg-hero-aux-combat .scrpg-combat-layout {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"dice" "mods" "forms" "abilities";
 }
-.scrpg-divided-vitals {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;}
+.SCRPG.sheet.actor .scrpg-hero-aux-combat .scrpg-combat-dice {grid-area:dice;}
+.SCRPG.sheet.actor .scrpg-hero-aux-combat .scrpg-combat-mods {grid-area:mods;}
+.SCRPG.sheet.actor .scrpg-hero-aux-combat .scrpg-combat-form-settings {grid-area:forms;min-width:0;}
+.SCRPG.sheet.actor .scrpg-hero-aux-combat .scrpg-combat-abilities {grid-area:abilities;}
+.scrpg-divided-vitals {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.55rem;}

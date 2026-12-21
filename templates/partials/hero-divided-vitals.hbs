@@ -1,9 +1,30 @@
 {{#if (eq heroSheetLayout "book")}}
-{{> "systems/scrpg/templates/partials/book-roll-grid.hbs" hideStandardHeroTraits=true}}
+{{> "systems/scrpg/templates/partials/book-roll-grid.hbs" traitColumns=heroDivided.combatColumns}}
 {{else}}
 <div class="scrpg-divided-vitals">
-    <section>{{> "systems/scrpg/templates/partials/hero-status-dice.hbs" separateHealth=true}}</section>
-    <section>{{> "systems/scrpg/templates/partials/hero-status-current.hbs"}}</section>
+    {{#each heroDivided.combatColumns}}
+    <section class="box-border">
+        <h3 class="section-name">{{localize title}}</h3>
+        <div class="item-list {{type}}-list">
+            {{#each traits}}
+            <div class="item" data-item-id="{{_id}}">
+                {{#if @root.heroDivided.editable}}
+                <button type="button" data-divided-trait-select="{{../formSlot}}" data-trait-id="{{_id}}" aria-pressed="{{selected}}">{{name}} {{scrpgDieLabel system.dieType @root.heroSheetStyled}}</button>
+                {{else}}{{name}} {{scrpgDieLabel system.dieType @root.heroSheetStyled}}{{/if}}
+            </div>
+            {{/each}}
+        </div>
+    </section>
+    {{/each}}
+    <section class="box-border">
+        <h3 class="section-name">{{localize "SCRPG.powerquality.statusDice"}}</h3>
+        {{> "systems/scrpg/templates/partials/hero-status-dice.hbs" separateHealth=true}}
+    </section>
+    <section class="box-border">
+        <h3 class="section-name">{{localize "SCRPG.heroSheet.healthRange"}}</h3>
+        {{> "systems/scrpg/templates/partials/hero-health-range.hbs"}}
+        {{> "systems/scrpg/templates/partials/hero-status-current.hbs"}}
+    </section>
 </div>
 {{/if}}
 <section class="combined-roll box-border" aria-label="Current form dice pool">

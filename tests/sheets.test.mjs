@@ -286,8 +286,12 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     assert.match(layoutMarkup.book, /scrpg-unspent-title" aria-hidden="true">\s*<span>Unspent<\/span>\s*<span>Hero Points<\/span>/);
     assert.match(layoutMarkup.book, /name="system.backIssues.one"[^>]*value="High Tide"/);
     assert.match(layoutMarkup.book, /scrpg-book-health-ranges[\s\S]+data-hero-vital="maximum"/);
-    assert.match(layoutMarkup.beta, /scrpg-health-summary[\s\S]+name="system.statusDie.green"[\s\S]+data-hero-vital="current"/);
-    assert.match(layoutMarkup.beta, /scrpg-combat-principles[\s\S]+Protection[\s\S]+Keep the civilians safe/);
+    assert.match(split(layoutMarkup.beta,"auxiliary"), /name="system.statusDie.green"[\s\S]+data-hero-vital="current"/);
+    for (const style of ["book","beta","classic"]) {
+        const markup = split(layoutMarkup[style],"auxiliary");
+        assert.match(markup,/scrpg-combat-dice[\s\S]+combined-roll[\s\S]+scrpg-combat-mods[\s\S]+scrpg-combat-form-settings[\s\S]+scrpg-combat-abilities[\s\S]+data-hero-out-drop/);
+        assert.match(split(layoutMarkup[style],"powerabilities"),/data-hero-open-aux-combat/);
+    }
     for (const markup of Object.values(layoutMarkup)) {
         assert.equal([...markup.matchAll(/data-hero-vital="current"/g)].length, 1, "one authoritative current HP control");
         assert.equal([...markup.matchAll(/data-hero-vital="maximum"/g)].length, 1, "one authoritative max HP control");
@@ -296,8 +300,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     assert.doesNotMatch(layoutMarkup.classic, /scrpg-current-burst/);
     assert.match(layoutMarkup.book, /scrpg-polymath-die" data-die="d12">d12</);
     assert.match(layoutMarkup.beta, /scrpg-hero-beta/);
-    assert.match(layoutMarkup.beta, /scrpg-combat-portrait/);
-    assert.match(layoutMarkup.beta, /scrpg-health-summary/);
+    assert.doesNotMatch(split(layoutMarkup.beta,"auxiliary"), /scrpg-combat-portrait|scrpg-health-summary/);
     assert.doesNotMatch(layoutMarkup.classic, /scrpg-hero-layout|scrpg-polymath-die/);
     assert.equal(layoutMarkup.unknown, layoutMarkup.book);
     layout = "beta";
@@ -315,6 +318,11 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         else delete globalThis.innerWidth;
         layout = "beta";
     }
+    const standardSystem = {...system,formchanger:false,modular:false,divided:false,dividedPsyche:false};
+    const standardBeta = render(await new CharacterSheet({...actor,system:standardSystem}).getData({}));
+    assert.match(split(standardBeta,"powerabilities"), /scrpg-combat-portrait[\s\S]+scrpg-health-summary/);
+    assert.match(split(standardBeta,"powerabilities"), /scrpg-combat-principles[\s\S]+Protection/);
+    assert.doesNotMatch(split(standardBeta,"auxiliary"), /scrpg-hero-aux-combat/);
     const limited = render(await new CharacterSheet({...actor, limited:true, isOwner:false}).getData({}));
     assert.doesNotMatch(limited, /data-tab="(?:powerabilities|auxiliary|summons)"|scrpg-combat-portrait/);
     layout = "book";

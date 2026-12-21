@@ -4,7 +4,7 @@
 
 
 {{#if (eq heroSheetLayout "book")}}
-{{> "systems/scrpg/templates/partials/book-roll-grid.hbs"}}
+{{> "systems/scrpg/templates/partials/book-roll-grid.hbs" traitColumns=bookTraitColumns}}
 {{else}}
 {{!-- Powers --}}
 <section class="powersqualities box-border">
@@ -13,7 +13,7 @@
         <colgroup>
             <col width="31%">
             <col width="31%">
-            {{#unless (eq heroSheetLayout "beta")}}
+            {{#unless (and (eq heroSheetLayout "beta") (not auxiliaryCombat))}}
             <col width="{{#if (eq heroSheetLayout "book")}}15%{{else}}23%{{/if}}">
             <col>
             {{/unless}}
@@ -133,7 +133,7 @@
             {{/if}}
 
 
-            {{#unless (eq heroSheetLayout "beta")}}
+            {{#unless (and (eq heroSheetLayout "beta") (not auxiliaryCombat))}}
             <td>
                 <div class="section-name section-name-powerquality">
                     <h3>{{localize "SCRPG.powerquality.statusDice"}}</h3>
@@ -266,7 +266,7 @@
             {{/if}}
 
             {{!-- Displays status dice and health ranges --}}
-            {{#if (and (eq actor.type "hero") (ne heroSheetLayout "beta"))}}
+            {{#if (and (eq actor.type "hero") (or (ne heroSheetLayout "beta") auxiliaryCombat))}}
             <td class="top-align">
                 {{> "systems/scrpg/templates/partials/hero-status-dice.hbs" separateHealth=(eq heroSheetLayout "book")}}
             </td>
@@ -290,7 +290,7 @@
             {{/if}}
 
             {{!-- Hero current health and scene status --}}
-            {{#if (and (eq actor.type "hero") (ne heroSheetLayout "beta"))}}
+            {{#if (and (eq actor.type "hero") (or (ne heroSheetLayout "beta") auxiliaryCombat))}}
             <td class="top-align">
                 {{#if (eq heroSheetLayout "book")}}
                 <div class="scrpg-book-health-ranges">

@@ -8,7 +8,7 @@ const GROUPS={unassigned:"Unassigned",shared:"Shared",heroic:"Heroic",civilian:"
 const IDENTITIES={heroic:"Heroic",civilian:"Civilian"};
 const idOf=item=>item?.id??item?._id;
 const warn=error=>ui.notifications.warn(error?.message??error);
-const editable=sheet=>sheet.isEditable && sheet.actor?.isOwner && sheet.actor.type==="hero" && !sheet.actor.isToken && !sheet.actor.pack;
+const editable=sheet=>sheet.isEditable && sheet.actor?.isOwner && sheet.actor.type==="hero" && !sheet.actor.pack;
 const found= new WeakSet();
 const usesMechanic=item=>Object.hasOwn(FORM_CHOICES,item);
 
@@ -50,11 +50,16 @@ export function heroAuxFormView(sheet) {
     const assignmentRows=grouped ? [...grouped.shared,...grouped.heroic,...grouped.civilian,...grouped.unassigned]
         .filter(item=>!grouped.roleplaying.includes(item)).map(item=>({...option(item),type:item.type,assignment:heroFormTraitGroup(item),
             assignments:Object.entries(GROUPS).map(([id,name])=>({id,name,selected:id===heroFormTraitGroup(item)}))})) : [];
-    return {heroAuxCombat:Boolean(actor.system.modular || (show && (mode || roster.conflict))),heroDivided:{
+    const combatColumns=roster.slots.map(({type,traits},index)=>({
+        type,mode:roster.mode,formSlot:SLOT_KEYS[index],
+        title:type==="power" ? "SCRPG.powerquality.powers" : "SCRPG.powerquality.qualities",
+        traits:traits.map(item=>({_id:idOf(item),name:item.name,system:{dieType:item.system.dieType},selected:idOf(item)===picks[SLOT_KEYS[index]]}))
+    }));
+    return {heroAuxCombat:Boolean(actor.system.modular || actor.system.formchanger || show),heroDivided:{
         show,mode,conflict:roster.conflict,editable:canEdit,groups,assignmentRows,
         choices:Object.entries(FORM_CHOICES).map(([id,name])=>({id,name,checked:id===roster.mechanic})),
         identities:Object.entries(IDENTITIES).map(([id,name])=>({id,name,active:id===roster.form})),
-        rollSlots:mode==="split" ? liveSlots : [],summarySlots:liveSlots
+        rollSlots:mode==="split" ? liveSlots : [],summarySlots:liveSlots,combatColumns
     }};
 }
 
@@ -115,6 +120,21 @@ export function applyHeroMechanic(actor,mechanic) {
     }));
 }
 
+async function enableDivided(sheet,enabled) {
+    if (!editable(sheet)) return;
+    const actor=sheet.actor;
+    if (enabled) {
+        return actor.update(identityPatch(actor,"heroic",{"system.divided":true,"system.modular":false,"system.mode":"main"}));
+    }
+    if (Array.from(actor.items.values(),heroFormAbilityKind).some(Boolean)) {
+        return warn("A linked Green Inherent ability still uses Divided. Remove that ability to turn Divided off.");
+    }
+    const status = sceneStatusUpdate({...actor.system,dividedStatus:false,civilianMode:false},actor.system.scene);
+    delete status["system.scene"];
+    return actor.update({...status,"system.divided":false,"system.dividedPsyche":false,"system.dividedStatus":false,
+        "system.mode":"main","system.poweredMode":false,"system.civilianMode":false,"flags.scrpg.-=dividedMechanic":null});
+}
+
 async function chooseMechanic(sheet,kind,checked) {
     if (!editable(sheet) || !usesMechanic(kind)) return;
     const {actor}=sheet;
@@ -166,11 +186,18 @@ export function bindDividedControls(sheet,html) {
     const run=promise=>void Promise.resolve(promise).catch(warn).finally(()=>sheet.render(false));
     root.addEventListener("click",event=>{
         const button=event.target.closest("[data-divided-identity]");
-        if (!button) return;
-        event.preventDefault(); run(chooseIdentity(sheet,button.dataset.dividedIdentity));
+        if (button) {
+            event.preventDefault();
+            return run(chooseIdentity(sheet,button.dataset.dividedIdentity));
+        }
+        const trait=event.target.closest("[data-divided-trait-select]");
+        if (!trait) return;
+        event.preventDefault();
+        run(pickTrait(sheet,trait.dataset.dividedTraitSelect,trait.getAttribute("aria-pressed")==="true" ? "" : trait.dataset.traitId));
     });
     root.addEventListener("change",event=>{
         const {target}=event;
+        if (target.matches("[data-aux-enable-divided]")) run(enableDivided(sheet,target.checked));
         if (target.matches("[data-divided-mechanic]")) run(chooseMechanic(sheet,target.dataset.dividedMechanic,target.checked));
         if (target.matches("[data-divided-slot]")) run(pickTrait(sheet,target.dataset.dividedSlot,target.value));
         if (target.matches("[data-divided-assignment]")) run(assignTrait(sheet,target.dataset.dividedAssignment,target.value));

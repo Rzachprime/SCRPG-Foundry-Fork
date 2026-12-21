@@ -115,10 +115,10 @@
 /* Book's ledger shares the Health panel's height at normal widths. Size containment
    lets the rows scroll without making that grid taller or leaving blank, unruled space. */
 @container scrpg-hero (min-width: 641px) {
-    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-traits .scrpg-book-trait-panel {
+    .SCRPG.sheet.actor .scrpg-hero-book :is(.tab.powerabilities,.scrpg-hero-aux-combat) .scrpg-book-traits .scrpg-book-trait-panel {
         margin-block-end: 6px;
     }
-    .SCRPG.sheet.actor .scrpg-hero-book .tab.powerabilities .scrpg-book-traits .scrpg-book-trait-list {
+    .SCRPG.sheet.actor .scrpg-hero-book :is(.tab.powerabilities,.scrpg-hero-aux-combat) .scrpg-book-traits .scrpg-book-trait-list {
         contain: size;
         max-block-size: none;
     }

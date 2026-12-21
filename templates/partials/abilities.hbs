@@ -3,7 +3,7 @@
 {{!-- Displays Regular and Auxiliary abilities for hero type characters --}}
 {{!-- Auxiliary ability display --}}
 {{!-- Displays the current mode/form and its associated abilities --}}
-{{#if (eq actor.system.divided true)}}
+{{#if (and (eq actor.system.divided true) (not sharedCombat))}}
 <div class="section-name section-name-divided">
     <h3>{{localize "SCRPG.auxiliary.dividedPsyche"}}</h3>
 </div>

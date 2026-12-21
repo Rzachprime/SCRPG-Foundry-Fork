@@ -1,17 +1,18 @@
 {{!-- Book combat controls. Roles match the same slot/trait choices as the original sheet. --}}
-<section class="scrpg-book-roll-grid{{#if hideStandardHeroTraits}} scrpg-book-roll-grid-form{{/if}}">
-    {{#unless hideStandardHeroTraits}}
-    <div class="scrpg-book-traits">
-        {{#each bookTraitColumns}}
+<section class="scrpg-book-roll-grid">
+        <div class="scrpg-book-traits">
+        {{#each traitColumns}}
         <section class="scrpg-book-trait-panel box-border" data-hero-creation-trait-type="{{type}}">
             <div class="scrpg-book-trait-header">
                 <div class="section-name section-name-powerquality scrpg-book-trait-title">
                     <h3>{{localize title}}</h3>
                     {{#if @root.bookCanEdit}}
                     <div class="buttons">
+                        {{#unless formSlot}}
                         <button type="button" class="roll-{{slot}}" aria-label="{{#if (eq type "power")}}{{localize "SCRPG.button.rollPower"}}{{else}}{{localize "SCRPG.button.rollQuality"}}{{/if}}">
                             <i class="fas fa-dice" aria-hidden="true"></i>
                         </button>
+                        {{/unless}}
                         <button type="button" class="item-create" data-type="{{type}}" data-aux="{{mode}}" aria-label="{{localize "SCRPG.button.addNew"}} {{localize title}}">
                             <i class="fas fa-plus" aria-hidden="true"></i>
                         </button>
@@ -22,8 +23,12 @@
             </div>
             <div class="scrpg-book-trait-list item-list">
                 {{#each traits}}
-                <div class="scrpg-book-trait item {{../type}}-item{{#if (eq system.selected ../slot)}} {{../type}}-item-selected{{/if}}" data-item-id="{{_id}}">
-                    {{#if @root.bookCanEdit}}
+                <div class="scrpg-book-trait item {{../type}}-item{{#if (or selected (and ../slot (eq system.selected ../slot)))}} {{../type}}-item-selected{{/if}}" data-item-id="{{_id}}">
+                    {{#if ../formSlot}}
+                    {{#if @root.heroDivided.editable}}
+                    <button type="button" class="scrpg-book-trait-name" data-divided-trait-select="{{../formSlot}}" data-trait-id="{{_id}}" aria-pressed="{{selected}}">{{name}}</button>
+                    {{else}}<span class="scrpg-book-trait-name">{{name}}</span>{{/if}}
+                    {{else if @root.bookCanEdit}}
                     <button type="button" class="scrpg-book-trait-name set-{{../slot}}" title="{{localize "SCRPG.button.addToRoll"}}" aria-pressed="{{#if (eq system.selected ../slot)}}true{{else}}false{{/if}}">{{name}}</button>
                     {{else}}
                     <span class="scrpg-book-trait-name">{{name}}</span>
@@ -35,7 +40,6 @@
         </section>
         {{/each}}
     </div>
-    {{/unless}}
     <section class="scrpg-book-status-panel box-border">
         <div class="section-name section-name-powerquality scrpg-book-status-title">
             <h3>{{localize "SCRPG.powerquality.statusDice"}}</h3>
@@ -61,4 +65,3 @@
         {{> "systems/scrpg/templates/partials/hero-status-current.hbs"}}
     </section>
 </section>
-

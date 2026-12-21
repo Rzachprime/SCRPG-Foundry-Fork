@@ -45,10 +45,10 @@
         {{#if (eq mode "psyche")}}
         <p class="scrpg-divided-note">Heroic identity rolls two Powers. Civilian identity rolls two Qualities. Choose or drop traits in the active identity.</p>
         {{else}}
-        <p class="scrpg-divided-note">Shared traits work in either identity. Only the active identity’s additional traits are available for rolls.</p>
+        <p class="scrpg-divided-note">Shared traits work in either identity. Only the active identity's additional traits are available for rolls.</p>
         {{/if}}
 
-        {{#if rollSlots.length}}
+        {{#if (and rollSlots.length (not sharedCombat))}}
         <section class="scrpg-divided-roll-picks" aria-label="Select roll traits">
             <h4>Roll Traits</h4>
             <div class="scrpg-divided-slots">
@@ -70,7 +70,7 @@
                     <span class="scrpg-divided-state">{{#if active}}Active{{else}}Inactive for Rolls{{/if}}</span>
                     {{/if}}
                 </header>
-                {{#if slots.length}}
+                {{#if (and slots.length (not ../sharedCombat))}}
                 <div class="scrpg-divided-slots">
                     {{> dividedTraitSlots slots=slots canSelect=(and active @root.heroDivided.editable) groupLabel=label}}
                 </div>

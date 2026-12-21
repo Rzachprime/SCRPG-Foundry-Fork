@@ -69,7 +69,7 @@
                     <strong>{{localize "SCRPG.auxiliary.formChanger"}}</strong></label>
             </div>
             <div class="scrpg-aux-setting">
-                <label><input class="set-divided" type="checkbox" name="system.divided" {{checked actor.system.divided}} data-dtype="boolean" />
+                <label><input type="checkbox" data-aux-enable-divided data-scrpg-local {{checked actor.system.divided}} data-dtype="boolean" />
                     <strong>{{localize "SCRPG.auxiliary.divided"}}</strong></label>
                 {{#if actor.system.divided}}
                 {{#unless heroDivided.show}}
@@ -84,7 +84,7 @@
     </section>
 
     {{#if heroDivided.show}}
-    {{> "systems/scrpg/templates/partials/hero-divided-combat.hbs" heroDivided}}
+    {{> "systems/scrpg/templates/partials/hero-divided-combat.hbs" heroDivided sharedCombat=sharedCombat}}
     {{/if}}
 
     {{#if (or actor.system.formchanger actor.system.modular)}}
@@ -154,7 +154,7 @@
         <tr>
             <td>
                 <div class="auxiliary-item">
-                    <input class="set-divided" type="checkbox" name="system.divided" {{checked actor.system.divided}}
+                    <input type="checkbox" data-aux-enable-divided data-scrpg-local {{checked actor.system.divided}}
                         data-dtype="boolean" />
                     <p>{{localize "SCRPG.auxiliary.divided"}}</p>
                 </div>
@@ -182,7 +182,7 @@
 </div><br>
 
     {{#if heroDivided.show}}
-    {{> "systems/scrpg/templates/partials/hero-divided-combat.hbs" heroDivided}}
+    {{> "systems/scrpg/templates/partials/hero-divided-combat.hbs" heroDivided sharedCombat=sharedCombat}}
     {{/if}}
 
 {{!-- Displays auxiliary boxes for form-changer --}}

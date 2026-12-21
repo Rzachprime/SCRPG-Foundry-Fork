@@ -6,7 +6,7 @@
 </header>
 {{/if}}
 <div class="scrpg-combat-layout">
-    {{#if (eq heroSheetLayout "beta")}}
+    {{#if (and (eq heroSheetLayout "beta") (not embeddedCombat))}}
     <figure class="scrpg-combat-portrait">
         <figcaption class="scrpg-hero-masthead">
             <h2>{{actor.name}}</h2>
@@ -19,23 +19,28 @@
         {{#if heroDivided.mode}}
         {{> "systems/scrpg/templates/partials/hero-divided-vitals.hbs"}}
         {{else}}
-        {{> "systems/scrpg/templates/partials/powerquality.hbs"}}
+        {{> "systems/scrpg/templates/partials/powerquality.hbs" auxiliaryCombat=embeddedCombat}}
         {{/if}}
-        {{#unless heroSheetStyled}}
+        {{#unless (or heroSheetStyled embeddedCombat)}}
             {{#ifSetting "mod"}}
             {{> "systems/scrpg/templates/partials/mod.hbs"}}
             {{/ifSetting}}
         {{/unless}}
     </div>
-    {{#if (eq heroSheetLayout "book")}}
+    {{#if (or (eq heroSheetLayout "book") embeddedCombat)}}
         {{#ifSetting "mod"}}
         <div class="scrpg-combat-mods">
             {{> "systems/scrpg/templates/partials/mod.hbs"}}
         </div>
         {{/ifSetting}}
     {{/if}}
+    {{#if embeddedCombat}}
+    <div class="scrpg-combat-form-settings">
+        {{> "systems/scrpg/templates/partials/auxiliary.hbs" sharedCombat=true}}
+    </div>
+    {{/if}}
     <div class="scrpg-combat-abilities">
-        {{#if (and (eq heroSheetLayout "beta") (not heroDivided.mode))}}
+        {{#if (and (eq heroSheetLayout "beta") (not heroDivided.mode) (not embeddedCombat))}}
         <div class="scrpg-health-summary">
             <div class="scrpg-health-ranges">
                 <div class="section-name section-name-powerquality">
@@ -50,9 +55,9 @@
             </div>
         </div>
         {{/if}}
-        {{> "systems/scrpg/templates/partials/abilities.hbs"}}
+        {{> "systems/scrpg/templates/partials/abilities.hbs" sharedCombat=embeddedCombat}}
     </div>
-    {{#if (and (eq heroSheetLayout "beta") (or actor.system.firstPrinciple.name actor.system.secondPrinciple.name))}}
+    {{#if (and (eq heroSheetLayout "beta") (not embeddedCombat) (or actor.system.firstPrinciple.name actor.system.secondPrinciple.name))}}
     <aside class="scrpg-combat-principles box-border">
         <h3 class="section-name">{{localize "SCRPG.heroSheet.principles"}}</h3>
         <div class="scrpg-principle-summary">
@@ -66,7 +71,7 @@
         <p>{{localize "SCRPG.heroSheet.principlesHint"}}</p>
     </aside>
     {{/if}}
-    {{#if (eq heroSheetLayout "beta")}}
+    {{#if (and (eq heroSheetLayout "beta") (not embeddedCombat))}}
         {{#ifSetting "mod"}}
         <div class="scrpg-combat-mods">
             {{> "systems/scrpg/templates/partials/mod.hbs"}}
