@@ -29,7 +29,7 @@ test("sheet and chat path resolve live bindings and post exactly one authorized 
 },()=>{
     const dir=mkdtempSync(join(tmpdir(),"scrpg-out-browser-"));
     try {
-        const scripts=["module/ability-bindings.js","module/sheets/inline-dice.js","module/sheets/ability-text.js","module/hero-out.js"]
+        const scripts=["module/hero-powerless.js","module/ability-bindings.js","module/sheets/inline-dice.js","module/sheets/ability-text.js","module/hero-out.js"]
             .map(name=>readFileSync(new URL("../"+name,import.meta.url),"utf8")
                 .replace(/^import[^\n]+\n/gm,"").replace(/^export /gm,"")
                 .replace(/\bdiePattern\b/g,name.endsWith("hero-out.js")?"outDiePattern":"diePattern")).join("\n");
@@ -85,6 +85,11 @@ test("sheet and chat path resolve live bindings and post exactly one authorized 
         picked={trait:"flashAlt"};
         check((await heroOutView(hero)).canRoll,true);
         await rollHeroOut(hero);check(rolled.at(-1),"d12");
+        Object.assign(hero.system,{modular:true,powerless:true,mode:"green2"});
+        check((await heroOutView(hero)).canRoll,false);
+        const previousRolls=rolled.length;await rollHeroOut(hero);check(rolled.length,previousRolls);
+        check(notes.at(-1).includes("Powerless"),true);
+        hero.system.mode="main";
         allowReplace=false;check(await replaceHeroOut(hero,"Remove one penalty."),false);
         allowReplace=true;check(await replaceHeroOut(hero,"Remove one penalty."),true);
         check((await postHeroOut(hero)).content.offerRoll,false);
