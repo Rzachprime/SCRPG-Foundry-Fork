@@ -1,5 +1,5 @@
-import {createMemberCard} from "./npcs/group-member-cards.js";
-import {DIE_SIDES, GROUP_CAPACITY, groupReinforce} from "./npcs/rules.js";
+import {createMemberCard, reconcileMemberCards} from "./npcs/group-member-cards.js";
+import {DIE_SIDES, GROUP_CAPACITY, groupOccupancy, groupReinforce} from "./npcs/rules.js";
 
 export const ENVIRONMENT_SPAWN_MODES = Object.freeze(["fixed","perHero"]);
 const MAX_LINKS = 100;
@@ -36,6 +36,21 @@ export function canUseEnvironmentSpawnMinion(minion,context) {
         minion.testUserPermission?.(user,"LIMITED")===true);
 }
 
+function linkedGroupCount(uuid,minionUuid,actors) {
+    const id=uuid.match(/^Actor\.([\w-]+)$/)?.[1];
+    const group=id && actors?.get?.(id);
+    if (!baseWorldActor(group,"minionGroup",actors)) return 0;
+    const {memberCards,counts,defeatedCount}=group.system ?? {};
+    const provenance=group.flags?.scrpg?.sceneMinionControl?.sourceUuid===minionUuid;
+    if (!provenance && !memberCards?.some?.(card=>card?.sourceUuid===minionUuid)) return 0;
+    const occupied=groupOccupancy(counts,defeatedCount);
+    const cards=reconcileMemberCards(memberCards,counts,defeatedCount);
+    const matches=cards.filter(card=>card.sourceUuid===minionUuid).length;
+    // Legacy Controls can have anonymous slots. A generated Control's
+    // provenance identifies those slots, not explicitly named other Actors.
+    return provenance ? matches+occupied-cards.filter(card=>card.sourceUuid).length : matches;
+}
+
 /**
  * Read-only preview. A single send links the individual Minion as before.
  * A multi-Minion send needs one fresh Minion Control, regardless of prior sends.
@@ -61,6 +76,8 @@ export function planEnvironmentSpawn(scene,minion,options,context) {
     const seen=new Set();
     const links=[];
     let matching;
+    let onScene=0;
+    const {actors}=spawnContext(context);
     for (const row of source) {
         if (typeof row?.uuid!=="string" || !row.uuid.trim() || seen.has(row.uuid) || !countIsValid(row.count)) {
             return failed("invalid-roster");
@@ -68,8 +85,18 @@ export function planEnvironmentSpawn(scene,minion,options,context) {
         seen.add(row.uuid);
         const copy={uuid:row.uuid,count:row.count};
         links.push(copy);
-        if (row.uuid===minion.uuid) matching=copy;
+        if (row.uuid===minion.uuid) {
+            matching=copy;
+            onScene+=row.count;
+        } else {
+            try {
+                onScene+=row.count*linkedGroupCount(row.uuid,minion.uuid,actors);
+            } catch {
+                return failed("invalid-roster");
+            }
+        }
     }
+    if (onScene+amount>GROUP_CAPACITY) return {...failed("scene-minion-limit"),onScene,amount};
 
     if (amount>1) {
         if (!ratings.has(minion.system?.dieType)) return failed("invalid-die");
@@ -120,7 +147,8 @@ async function spawnMinionControl(scene,minion,options,plan,context) {
     const fresh=planEnvironmentSpawn(scene,minion,options,context);
     const shared={groupUuid:group.uuid,groupName:group.name,amount:plan.amount};
     if (!fresh.ok || fresh.kind!=="group" || fresh.amount!==plan.amount) {
-        return {...failed("group-not-linked"),...shared,applied:false};
+        const failure=fresh.reason==="scene-minion-limit" ? fresh : failed("group-not-linked");
+        return {...failure,...shared,applied:false};
     }
     try {
         const updated=await scene.update({"system.encounterLinks":[...fresh.links,{uuid:group.uuid,count:1}]});

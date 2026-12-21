@@ -138,9 +138,6 @@
 .SCRPG .scrpg-environment-plan [data-tab="minions"].tab > div:not(:empty) {
     margin-block:.65rem;background:var(--env-paper);border:1px solid var(--env-accent);padding:.4rem;
 }
-.SCRPG .scrpg-environment-plan .sheet-tabs {background:var(--env-paper);}
-.SCRPG .scrpg-environment-plan .sheet-tabs a.item {color:var(--env-ink);}
-.SCRPG .scrpg-environment-plan .sheet-tabs a.item:is(.active,:hover) {text-decoration:underline;text-shadow:none;}
 .SCRPG .scrpg-environment-plan .scrpg-env-actions button:not(.scrpg-env-roll) {color:var(--env-ink);}
 .SCRPG .scrpg-environment-plan .scrpg-env-actions button:not(.scrpg-env-roll,[aria-pressed="true"]) {background:var(--env-control);}
 .SCRPG .scrpg-environment-plan .scrpg-polymath-die {--scrpg-die-ink:var(--env-accent);}

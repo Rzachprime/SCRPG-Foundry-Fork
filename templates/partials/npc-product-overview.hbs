@@ -7,11 +7,13 @@
   {{/if}}
   <div class="npc-product-statline SCRPG">
     {{#if productCanEditCount}}
-    <select class="npc-product-count-picker" name="system.encounterMode" data-dtype="String" title="Encounter count (Ⓗ means one per hero; does not add minions)" aria-label="Encounter count (Ⓗ means one per hero)">
+    <select class="npc-product-count-picker" name="system.encounterMode" data-dtype="String" title="Encounter count: one per hero, half the hero count, or a fixed number. Does not add minions." aria-label="Encounter count">
       {{#each encounterChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
     </select>
     {{else if productPerHero}}
     <abbr class="npc-product-per-hero" title="One per hero" aria-label="One per hero">H</abbr>
+    {{else if productHalfHero}}
+    <abbr class="npc-product-count" title="Half the hero count" aria-label="Half the hero count">{{productCount}}</abbr>
     {{else}}
     <strong class="npc-product-count">{{productCount}}</strong>
     {{/if}}

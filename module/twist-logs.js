@@ -242,7 +242,7 @@ export function bindTwistLog(sheet, html) {
     const title = challenge ? "Twists" : actor.type === "scene" ? "Twists That Have Occurred" : "Twists";
     const tabLabel = actor.type === "scene" ? "Notes" : "GM Notes";
     const prefix = `scrpg-twist-${id()}`;
-    const tabBar = element("nav", "", {"data-scrpg-twist-tabs":"",role:"tablist","aria-label":`${actor.type} sections`,class:"scrpg-plan-buttons"});
+    const tabBar = element("nav", "", {"data-scrpg-twist-tabs":"",role:"tablist","aria-label":`${actor.type} sections`,class:"scrpg-actor-tabs"});
     const content = element("div","",{id:`${prefix}-main`,role:"tabpanel",class:"scrpg-twist-overview","aria-labelledby":`${prefix}-main-tab`});
     const panel = element("section","",{id:`${prefix}-log`,role:challenge ? "region" : "tabpanel",...(challenge ? {"aria-label":title} : {"aria-labelledby":`${prefix}-log-tab`}),class:"scrpg-plan-panel","data-twist-log-drop":""});
     if (challenge) form.append(panel);

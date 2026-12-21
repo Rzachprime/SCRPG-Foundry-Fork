@@ -44,8 +44,10 @@ test("pure preview creates no group for a single send and plans a distinct group
         {uuid:"Actor.other",count:3},{uuid:minion.uuid,count:1}
     ]}});
     scene.system.encounterLinks=[...original,{uuid:minion.uuid,count:5}];
-    const next=planEnvironmentSpawn(scene,minion,perHero(3),context);
-    assert.deepEqual(next,{ok:true,kind:"group",amount:12,links:[
+    assert.deepEqual(planEnvironmentSpawn(scene,minion,perHero(3),context),
+        {ok:false,reason:"scene-minion-limit",onScene:5,amount:12});
+    const next=planEnvironmentSpawn(scene,minion,fixed(7),context);
+    assert.deepEqual(next,{ok:true,kind:"group",amount:7,links:[
         {uuid:"Actor.other",count:3},{uuid:minion.uuid,count:5}
     ]});
     assert.equal(scene.system.encounterLinks[1].count,5);
@@ -71,9 +73,13 @@ test("seven Minions yields one linked Minion Control with seven independent slot
     assert.ok(group.system.memberCards.every(c=>c.sourceUuid===minion.uuid && !c.knockedOut && c.img==="ghost-token.webp"));
     assert.deepEqual(minion.system,original);
     const further=await spawnEnvironmentMinion(scene,minion,perHero(3),context);
-    assert.equal(further.amount,12);
-    assert.equal(created[1].system.memberCards.length,12);
+    assert.deepEqual(further,{ok:false,reason:"scene-minion-limit",onScene:8,amount:12,applied:false});
+    assert.equal(created.length,1);
+    const atLimit=await spawnEnvironmentMinion(scene,minion,perHero(1),context);
+    assert.equal(atLimit.applied,true);
+    assert.equal(created[1].system.memberCards.length,4);
     assert.equal(group.system.memberCards.length,7);
+    assert.equal((await spawnEnvironmentMinion(scene,minion,fixed(1),context)).reason,"scene-minion-limit");
 });
 
 test("requires genuine base world actors and permission to read the Minion and update the Scene Actor",async()=>{
@@ -119,12 +125,13 @@ test("rejects invalid counts, a zero-hero per-Hero spawn, and combined overflow 
     scene.system.heroCount=34;
     assert.equal((await spawnEnvironmentMinion(scene,minion,perHero(3),context)).reason,"group-limit");
     scene.system.encounterLinks=[{uuid:minion.uuid,count:99}];
-    assert.equal((await spawnEnvironmentMinion(scene,minion,fixed(1),context)).reason,"count-limit");
+    assert.equal((await spawnEnvironmentMinion(scene,minion,fixed(1),context)).reason,"scene-minion-limit");
     assert.equal(writes.length,0);
-    scene.system.encounterLinks[0].count=98;
+    assert.equal(scene.system.encounterLinks[0].count,99);
+    scene.system.encounterLinks[0].count=11;
     const result=await spawnEnvironmentMinion(scene,minion,fixed(1),context);
     assert.equal(result.applied,true);
-    assert.equal(scene.system.encounterLinks[0].count,99);
+    assert.equal(scene.system.encounterLinks[0].count,12);
 });
 
 test("full roster can increment an existing valid row; malformed roster does not get silently rewritten",async()=>{
@@ -215,4 +222,43 @@ test("a Scene edit while Actor creation is pending is preserved before linking t
     assert.deepEqual(f.scene.system.encounterLinks,[
         {uuid:"Actor.new-link",count:1},{uuid:"Actor.Group1",count:1}
     ]);
+});
+
+test("same source UUID across linked mixed and legacy groups counts toward the Scene cap; equal names do not",async()=>{
+    const {scene,minion,context,actors,created}=fixture();
+    const other={...minion,id:"Minion002",uuid:"Actor.Minion002"};
+    actors.set(other.id,other);
+    // Six mixed slots include a knocked-out member of the source type.
+    const mixed=await context.actorClass.create(environmentMinionControlData(scene,other,6,context.randomID));
+    delete mixed.flags.scrpg.sceneMinionControl;
+    for (const card of mixed.system.memberCards.slice(0,3)) card.sourceUuid=minion.uuid;
+    mixed.system.memberCards[0].knockedOut=true;
+    mixed.system.defeatedCount=1;
+    mixed.system.counts.d8=5;
+    // Seven older linked slots had no per-member identity, but the group recorded the source.
+    const legacy=await context.actorClass.create(environmentMinionControlData(scene,minion,7,context.randomID));
+    legacy.system.memberCards=[];
+    scene.system.encounterLinks=[{uuid:minion.uuid,count:2},{uuid:mixed.uuid,count:1},{uuid:legacy.uuid,count:1}];
+    const full=await spawnEnvironmentMinion(scene,minion,fixed(1),context);
+    assert.deepEqual(full,{ok:false,reason:"scene-minion-limit",onScene:12,amount:1,applied:false});
+    assert.equal((await spawnEnvironmentMinion(scene,other,fixed(9),context)).applied,true);
+    assert.equal(created.at(-1).system.memberCards.length,9,"a same-name Actor has an independent count");
+    assert.equal(mixed.system.memberCards.length,6);
+    assert.equal(legacy.system.counts.d8,7);
+});
+
+test("a same-source roster addition during group creation can fill the cap without a partial Scene write",async()=>{
+    const f=fixture();
+    const create=f.context.actorClass.create;
+    f.context.actorClass.create=async(...args)=>{
+        const group=await create(...args);
+        f.scene.system.encounterLinks.push({uuid:f.minion.uuid,count:6});
+        return group;
+    };
+    const outcome=await spawnEnvironmentMinion(f.scene,f.minion,fixed(7),f.context);
+    assert.equal(outcome.reason,"scene-minion-limit");
+    assert.equal(outcome.applied,false);
+    assert.equal(outcome.onScene,6);
+    assert.equal(f.writes.length,0);
+    assert.equal(outcome.groupUuid,f.created[0].uuid);
 });

@@ -1,7 +1,7 @@
 import { TRAIT_BINDING_KEYS } from "../ability-bindings.js";
 import { TWIST_CATEGORIES, TWIST_SEVERITIES } from "../twists.js";
 import { MODEL_DEFAULTS, HTML_PATHS } from "./definitions.js";
-import { GROUP_CAPACITY } from "../npcs/rules.js";
+import { GROUP_ENCOUNTER_MODES } from "../npcs/rules.js";
 import { NPC_COMBAT_MODIFIER_DEFAULTS, NPC_COMBAT_MODIFIER_LIMIT } from "../npcs/combat-modifiers.js";
 
 const blockedKey = key => ["__proto__", "constructor", "prototype"].includes(key) || key.startsWith("-=");
@@ -147,7 +147,7 @@ function fieldsFor(fields, defaults, htmlPaths, base = "") {
         if (path === "difficulty") return [key,new fields.StringField({...options,choices:["easy","moderate","difficult"]})];
         if (path === "statusSource") return [key, new fields.StringField({...options, blank: true, choices: ["", "archetype", "manual", "health"]})];
         if (path === "encounterMode") return [key, new fields.StringField({...options, blank: true,
-            choices: ["", "H", ...Array.from({length: GROUP_CAPACITY}, (_, i) => String(i + 1))]})];
+            choices: ["", ...GROUP_ENCOUNTER_MODES]})];
         const Field = htmlPaths.has(path) ? fields.HTMLField : fields.StringField;
         return [key, new Field({...options, blank: true, trim: false})];
     }));

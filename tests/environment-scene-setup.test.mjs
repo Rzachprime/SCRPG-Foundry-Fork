@@ -72,7 +72,12 @@ async function exercise() {
     const tick=()=>new Promise(r=>setTimeout(r,5));
     await tick();
     assert(env.flags.scrpg.environmentMinionTemplates.includes(minion.uuid),"Dropped template not saved");
-    const click=(scope,text)=>[...scope.querySelectorAll("button")].find(button=>button.textContent===text).click();
+    const click=(scope,text)=>{
+        const buttons=[...scope.querySelectorAll("button")];
+        const button=buttons.find(button=>button.textContent===text);
+        assert(Boolean(button),"Missing button "+text+" among "+buttons.map(b=>b.textContent).join("|"));
+        button.click();
+    };
     click(root,"Add to Scene…");
     await tick();
     assert(scene.system.encounterLinks.find(link=>link.uuid==="Actor.Group1")?.count===1 &&
@@ -103,6 +108,16 @@ async function exercise() {
     await tick();
     assert(scene.system.encounterLinks.find(link=>link.uuid==="Actor.Group2")?.count===1 &&
         actors.get("Group2")?.system.memberCards.length===6,"Twist spawn did not link a six-member Minion Control");
+    click(dialog,"Add Minions");
+    await tick();
+    assert(dialog.querySelector("[data-minion-status]").textContent.includes("limit of 12 per Minion type"),
+        "Twist panel did not explain the Scene cap");
+    assert(!actors.get("Group3"),"Blocked Twist send created a new group");
+    globalThis.warning="";
+    click(root,"Add to Scene\u2026");
+    await tick();
+    assert(globalThis.warning.includes("limit of 12 per Minion type"),"GM Notes send did not report the same cap");
+    assert(!actors.get("Group3"),"Blocked GM Notes send created a new group");
     const countField=dialog.querySelector("[data-key=count]");
     countField.value="3";
     countField.dispatchEvent(new Event("input"));

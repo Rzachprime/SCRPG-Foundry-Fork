@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
+import { join } from "node:path";
 import { readFile } from "node:fs/promises";
 import { appendTwist, removeTwist, twistSnapshot, TWIST_LOG_LIMIT } from "../module/twist-logs.js";
 
@@ -21,6 +22,10 @@ test("snapshot stays independent, repeated occurrences get distinct identities",
 test("renderActorSheet opens both tabs, logs dropped and manually created Actors, and removes only the snapshot",{
     skip:!process.env.SCRPG_CHROMIUM_PATH,timeout:20000
 },async()=>{
+    const manifest=JSON.parse(await readFile(new URL("../system.json",import.meta.url),"utf8"));
+    const nativeCSS=process.env.FOUNDRY_APP_ROOT
+        ? await readFile(join(process.env.FOUNDRY_APP_ROOT,"public","css","foundry2.css"),"utf8") : "";
+    const css=[nativeCSS,...await Promise.all(manifest.styles.map(path=>readFile(new URL("../"+path,import.meta.url),"utf8")))].join("\n");
     const script=await readFile(new URL("../module/twist-logs.js",import.meta.url),"utf8");
     const modules=Object.fromEntries(await Promise.all(["adventure-gm-notes.js","campaign-journal.js","linked-foundry-scenes.js"].map(async name=>["/"+name,await readFile(new URL("../module/"+name,import.meta.url),"utf8")])));
     const driver=`import {registerTwistLogs} from '/log.js';
@@ -44,13 +49,35 @@ test("renderActorSheet opens both tabs, logs dropped and manually created Actors
     foundry.applications.ux.TextEditor.implementation.getDragEventData=()=>dragData;
     const flush=()=>new Promise(resolve=>setTimeout(resolve,10));
     const invoke=(sheet,form)=>hooks.renderActorSheet(sheet,[form]);
-    const formFor=type=>{const form=document.createElement('form');form.className='scrpg-plan-sheet scrpg-'+type+'-plan';form.innerHTML='<header>Heading</header><section class=tracker>Existing overview</section>';document.body.append(form);return form;};
+    const formFor=type=>{const form=document.createElement('form');form.className='scrpg-plan-sheet scrpg-'+type+'-plan';form.innerHTML='<header>Heading</header><section class=tracker>Existing overview</section>';const app=document.createElement('article');app.className='SCRPG sheet actor';app.append(form);document.body.append(app);return form;};
     function context(type,allowed=true){const sheet={isEditable:allowed,actor:{type,id:String(++count),uuid:"Actor."+count,name:"Test Scene",isOwner:allowed,testUserPermission:()=>false,system:{twistLog:[]},update:async data=>{updates.push(data);sheet.actor.system.twistLog=data['system.twistLog'];}}};return sheet;}
     try {
         registerTwistLogs();
         const sheet=context('scene'), form=formFor('scene');invoke(sheet,form);invoke(sheet,form);
         const tabs=form.querySelectorAll('[role=tab]');assert(tabs.length===2,'duplicate tabs');assert(tabs[1].textContent==='Notes','scene label');
+        form.style.height="660px";
+        form.querySelector('.tracker').style.minHeight="420px";
+        const navigation=form.querySelector('.scrpg-actor-tabs');
+        assert(navigation===tabs[0].parentElement,'Scene misses the shared Actor navigation');
+        const position=()=>JSON.stringify(tabs[0].getBoundingClientRect().toJSON());
+        const overviewPosition=position();
         tabs[0].dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true}));
+        assert(position()===overviewPosition,'Scene navigation shifted or resized after switching panes');
+        for (const [sheetClass,controls] of [
+            ['scrpg-plan-sheet scrpg-environment-plan','<a class="item active">Overview</a><a class="item">GM Notes</a>'],
+            ['scrpg-challenge-book','<button aria-pressed="true">Challenge</button><button aria-pressed="false">Guidelines</button>']
+        ]) {
+            const profile=formFor('fixture');profile.className=sheetClass;
+            profile.innerHTML='<header>Heading</header><nav class="scrpg-actor-tabs sheet-tabs tabs box-border">'+controls+'</nav><section>Page</section>';
+            const [active,inactive]=profile.querySelector('nav').children;
+            assert(getComputedStyle(active).backgroundColor==='rgba(0, 0, 0, 0)' &&
+                getComputedStyle(active).textDecorationLine.includes('underline') &&
+                getComputedStyle(active).color===getComputedStyle(inactive).color,
+                'Manifest cascade overrode shared active tab style: '+sheetClass);
+            assert(Math.abs(active.offsetWidth-inactive.offsetWidth)<=1 && active.offsetHeight===inactive.offsetHeight,
+                'Manifest cascade broke equal shared tabs: '+sheetClass);
+            profile.parentElement.remove();
+        }
         const panel=form.querySelector('[data-twist-log-drop]');assert(!panel.hidden && panel.textContent.includes('Twists That Have Occurred'),'keyboard did not open Notes with Twist history');
         panel.dispatchEvent(new Event('drop',{bubbles:true,cancelable:true}));await flush();assert(sheet.actor.system.twistLog.length===1,'drop did not save');
         source.system.description='Edited';form.remove();const refreshed=formFor('scene');invoke(sheet,refreshed);
@@ -120,7 +147,7 @@ test("renderActorSheet opens both tabs, logs dropped and manually created Actors
         marker.textContent='TEST_OK';
     }catch(e){marker.textContent='FAIL '+e.message;}`;
     const server=createServer((req,res)=>{
-        if(req.url==="/"){res.setHeader("Content-Type","text/html; charset=utf-8");return res.end('<p id="result">TEST_RUN</p><script type="module" src="/driver.js"></script>');}
+        if(req.url==="/"){res.setHeader("Content-Type","text/html; charset=utf-8");return res.end('<style>'+css+'</style><p id="result">TEST_RUN</p><script type="module" src="/driver.js"></script>');}
         res.setHeader("Content-Type","text/javascript; charset=utf-8");res.end(req.url==="/driver.js"?driver:modules[req.url] ?? script);
     });
     await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));

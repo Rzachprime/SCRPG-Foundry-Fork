@@ -24,10 +24,12 @@ sections. Existing Notes appear as Tactics. Click a portrait for a local
 Foundry preview; the popout's **Show Players** action is available only to the
 GM. Updating either art field leaves tokens already on the canvas untouched.
 
-The Minion Control banner dropdown shows **Ⓗ** (one per hero) or a fixed encounter count from **1–12**. It never adds, removes, or spawns minions. New groups default to Ⓗ; the dropdown keeps a supported fixed count from older sheets.
+The Minion Control banner offers Ⓗ (one per hero), ½ H (half the hero count), or a fixed count of 1–12. This is a reminder only; it never changes roster slots or spawns minions. New groups default to one per hero unless a supported count is already saved.
 
 Drag a visible Individual Minion Actor onto the sheet to add one member with a snapshot of that Actor's name, token image, and starting die. The source Actor and scene tokens stay untouched. Control maintains the roster independently and still offers group actions and saves. Batch saves affect named members in displayed order within the selected die tier, then anonymous members. Click a filled slot to open its embedded card and switch between **Overview** and **Combat**. The tab choice is remembered separately for each member. Combat controls on a linked slot use that member's encounter die and modifiers, not the source Actor's state. The separate KO checkbox changes only that encounter slot. Use Remove from roster in the detail panel to free a slot without deleting the source Actor. A legacy anonymous member has no source sheet; use the batch controls for it. Restoring it uses the group default die.
 
 A group holds up to 12 roster members, including knocked-out members until removed. Larger saved groups remain intact and can roll, resolve saves, or reduce their count, but cannot grow.
+
+Environment sends cap each source Minion at 12 per linked Scene across repeat sends, including occupied knockout slots. A single send links the source Actor; a send of two or more creates one populated Minion Control. No map tokens are placed.
 
 Use **Open source sheet** to edit the original Actor and its abilities.

@@ -71,6 +71,15 @@ test("real Foundry models preserve the defaults for all 25 Actor and Item types"
     assert.equal(count, 25);
 });
 
+test("Minion Control accepts half-hero count without changing roster slots", {skip: !root}, async () => {
+    const {Actor:{minionGroup:Group}} = createDataModels(await baseCore());
+    const group = new Group({encounterMode:"H", counts:{d6:7}}, {strict:true});
+    group.updateSource({encounterMode:"halfH"});
+    const reopened = new Group(group.toObject(), {strict:true});
+    assert.equal(reopened.encounterMode, "halfH");
+    assert.equal(reopened.counts.d6, 7);
+});
+
 test("villain dossier round-trips in Foundry without replacing legacy GM notes", {skip: !root}, async () => {
     const models = createDataModels(await baseCore());
     const Villain = models.Actor.villain;

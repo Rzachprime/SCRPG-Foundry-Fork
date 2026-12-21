@@ -3,7 +3,7 @@ import {comicChatFlags} from "../chat-message-shell.js";
 import {openVillainCreation} from "../villain-creation.js";
 import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, villainHealthRanges, villainHealthZone, villainHealthEdit,
     villainRollFormula, lieutenantSave, lowerLieutenantDie, minionSave, summonDieFromEffect, minionAllowedActions,
-    groupCounts, groupReinforce, groupRequestedRolls, groupDamageSaves, prototypePortraitUpdate, GROUP_ROLL_LIMIT, GROUP_CAPACITY, groupSize, groupOccupancy, groupEncounterMode } from "../npcs/rules.js";
+    groupCounts, groupReinforce, groupRequestedRolls, groupDamageSaves, prototypePortraitUpdate, GROUP_ROLL_LIMIT, GROUP_CAPACITY, groupSize, groupOccupancy, groupEncounterMode, GROUP_ENCOUNTER_MODES } from "../npcs/rules.js";
 
 import { createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCardSlots, changeRosterSlot, changeRosterCombatModifiers, applyRosterMemberSave } from "../npcs/group-member-cards.js";
 
@@ -1016,12 +1016,13 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
             ...BASIC_ACTIONS.map(name => ({ id: name, name }))];
         const activeCount = groupSize(counts);
         const mode = groupEncounterMode(sys);
+        const modeLabel = value => value === "H" ? "\u24bd" : value === "halfH" ? "\u00bd H" : value;
         const slots = this.rosterSlots(sys);
         const occupancy = groupOccupancy(counts, sys.defeatedCount);
         return { ...data, titleLabel: "Minion Control", basicActions: this.allowedActions,
-            productGroup: true, groupCanRoll: data.editable, productCanEditCount: data.editable, productCount: mode, productPerHero: mode === "H",
-            encounterChoices: ["H", ...Array.from({length: GROUP_CAPACITY}, (_, i) => String(i + 1))]
-                .map(value => ({value, label: value === "H" ? "Ⓗ" : value, selected: value === mode})),
+            productGroup: true, groupCanRoll: data.editable, productCanEditCount: data.editable, productCount: modeLabel(mode), productPerHero: mode === "H", productHalfHero: mode === "halfH",
+            encounterChoices: GROUP_ENCOUNTER_MODES
+                .map(value => ({value, label: modeLabel(value), selected: value === mode})),
             slots, occupancy, capacity: GROUP_CAPACITY, overCapacity: occupancy > GROUP_CAPACITY,
             memberDetail: await this.memberDetail(slots.find(slot => slot?.selected)),
             batchOpen: this._rosterDisclosures?.batch, appearanceOpen: this._rosterDisclosures?.appearance,

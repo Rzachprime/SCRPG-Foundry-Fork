@@ -146,6 +146,11 @@ export function bindEnvironmentSceneSetup(sheet,html) {
         if (!scene) throw Error("Choose a linked Scene on the GM Notes tab before adding Minions.");
         const minion=minionTemplates(env).find(doc=>doc.uuid===recipe.minion);
         const result=await spawnEnvironmentMinion(scene,minion,recipe);
+        if (result.reason==="scene-minion-limit") {
+            const message=scene.name+" already has "+result.onScene+" of "+minion.name+
+                ". Adding "+result.amount+" would exceed the limit of "+GROUP_CAPACITY+" per Minion type.";
+            throw Error(message+(result.groupUuid ? " The new Minion Control was not linked." : ""));
+        }
         if (!result.applied) throw Error(spawnErrors[result.reason] ?? "No Minions were added.");
         const summary="Added "+result.amount+" × "+minion.name+" to "+scene.name+".";
         state.textContent=summary;

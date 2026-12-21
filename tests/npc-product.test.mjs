@@ -65,7 +65,14 @@ test("product counts are reference metadata, not roster mutations", async () => 
     assert.equal(data.activeCount, 7);
     assert.deepEqual(group.system.counts, {d4:0,d6:7,d8:0,d10:0,d12:0});
     group.system.encounterCount = 0;
-    assert.equal((await groupSheet.getData({})).productCount, "H");
+    assert.equal((await groupSheet.getData({})).productCount, "\u24bd");
+    group.system.encounterMode = "halfH";
+    const half = await groupSheet.getData({});
+    assert.equal(half.productHalfHero, true);
+    assert.equal(half.productCount, "\u00bd H");
+    assert.deepEqual(half.encounterChoices.find(option => option.selected),
+        {value:"halfH", label:"\u00bd H", selected:true});
+    assert.equal(half.activeCount, 7);
     group.system.encounterMode = "12";
     assert.equal((await groupSheet.getData({})).productCount, "12");
     const lieutenant = await new SCRPGLieutenantSheet(fixtureActor("lieutenant")).getData({});
@@ -189,6 +196,11 @@ test("product sheet fixture renders actual data, controls and distinct art", {sk
         if(type==="minionGroup") {
             assert.match(html,/name="system.encounterMode"/);
             assert.match(html, /<option value="H" selected>Ⓗ<\/option>/);
+            assert.match(html, /<option value="halfH" >\u00bd H<\/option>/);
+            actor.system.encounterMode = "halfH";
+            const half = await sheet.getData({});
+            assert.match(markup(half), /<option value="halfH" selected>\u00bd H<\/option>/);
+            assert.match(markup({...half,productCanEditCount:false}), /aria-label="Half the hero count">\u00bd H<\/abbr>/);
             assert.match(html, /<option value="12" >12<\/option>/);
             assert.equal((html.match(/class="npc-roster-slot[ "]/g) ?? []).length, 12);
             assert.match(html, /title="Harbor Scout: d6"/);
@@ -267,9 +279,9 @@ test("group form writes no roster state; slot actions conserve twelve and free a
     actor.system.memberCards = [{id:"harbor",sourceUuid:"Actor.Harbor",name:"Harbor Scout",
         img:"harbor.svg",die:"d6",knockedOut:false}];
     sheet._rosterSelection = "member-harbor";
-    await sheet._updateObject({}, {"system.encounterMode":"6", "system.counts.d6":10});
+    await sheet._updateObject({}, {"system.encounterMode":"halfH", "system.counts.d6":10});
     assert.equal(actor.system.counts.d6,12);
-    assert.equal(actor.system.encounterMode,"6");
+    assert.equal(actor.system.encounterMode,"halfH");
     const getSlot = () => sheet.rosterSlots().find(slot => slot?.card?.id === "harbor");
     await sheet.changeSlot(getSlot(),"toggle",true);
     assert.equal(actor.system.counts.d6,11);

@@ -138,6 +138,9 @@ export function assertGroupCapacity(previous, next, defeatedBefore = 0, defeated
     return next;
 }
 
+export const GROUP_ENCOUNTER_MODES = Object.freeze(["H", "halfH",
+    ...Array.from({length: GROUP_CAPACITY}, (_, i) => String(i + 1))]);
+
 export function groupEncounterMode(system) {
     const fixed = Number(system.encounterCount);
     return system.encounterMode || (!system.encounterOnePerHero &&

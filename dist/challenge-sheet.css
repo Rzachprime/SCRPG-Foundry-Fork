@@ -46,8 +46,7 @@
   border-radius: 0;
 }
 .scrpg-challenge-header input { font-family: "SCRPG Bangers", Impact, sans-serif; font-size: 1.65rem; height: auto; padding: .18rem .38rem; }
-.scrpg-challenge-book .scrpg-challenge-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; border-bottom: 2px solid var(--challenge-line); }
-.scrpg-challenge-book :is(.scrpg-challenge-navigation, .scrpg-challenge-actions) button,
+.scrpg-challenge-book .scrpg-challenge-actions button,
 .scrpg-challenge-book .scrpg-challenge-link > button {
   background: var(--challenge-tint);
   border: 1px solid var(--challenge-line);
@@ -56,7 +55,6 @@
   min-height: 1.9rem;
   color: var(--challenge-ink);
 }
-.scrpg-challenge-book .scrpg-challenge-navigation button[aria-pressed="true"] { background: var(--challenge-purple); color: #fff; }
 .scrpg-challenge-book .scrpg-challenge-panel {
   display: grid;
   align-content: start;
