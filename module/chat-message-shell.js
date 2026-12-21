@@ -1,7 +1,7 @@
 const nativeRoot=".chat-message[data-message-id]";
 const renderedScrpgCard=":scope > .message-content > :is(.SCRPG.chat.roll,.scrpg-power-dice-card,.scrpg-campaign-excerpt)";
 const npcTypes=new Set(["villain","lieutenant","singleMinion","minion","minionGroup","environment","challenge","twist"]);
-const shellFlags=["comicChat","combatEffect","combatEffectDraft","combatAttackRows","outAbilityCard","powerSourceAssignmentDice"];
+const shellFlags=["comicChat","combatEffect","combatEffectDraft","combatAttackRows","outAbilityCard","powerSourceAssignmentDice","archetypeAssignmentDice"];
 const sameName=(left,right)=>typeof left==="string" && typeof right==="string" && left.trim() && left.trim()===right.trim();
 
 // A presentation marker only: no sender identity, token information, or visibility in this flag.

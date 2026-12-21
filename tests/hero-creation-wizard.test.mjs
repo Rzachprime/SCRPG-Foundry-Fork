@@ -7,11 +7,12 @@ import {distinctHeroCreationOptions} from "../module/hero-creation-catalog.js";
 import {readHeroCreationDrag,applyCreationDrag,bindHeroCreationSheet} from "../module/hero-creation-drag.js";
 import {bindHeroCreationDiceCard,heroCreationDragData,openHeroCreationWizard} from "../module/sheets/SCRPGHeroCreationWizard.js";
 
-test("a visible assignment card drags an exact die into the existing Hero rating drop",async()=>{
+for (const flag of ["powerSourceAssignmentDice","archetypeAssignmentDice"]) {
+test("a visible "+flag+" card assigns the exact die rating",async()=>{
     let dragged, listener, changed;
     const option={dataset:{powerSourceDieIndex:"1"}};
     const card={querySelectorAll:()=>[option],addEventListener:(type,fn)=>listener=fn};
-    const message={isContentVisible:true,getFlag:()=>["d6","d10"]};
+    const message={isContentVisible:true,getFlag:(namespace,key)=>key===flag ? ["d6","d10"] : undefined};
     bindHeroCreationDiceCard(message,{querySelector:()=>card});
     assert.equal(option.draggable,true);
     listener({target:{closest:()=>option},dataTransfer:{setData:(mime,data)=>{assert.equal(mime,"text/plain");dragged=data;}}});
@@ -24,6 +25,7 @@ test("a visible assignment card drags an exact die into the existing Hero rating
     const concealed={querySelector:()=>assert.fail("Hidden dice card should not bind")};
     bindHeroCreationDiceCard({isContentVisible:false},concealed);
 });
+}
 
 test("creation presentation deduplicates imports and mirrored books, not distinct printed entries",()=>{
     const native={uuid:"Compendium.mod.personality.Item.n",name:"Curious",type:"personality",sourceKey:"core rulebook",page:101,packId:"mod.personality"};
@@ -74,6 +76,11 @@ test("Hero creation window wires real catalog and native apply entry points with
         eligibility:"Leadership, Self-Discipline, any Physical",assignmentDice:["d10","d8"]});
     const nonCore=item("supplement","Custom Background","backgrounds",{...baseline,source:"A Supplement",rollIndex:13});
     const archetype=item("arch","Guardian","archetypes",{...baseline,referenceChartPage:72});
+    const pairMatch=item("pair","Pair Match","archetypes",{...baseline,referenceChartPage:72,rollIndex:8});
+    const singleMatch=item("single","Single Match","archetypes",{...baseline,referenceChartPage:72,rollIndex:3});
+    const tripleMatch=item("triple","Triple Match","archetypes",{...baseline,referenceChartPage:72,rollIndex:13});
+    const supplementalMatch=item("supplement-arch","Supplemental Match","archetypes",
+        {...baseline,source:"A Supplement",referenceChartPage:72,rollIndex:8});
     const personality=item("pers","Curious","personality",{...baseline,referenceChartPage:100,customQualityDie:"d8"},
         {statusDie:{green:"d6",yellow:"d8",red:"d10"},out:"<p>Assist.</p>"});
     const duplicatePersonality=item("pers-copy","Curious","personality",{...baseline,referenceChartPage:100,page:101},personality.system);
@@ -83,11 +90,20 @@ test("Hero creation window wires real catalog and native apply entry points with
     const red1=item("red1","Rally","ability",{category:"Athletic",audience:"hero"},{aux:"red",type:"A",gameText:"<p>First effect.</p>"});
     const red2=item("red2","Rally","ability",{category:"Mental",audience:"hero"},{aux:"red",type:"A",gameText:"<p>Second effect.</p>"});
     const custom=item("my-custom","My Custom Move","ability",{custom:true},{aux:"green",type:"A",gameText:"<p>Custom text.</p>"});
-    const source=item("src","Training","powerSources",{...baseline,referenceChartPage:56,nextStepDice:["d10","d6"],abilityIds:[red1.id]});
-    const worldItems=new Map([power,quality,duplicatePower,duplicateQuality,background,struggling,medical,military,nonCore,archetype,personality,duplicatePersonality,principle,unrelated,red1,red2,custom,source].map(i=>[i.id,i]));
+    const source=item("src","Training","powerSources",{...baseline,referenceChartPage:56,nextStepDice:["d10","d6","d6"],abilityIds:[red1.id]});
+    const sourceVariant=item("src-variant","Training","powerSources",
+        {...baseline,source:"A Supplement",referenceChartPage:56,nextStepDice:["d12"]});
+    const worldItems=new Map([sourceVariant,power,quality,duplicatePower,duplicateQuality,background,struggling,medical,military,nonCore,archetype,pairMatch,singleMatch,tripleMatch,supplementalMatch,personality,duplicatePersonality,principle,unrelated,red1,red2,custom,source].map(i=>[i.id,i]));
     const hero={id:"OwnedHero",name:"Preview Hero",type:"hero",isOwner:true,canUserModify:()=>true,
+        getFlag(namespace,key){return this.creationFlags?.[key];},
         system:{personality:"Former",statusDie:{green:"d4",yellow:"d4",red:"d4"}},items:[],
-        async update(data){updates.push(data);for(const [k,v] of Object.entries(data)) this.system[k.split(".").at(-1)]=v;},
+        async update(data){
+            updates.push(data);
+            for(const [k,v] of Object.entries(data)) {
+                if(k.startsWith("flags.scrpg.")) (this.creationFlags ??= {})[k.split(".").at(-1)]=v;
+                else this.system[k.split(".").at(-1)]=v;
+            }
+        },
         async createEmbeddedDocuments(type,docs) {
             assert.equal(type,"Item");
             const result=docs.map(data=>({...data,id:"created"+(++counter),getFlag:()=>null}));
@@ -98,7 +114,7 @@ test("Hero creation window wires real catalog and native apply entry points with
             this.items=this.items.filter(item=>!ids.includes(item.id)); return old;
         }};
     const updates=[],rolls=[],posts=[];
-    let counter=0, confirmed=false, popup="";
+    let counter=0, confirmed=false, popup="", faces=[10,3];
     globalThis.game={actors:new Map([[hero.id,hero]]),items:worldItems,packs:new Map(),user:{}};
     globalThis.ui={notifications:{warn(message){assert.fail(message);}}};
     globalThis.fromUuid=async uuid=>worldItems.get(uuid.split(".").at(-1));
@@ -113,11 +129,11 @@ test("Hero creation window wires real catalog and native apply entry points with
         ux:{TextEditor:{implementation:{async enrichHTML(value,options){assert.equal(options.secrets,false);return value;}}}},
         handlebars:{async renderTemplate(path,data){return path.endsWith("hero-creation-dice.hbs")?diceCard(data):choose(data);}}},
         dice:{Roll:class {constructor(formula){this.formula=formula;}
-            async evaluate(){this.total=13;this.dice=[{results:[{result:10},{result:3}]}];return this;}
+            async evaluate(){this.total=faces.reduce((a,b)=>a+b);this.dice=faces.map(result=>({results:[{result}]}));return this;}
             async toMessage({speaker,flavor}){rolls.push({formula:this.formula,speaker,flavor});}}},
         documents:{ChatMessage:{getSpeaker:()=>({actor:hero.id}),async create(data){posts.push(data);return data;}}},utils:{escapeHTML:s=>s}};
     try {
-        const app=await openHeroCreationWizard(hero,{source:background});
+        let app=await openHeroCreationWizard(hero,{source:background});
         assert.equal(app.context.profile.name,"Upper Class");
         const token={id:hero.id,type:"hero",isOwner:true,isToken:true,token:{baseActor:hero},
             update(){assert.fail("The token-local copy must never be changed");}};
@@ -184,21 +200,58 @@ test("Hero creation window wires real catalog and native apply entry points with
         assert.match(render(app.context),/Choose 3 eligible Qualities/);
         assert.equal(updates.length,before);
         await actions.source.call(app,{}, {dataset:{creationUuid:background.uuid}});
-        await app.postPowerSourceDice();
+        const post=mode=>actions.postAssignmentDice.call(app,{}, {dataset:{creationDice:mode}});
+        await post();
         assert.equal(rolls.length,1);
         assert.equal(updates.length,before);
         assert.deepEqual(posts[0].flags.scrpg.powerSourceAssignmentDice,["d10","d8","d8"]);
         assert.match(posts[0].content,/data-power-source-die-index="0"[\s\S]*data-power-source-die-index="1"/);
         await app.switchTab("powerSources");
-        await app.postPowerSourceDice();
+        await post("incoming");
         assert.deepEqual(posts[1].flags.scrpg.powerSourceAssignmentDice,["d10","d8","d8"]);
         await actions.source.call(app,{}, {dataset:{creationUuid:source.uuid}});
         assert.match(render(app.context),/<summary>Manual Dice<\/summary>/);
+        assert.match(render(app.context),/Post Archetype Dice to Chat/);
+        await post();
+        assert.deepEqual(posts[2].flags.scrpg.archetypeAssignmentDice,["d10","d6","d6"]);
+        assert.match(posts[2].content,/Archetype Assignment Dice[\s\S]*From Training[\s\S]*No roll was made/);
+        assert.equal(rolls.length,1);
+        assert.equal(updates.length,before);
+
+        await dispatch("archetypes");
+        assert.deepEqual(app.context.assignmentDice,[]);
+        await dispatch("powerSources");
+        await actions.apply.call(app);
+        const afterSource=updates.length;
+        assert.equal(hero.system.powerSource,"Training");
+        faces=[5,5,3];
+        await actions.roll.call(app,{}, {dataset:{}});
+        assert.equal(rolls[1].formula,"1d10 + 1d6 + 1d6");
+        assert.match(rolls[1].flavor,/3: Single Match/);
+        assert.match(rolls[1].flavor,/8: Pair Match/);
+        assert.doesNotMatch(rolls[1].flavor,/Triple Match|Supplemental Match/);
+        assert.equal(hero.system.archetype,undefined);
+        assert.equal(updates.length,afterSource);
+        assert.equal(posts.length,3);
+        app._onClose();
+        const reopened=await openHeroCreationWizard(hero,{initialTab:"powerSources"});
+        assert.notEqual(reopened,app);
+        assert.equal(reopened.context.profile.uuid,source.uuid);
+        assert.deepEqual(reopened.context.assignmentTransfer.dice.map(row=>row.die),["d10","d6","d6"]);
+        app=reopened;
+        await dispatch("archetypes");
+        assert.equal(app.context.hasProfile,false);
+        assert.deepEqual(app.context.assignmentDice.map(row=>row.die),["d10","d6","d6"]);
+        assert.match(render(app.context),/applied Power Source: <strong>Training<\/strong>/);
+        await post("incoming");
+        assert.deepEqual(posts[3].flags.scrpg.archetypeAssignmentDice,["d10","d6","d6"]);
+        assert.equal(rolls.length,2);
+        assert.equal(updates.length,afterSource);
         const personalityApp=await openHeroCreationWizard(hero,{source:personality});
         assert.equal(personalityApp,app);
         assert.match(render(app.context),/Backstory Quality/);
         await app.applyProfile();
-        assert.equal(updates.length,before);
+        assert.equal(updates.length,afterSource);
         confirmed=true;
         await app.applyProfile();
         assert.equal(hero.system.personality,"Curious");

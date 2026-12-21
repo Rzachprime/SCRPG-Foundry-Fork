@@ -19,7 +19,11 @@ const NEXT = {backgrounds:"powerSources",powerSources:"archetypes",archetypes:"p
 const DIE_TYPES = Object.freeze(["d4","d6","d8","d10","d12"]);
 const WINDOW_TEMPLATE = "systems/scrpg/templates/apps/hero-creation.hbs";
 const PRINCIPLE_TEMPLATE = "systems/scrpg/templates/apps/hero-creation-principle.hbs";
-const POWER_DICE_TEMPLATE = "systems/scrpg/templates/chat/hero-creation-dice.hbs";
+const ASSIGNMENT_DICE_TEMPLATE = "systems/scrpg/templates/chat/hero-creation-dice.hbs";
+const ASSIGNMENT_STEPS = Object.freeze({
+    powerSources:{label:"Power Source",flag:"powerSourceAssignmentDice",prior:"backgrounds"},
+    archetypes:{label:"Archetype",flag:"archetypeAssignmentDice",prior:"powerSources"}
+});
 const PROCEDURAL_NOTES = {
     backgrounds:"Choose manually or roll two d10s. The total is previewed first; either die is also a valid choice.",
     powerSources:"Use the dice from the chosen Background. Check the source’s guidance for which traits and abilities to add.",
@@ -91,10 +95,11 @@ const boundDiceCards = new WeakSet();
 
 export function bindHeroCreationDiceCard(message, html) {
     if (!message.isContentVisible) return;
-    const dice = diceList(message.getFlag("scrpg","powerSourceAssignmentDice"));
-    if (!dice.length) return;
+    const dice = Object.values(ASSIGNMENT_STEPS)
+        .map(({flag})=>diceList(message.getFlag("scrpg",flag))).find(pool=>pool.length);
+    if (!dice) return;
     const card = html?.querySelector?.(".scrpg-power-dice-card");
-    if (!card || !dice.length || boundDiceCards.has(card)) return;
+    if (!card || boundDiceCards.has(card)) return;
     boundDiceCards.add(card);
     for (const die of card.querySelectorAll("[data-power-source-die-index]")) die.draggable=true;
     card.addEventListener("dragstart",event=>{
@@ -181,7 +186,7 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
                 applyRed(event,target){return this.applyRedAbility(target.dataset.creationUuid);},
                 removeRed(event,target){return this.removeRedAbility(target.dataset.creationUuid,target.dataset.creationOwnedId);},
                 roll(event,target){return this.rollNext(target.dataset.creationRoll);},
-                postPowerDice(){return this.postPowerSourceDice();},
+                postAssignmentDice(event,target){return this.postAssignmentDice(target.dataset.creationDice==="incoming");},
                 async refresh(){if(this.busy)return;this.catalog=null;return this.render();}
             }
         };
@@ -238,8 +243,8 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             const tab=byId(this.tab);
             const optionsForTab=distinctHeroCreationOptions(catalog[this.tab] ?? [],this.focusedUuid);
             if (!this.focusedUuid && this.tab!=="red") {
-                const current = this.actor.system[tab.field];
-                if (current) this.focusedUuid=optionsForTab.find(row=>row.name===current)?.uuid;
+                const applied=this.appliedProfile(this.tab);
+                if (applied) this.focusedUuid=applied.uuid;
             }
             let profile=optionsForTab.find(row=>row.uuid===this.focusedUuid);
             if (!profile && this.focusedDocument?.uuid===this.focusedUuid && canReadItem(this.focusedDocument,game.user)) {
@@ -263,6 +268,9 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
                 distinctHeroCreationOptions([profile,...optionsForTab],profile.uuid) : optionsForTab;
             this.dragRows=new Map([...visibleSourceRows,...visible,...traits.power,...traits.quality].map(row=>[row.uuid || row.id,row]));
             const roll=this.rollOptions(profile);
+            const incoming=ASSIGNMENT_STEPS[this.tab];
+            const assignment=this.incomingAssignment();
+            const transfer=this.assignmentTransfer(profile);
             const redGroups=this.tab==="red" ? await this.prepareRedGroups(catalog) : [];
             const backgrounds=this.tab==="backgrounds";
             return {...parent, name:this.actor.name, fromUnlinkedToken:this.fromUnlinkedToken, tab:this.tab, tabs:TABS.map(item=>({...item,active:item.id===this.tab})),
@@ -279,8 +287,10 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
                 backgroundRoll:backgrounds ? this.backgroundRoll : null,
                 usePowers:this.tab==="powerSources" || this.tab==="archetypes",
                 useQualities:this.tab!=="red" && this.tab!=="personalities",
-                assignmentDice:dieRows(this.assignmentDice()),
-                powerDice:dieRows(this.powerSourceDiceProfile(profile)?.nextStepDice),
+                assignmentDice:dieRows(assignment?.dice),
+                assignmentSource:assignment?.source,
+                assignmentSourceStep:byId(incoming?.prior)?.label,
+                assignmentTransfer:transfer && {...transfer,dice:dieRows(transfer.dice)},
                 manualDice:dieRows(DIE_TYPES), traits, roll, problems:catalog.warnings ?? [], busy:this.busy,
                 result:this.feedback};
         }
@@ -288,19 +298,24 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
         appliedProfile(category) {
             const field=byId(category)?.field;
             const name=field && this.actor.system[field];
-            return (this.catalog?.[category] ?? []).find(row=>row.name===name);
+            if (!name) return null;
+            const options=this.catalog?.[category] ?? [];
+            const saved=category==="powerSources" ? this.actor.getFlag?.("scrpg","creationPowerSource") : null;
+            if (saved?.name===name) return options.find(row=>row.uuid===saved.uuid && row.name===name) ?? saved;
+            return distinctHeroCreationOptions(options).find(row=>row.name===name);
         }
 
-        assignmentDice() {
-            if (this.tab==="powerSources") return this.appliedProfile("backgrounds")?.nextStepDice ?? [];
-            if (this.tab==="archetypes") return this.appliedProfile("powerSources")?.nextStepDice ?? [];
-            return [];
+        incomingAssignment() {
+            const step=ASSIGNMENT_STEPS[this.tab];
+            const prior=this.appliedProfile(step?.prior);
+            return step && prior ? {...step,source:prior.name,dice:diceList(nextDiceFor(prior))} : null;
         }
 
-        powerSourceDiceProfile(profile) {
-            if (this.tab==="backgrounds") return profile;
-            if (this.tab==="powerSources") return this.appliedProfile("backgrounds");
-            return null;
+        assignmentTransfer(profile) {
+            const target=NEXT[this.tab];
+            const step=ASSIGNMENT_STEPS[target];
+            const dice=diceList(nextDiceFor(profile));
+            return step && dice.length ? {...step,dice,source:profile.name,archetype:target==="archetypes"} : null;
         }
 
         rollOptions(profile, mode) {
@@ -540,18 +555,18 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             });
         }
 
-        async postPowerSourceDice() {
+        async postAssignmentDice(incoming) {
+            const pool=incoming ? this.incomingAssignment() : this.assignmentTransfer(this.profile);
+            if (!pool?.dice.length) return;
             return this.perform(async()=>{
-                const source=this.powerSourceDiceProfile(this.profile);
-                const dice=diceList(source?.nextStepDice);
-                if (!dice.length) return "No Power Source assignment dice are listed for this Background.";
-                const content=await foundry.applications.handlebars.renderTemplate(POWER_DICE_TEMPLATE,{source:source.name,dice:dieRows(dice)});
+                const {label,flag,source,dice}=pool;
+                const content=await foundry.applications.handlebars.renderTemplate(ASSIGNMENT_DICE_TEMPLATE,{label,source,dice:dieRows(dice)});
                 if (!eligibleRead(this.actor,game.user)) return;
                 const message=await foundry.documents.ChatMessage.create({content,
                     speaker:foundry.documents.ChatMessage.getSpeaker({actor:this.actor}),
-                    flags:{scrpg:{powerSourceAssignmentDice:dice}}});
-                if (!message) throw Error("The Power Source dice card could not be posted.");
-                return "Power Source dice posted. Drag a die from chat onto a Power or Quality rating.";
+                    flags:{scrpg:{[flag]:dice}}});
+                if (!message) throw Error("The assignment dice card could not be posted.");
+                return label+" dice posted without rolling. Drag them onto a Power or Quality rating.";
             });
         }
 
@@ -562,14 +577,18 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
                 const roll=await new foundry.dice.Roll(opts.formula).evaluate();
                 const faceValues=roll.dice.flatMap(die=>die.results).filter(record=>record.active!==false).map(record=>record.result);
                 if (mode==="background") return this.previewBackgroundRoll(roll,faceValues);
-                const matches=this.deps.rollTable(this.catalog[opts.target] ?? [],this.profile);
-                const totalChoices=exactTableNames(matches,roll.total);
+                const rows=distinctHeroCreationOptions(this.catalog[opts.target] ?? []);
+                const archetype=opts.target==="archetypes";
+                const tableRows=archetype ? rows.filter(row=>row.referenceChartPage===72 && row.sourceKey==="core rulebook") : rows;
+                const matches=this.deps.rollTable(tableRows);
+                const totalChoices=archetype ? [] : exactTableNames(matches,roll.total);
                 const alternativeValues=[...new Set(faceValues.flatMap((n,i)=>[n,...faceValues.slice(i+1).map(right=>n+right)]))];
                 const alternativeChoices=[...new Set(alternativeValues.flatMap(value=>exactTableNames(matches,value)
                     .map(name=>`${value}: ${name}`)))];
                 const reference=alternativeChoices.length ? " Choices: "+alternativeChoices.join("; ")+"."
                     : totalChoices.length ? " Total matches "+totalChoices.join("; ")+"."
-                        : " Use the printed table to interpret the dice.";
+                        : archetype ? " Check one die or the sum of any two against the Core Rulebook Archetypes chart (p. 72)."
+                            : " Use the printed table to interpret the dice.";
                 await roll.toMessage({speaker:foundry.documents.ChatMessage.getSpeaker({actor:this.actor}),
                     flavor:escape(`Hero Creation: ${opts.label} (${opts.formula}).${reference}`)});
                 return `${opts.label} dice posted to chat. No choice was applied.`;

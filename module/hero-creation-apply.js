@@ -1,5 +1,5 @@
 import {applyHeroMechanic,validateHeroMechanicSources} from "./sheets/hero-form-controls.js";
-import {isCustomHeroAbility} from "./hero-creation-catalog.js";
+import {heroCreationProfile,isCustomHeroAbility} from "./hero-creation-catalog.js";
 import { sceneStatusUpdate } from "./scene.js";
 
 const SOURCE_FIELDS = Object.freeze({backgrounds:"background",powerSources:"powerSource",archetypes:"archetype",personality:"personality"});
@@ -94,6 +94,13 @@ export async function applyHeroCreationOption(actor, source, options = {}) {
     const plan = planHeroCreationOption(actor.system,source,options);
     pending.add(actor);
     try {
+        if (source.type==="powerSources") {
+            const profile=heroCreationProfile(source);
+            if (profile) {
+                const {uuid,name,nextStepDice}=profile;
+                plan.update["flags.scrpg.creationPowerSource"]={uuid,name,nextStepDice};
+            }
+        }
         await actor.update(plan.update);
         if (!plan.qualityDie) return {status:"applied",slot:plan.slot ?? null};
         try {

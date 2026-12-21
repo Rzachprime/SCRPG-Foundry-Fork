@@ -91,18 +91,18 @@
       {{#unless red}}<p>Pick a source from the list to see its choices.</p>{{/unless}}
       {{/if}}
 
-      {{#if canAssign}}{{#if profile}}
-      {{#if assignOtherDice}}
+      {{#if canAssign}}{{#if assignOtherDice}}
       <section class="hero-create-panel">
         <h2>Assign Dice</h2>
         {{#if assignmentDice.length}}
-        <p>Assignment dice from the previous step:</p>
+        <p>Assignment dice from your applied {{assignmentSourceStep}}: <strong>{{assignmentSource}}</strong>. Use the die sizes, not rolled values.</p>
         <div class="hero-create-dice">
           {{#each assignmentDice}}
           <span class="hero-create-die SCRPG" draggable="true" data-creation-drag="die" data-creation-drag-key="{{die}}" title="Drag {{label}} onto a trait’s die rating">{{scrpgDieLabel die true}}</span>
           {{/each}}
         </div>
-        {{else}}<p>No assignment dice are listed for the selected options. Use the dice from the previous step, or your GM’s instructions.</p>{{/if}}
+        <button type="button" data-action="postAssignmentDice" data-creation-dice="incoming" {{#if busy}}disabled{{/if}}>Post {{currentField}} Dice to Chat</button>
+        {{else}}<p>Apply a {{assignmentSourceStep}} in the previous step to carry over its dice. You can also use Manual Dice.</p>{{/if}}
         <details class="hero-create-manual" data-creation-disclosure="manual">
           <summary>Manual Dice</summary>
           <div class="hero-create-dice">
@@ -112,7 +112,8 @@
           </div>
         </details>
       </section>
-      {{/if}}
+      {{/if}}{{/if}}
+      {{#if canAssign}}{{#if profile}}
       {{#if usePowers}}
       <details class="hero-create-panel" data-creation-disclosure="powers">
         <summary>Power Choices</summary>
@@ -209,21 +210,25 @@
       </section>
       {{/if}}
       {{#if unresolved}}<p>Some printed Ability entries could not be found in the available compendiums. Check the source or refresh the library.</p>{{/if}}
-      {{#if powerDice.length}}
-      <section class="hero-create-panel" aria-label="Power Source assignment dice">
-        <h2>Power Source Assignment Dice</h2>
-        <button type="button" data-action="postPowerDice" {{#if busy}}disabled{{/if}}>Post Power Source Dice to Chat</button>
-        <p>Drag the dice from chat onto the Power or Quality ratings you choose. These dice are not rolled.</p>
+      {{#if assignmentTransfer}}
+      <section class="hero-create-panel" aria-label="{{assignmentTransfer.label}} assignment dice">
+        <h2>{{assignmentTransfer.label}} Assignment Dice</h2>
+        <div class="hero-create-dice">
+          {{#each assignmentTransfer.dice}}<span class="hero-create-die SCRPG" draggable="true" data-creation-drag="die" data-creation-drag-key="{{die}}" title="Drag {{label}} onto a trait's die rating">{{scrpgDieLabel die true}}</span>{{/each}}
+        </div>
+        <button type="button" data-action="postAssignmentDice" {{#if busy}}disabled{{/if}}>Post {{assignmentTransfer.label}} Dice to Chat</button>
+        <p>No roll needed. Apply this {{currentField}} to carry these die sizes into the {{assignmentTransfer.label}} step.</p>
       </section>
       {{/if}}
       {{#if roll}}
       <section class="hero-create-panel hero-create-roll">
         <h2>Optional Roll: {{roll.label}}</h2>
-        {{#if roll.dice.length}}<div class="hero-create-dice">
+        {{#unless assignmentTransfer}}{{#if roll.dice.length}}<div class="hero-create-dice">
           {{#each roll.dice}}<span class="hero-create-die SCRPG" draggable="true" data-creation-drag="die" data-creation-drag-key="{{die}}" title="Drag {{label}} onto a trait’s die rating">{{scrpgDieLabel die true}}</span>{{/each}}
-        </div>{{/if}}
+        </div>{{/if}}{{/unless}}
         <button type="button" data-action="roll" {{#if busy}}disabled{{/if}}>Roll {{roll.formula}} to Chat</button>
-        <p>This does not make a choice for the Hero.</p>
+        {{#if assignmentTransfer.archetype}}<p>Use one die result or add any two to find a choice on the Archetypes chart (Core Rulebook, p. 72). Rolling does not apply an Archetype.</p>
+        {{else}}<p>This does not make a choice for the Hero.</p>{{/if}}
       </section>
       {{/if}}
     </main>
