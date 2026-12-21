@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -533,6 +535,27 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     for (const villainPage of ["front","back","setup"]) {
         assert.doesNotMatch(renderVillain({...villainData, villainPage, editable: false}), /data-npc-action=/);
     }
+    if (process.env.SCRPG_CHROMIUM_PATH) {
+        const css=JSON.parse(await readFile(new URL("../system.json",import.meta.url),"utf8")).styles
+            .map(path=>'<link rel="stylesheet" href="'+new URL("../"+path,import.meta.url).href+'">');
+        if (process.env.SCRPG_FOUNDRY_CSS) css.unshift('<link rel="stylesheet" href="'+pathToFileURL(process.env.SCRPG_FOUNDRY_CSS).href+'">');
+        const extended=renderVillain({...villainData,villainPage:"back",statusSlots:villainData.statusSlots.map(
+            (slot,index)=>index===2 ? {...slot,description:slot.description.repeat(9)} : slot)});
+        const dir=await mkdtemp(join(tmpdir(),"scrpg-villain-layout-"));
+        try {
+            const file=join(dir,"fixture.html");
+            const markup={archetype:extended,health:healthCombat,manual:manualCombat};
+            await writeFile(file,'<!doctype html><meta charset="utf-8">'+css.join("")+
+                '<style>body{display:block;overflow:auto}main{box-sizing:border-box}</style>'+
+                Object.entries(markup).map(([mode,form])=>'<main class="application scrpg-npc" data-mode="'+mode+'">'+form+'</main>').join("")+
+                '<output id="villain-proof">PENDING</output><script>('+String(checkVillainCombatGeometry)+')()</script>');
+            const stdout=execFileSync(process.env.SCRPG_CHROMIUM_PATH,["--headless","--disable-gpu",
+                "--user-data-dir="+join(dir,"profile"),"--allow-file-access-from-files","--window-size=1000,950",
+                "--virtual-time-budget=4500","--dump-dom",pathToFileURL(file).href],
+                {encoding:"utf8",timeout:14000,maxBuffer:2**22,windowsHide:true});
+            assert.equal(stdout.match(/<output id="villain-proof">([^<]*)<\/output>/)?.[1],"PASS");
+        } finally {await rm(dir,{recursive:true,force:true,maxRetries:4,retryDelay:150});}
+    }
     if (process.env.SCRPG_VILLAIN_PREVIEW_HTML) {
         const css = await Promise.all(["hero-book-lettering.css","fonts/polymath/polymath.css","npc.css","villain-book.css","hero-layouts.css","compact-modifiers.css"].map(path =>
             '<link rel="stylesheet" href="' + new URL("../dist/" + path, import.meta.url).href + '">'));
@@ -576,6 +599,44 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.match(overview, /name="system.notes"[^>]+>Existing notes/);
     assert.doesNotMatch(lieutenant, /system\.wounds/);
 });
+
+async function checkVillainCombatGeometry() {
+    await document.fonts.ready;
+    const failures=[];
+    const rect=el=>el.getBoundingClientRect();
+    const near=(a,b)=>Math.abs(a-b)<2;
+    for (const width of [790,480]) for (const pane of document.querySelectorAll("[data-mode]")) {
+        pane.style.cssText="position:relative;width:"+width+"px;height:auto;";
+        const mode=pane.dataset.mode;
+        const grid=pane.querySelector(".villain-top-grid");
+        const [power,quality,status]=grid.children;
+        const p=rect(power),q=rect(quality),s=rect(status),g=rect(grid);
+        const fail=reason=>failures.push(width+" "+mode+" "+reason);
+        if(!near(p.width,q.width)) fail("unequal trait widths");
+        if(width>610 && (!near(p.top,s.top) || p.width<g.width*.30 || s.width>g.width*.38)) fail("desktop proportions");
+        if(width<610 && (s.top<q.bottom || !near(s.width,g.width))) fail("narrow layout");
+        const rows=[...status.querySelectorAll(".villain-status-description")];
+        const dice=[...status.querySelectorAll(".villain-status-rating")];
+        if(rows.length!==(mode==="manual"?1:3) || dice.length!==rows.length) fail("row count");
+        for (let i=0;i<rows.length;i++) {
+            const row=rect(rows[i]),rating=rect(dice[i]);
+            if(!near(row.top,rating.top) || !near(row.bottom,rating.bottom) || row.height<68) fail("row pairing and height");
+            const glyph=dice[i].querySelector(".scrpg-polymath-die");
+            if(parseFloat(getComputedStyle(glyph).fontSize)<28) fail("die glyph size");
+        }
+        if(mode==="archetype") {
+            const desc=status.querySelector(".villain-status-select small");
+            const style=getComputedStyle(desc);
+            if(desc.clientHeight<35 || desc.scrollHeight<=desc.clientHeight || style.webkitLineClamp!=="4") fail("long text and peek");
+            const last=dice.at(-1).querySelector("details");
+            last.open=false;
+            last.querySelector("summary").click();
+            const option=last.querySelector('[data-book-die="d12"]');
+            if(!last.open || rect(option).width<60 || rect(option).right>s.right+1) fail("die menu");
+        }
+    }
+    document.querySelector("#villain-proof").textContent=failures.join("; ") || "PASS";
+}
 
 const staged = process.env.SCRPG_PRIVATE_TEST_ROOT;
 

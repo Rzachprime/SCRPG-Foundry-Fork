@@ -122,6 +122,7 @@
           </div>
         </div>
         <h3 class="villain-caption villain-status-dice-title">Status Dice</h3>
+        <div class="villain-status-rows">
         {{#if (eq statusSource "manual")}}
           <label class="villain-status-description villain-manual-status"><span>Current Status</span>
             <select data-scrpg-local data-villain-manual-die aria-label="Manual Status die" {{#unless editable}}disabled{{/unless}}>
@@ -129,7 +130,7 @@
             </select>
           </label>
           <div class="villain-status-rating villain-manual-rating">
-            <span>{{scrpgDieLabel activeStatusDie true}}</span><small>Current Status {{activeStatusDie}}</small>
+            <span class="villain-manual-glyph">{{scrpgDieLabel activeStatusDie true}}</span><small>Current Status {{activeStatusDie}}</small>
           </div>
         {{else if (eq statusSource "health")}}
           {{#each healthStatusRows}}
@@ -140,7 +141,6 @@
             {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=dieType label=name zone=zone allowEdit=@root.editable npcAction="health-die"}}
           </div>
           {{/each}}
-          {{#unless activeStatusDie}}<p class="villain-status-help npc-empty">No Status die for the current Health band.</p>{{/unless}}
         {{else}}
           {{#each statusSlots}}
           <div class="villain-status-description" {{#if selected}}data-active="true"{{/if}}>
@@ -163,6 +163,11 @@
             {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=dieType label=pickerLabel itemId=id allowEdit=@root.editable npcAction="villain-die"}}
           </div>
           {{/each}}
+        {{/if}}
+        </div>
+        {{#if (eq statusSource "health")}}
+          {{#unless activeStatusDie}}<p class="villain-status-help npc-empty">No Status die for the current Health band.</p>{{/unless}}
+        {{else if (eq statusSource "archetype")}}
           {{#if editable}}<button type="button" class="villain-add-status" data-npc-action="add-status">+ Add Status</button>{{/if}}
         {{/if}}
       </section>

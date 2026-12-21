@@ -22,6 +22,12 @@
                         {{/each}}
                     </select>
                 </label>
+                {{#if upgradeHealth}}
+                <label><span>Upgrade Health</span>
+                    <input type="number" min="0" max="9999" step="1" data-item-upgrade-health
+                        value="{{upgradeHealth.value}}" {{#unless editable}}disabled{{/unless}}>
+                </label>
+                {{/if}}
             </div>
             <div>
                 <div class="scrpg-ability-item-caption">{{localize "SCRPG.abilities.icon"}}</div>

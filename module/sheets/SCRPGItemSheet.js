@@ -6,6 +6,8 @@ import { decorateAbilityText } from "./ability-text.js";
 import { wireAbilityEditor } from "./ability-editor.js";
 import {abilityAutomationEditorView,wireAbilityAutomationEditor} from "./ability-automation-editor.js";
 
+import { isUpgradeHealth, villainUpgradeHealth } from "../villain-upgrade-health.js";
+
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
 const descriptionViews = ["Archetype", "Background", "EnvironmentTwist", "MinionFormSheet",
@@ -45,6 +47,7 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
             data.traitBindings = describeAbilityBindings(item.actor,item);
             data.abilityAutomation = abilityAutomationEditorView(this);
             data.inherentBoostEditor = inherentBoostEditorView(this);
+            data.upgradeHealth = villainUpgradeHealth(item);
         }
         if (item.type === "heroMinion") data.availableMinionForms = item.actor?.items.filter(entry => entry.type === "minionForm") ?? [];
         if (item.type === "minionForm") data.showMinionFormBonus = !item.actor || ["hero","summon"].includes(item.actor.type);
@@ -61,6 +64,21 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
         if (this.item.type === "ability") {
             wireAbilityAutomationEditor(this,element.querySelector("[data-ability-automation-editor]"));
             wireInherentBoostEditor(this,element.querySelector("[data-inherent-boost-editor]"));
+            element.querySelector("[data-item-upgrade-health]")?.addEventListener("change",async event=>{
+                const field=event.currentTarget;
+                if (!this.isEditable || !this.item.isOwner || !villainUpgradeHealth(this.item)) return;
+                const value=field.valueAsNumber;
+                try {
+                    if (field.value==="") {
+                        if (this.item.flags?.scrpg?.upgradeHealth != null) await this.item.unsetFlag("scrpg","upgradeHealth");
+                        else field.value=villainUpgradeHealth(this.item)?.value ?? "";
+                    } else if (isUpgradeHealth(value)) await this.item.setFlag("scrpg","upgradeHealth",value);
+                    else throw new Error("Upgrade Health must be a whole number from 0 to 9999.");
+                } catch (error) {
+                    ui.notifications.warn(error.message);
+                    field.value=villainUpgradeHealth(this.item)?.value ?? "";
+                }
+            });
         }
         const textField = {power:"description", quality:"description", ability:"gameText"}[this.item.type];
         if (textField && (this.item.type === "ability" || game.settings.get("scrpg", "heroSheetLayout") === "book")) {

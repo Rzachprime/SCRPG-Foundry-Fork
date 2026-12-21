@@ -2,9 +2,10 @@
 import { normalizeSearch } from "./compendium-browser-index.js";
 import { villainHealth } from "./npcs/rules.js";
 import { prepareDroppedAbility } from "./ability-bindings.js";
-import { VILLAIN_STEPS, CORE_APPROACH_DICE, CORE_UPGRADE_HEALTH } from "./villain-creation-steps.js";
+import { VILLAIN_STEPS, CORE_APPROACH_DICE } from "./villain-creation-steps.js";
 import { distinctVillainEntries, observesVillainDocument, villainAbilitiesFor, villainCreationCatalog,
     villainCreationKind, villainCreationRow, VILLAIN_DICE } from "./villain-creation-catalog.js";
+import { isUpgradeHealth, villainUpgradeHealth, villainUpgradeHealthSummary, villainHealthExtra } from "./villain-upgrade-health.js";
 export { villainCreationCatalog, villainCreationKind };
 
 const DEFAULT_BUILD = {approachHealth:0,archetypeHealth:0,heroCount:4,upgradeHealth:0};
@@ -91,7 +92,6 @@ export function villainBuildProfile(row,doc) {
     const name=normalizeSearch(row.name);
     const assignment=core && row.kind==="villainApproach" && Object.hasOwn(CORE_APPROACH_DICE,name)
         ? CORE_APPROACH_DICE[name].map(dice=>dice.map(d=>"d"+d)) : null;
-    const upgrade=normalizeSearch(row.category);
     return {...row,
         isTemplate:["villainApproach","villainArchetype"].includes(row.kind),
         health:Number.isSafeInteger(doc.system?.health) ? doc.system.health : null,
@@ -99,8 +99,7 @@ export function villainBuildProfile(row,doc) {
         statuses:(Array.isArray(flags.statusRows) ? flags.statusRows : [])
             .filter(r=>typeof r?.name==="string" && VILLAIN_DICE.includes(r.die)),
         assignment, powers:assignment?.[0], qualities:assignment?.[1],
-        upgradeHealth:core && row.kind==="Upgrade" && Object.hasOwn(CORE_UPGRADE_HEALTH,upgrade)
-            ? CORE_UPGRADE_HEALTH[upgrade] : null
+        upgradeHealth:villainUpgradeHealth(doc)?.value ?? null
     };
 }
 
@@ -194,12 +193,17 @@ function buildWizard({ApplicationV2,HandlebarsApplicationMixin}) {
             const row=sources.find(row=>row.uuid===selected);
             const profile=row ? villainBuildProfile(row,await this.resolve(row.uuid)) : null;
             const offers=villainAbilitiesFor(unique,profile,this.step);
+            const upgradeSummary=this.step==="health" ? villainUpgradeHealthSummary(actor.items) : null;
+            const extraHealth=upgradeSummary ? villainHealthExtra(actor,upgradeSummary) : 0;
             return {...parent,actorName:actor.name,step, current,profile, offers,
                 tabs:VILLAIN_STEPS.map(entry=>({...entry,active:entry===step})),
                 options:sources.map(entry=>({...entry,active:entry.uuid===selected})), search:this.searches.get(this.step),
                 concept:this.step==="concept", traits:this.step==="approach", finish:this.step==="finish",
                 health:this.step==="health", dice:VILLAIN_DICE, system,
-                build:{...DEFAULT_BUILD,...system.villainBuild},feedback:this.feedback
+                build:{...DEFAULT_BUILD,...system.villainBuild},feedback:this.feedback,upgradeSummary,extraHealth,
+                upgradeTotal:upgradeSummary ? upgradeSummary.total+extraHealth : 0,
+                legacyUpgradeNotice:upgradeSummary?.tracked && actor.flags?.scrpg?.villainHealthExtra == null
+                    && system.villainBuild?.upgradeHealth > 0 && system.villainBuild.upgradeHealth !== upgradeSummary.total
             };
         }
 
@@ -207,6 +211,27 @@ function buildWizard({ApplicationV2,HandlebarsApplicationMixin}) {
             super._onRender(context,options);
             bindVillainCreationPanel(this.element.querySelector(".villain-create-wizard"),this.sheet,
                 value=>this.searches.set(this.step,value));
+            this.unbindUpgradeHealth?.();
+            this.unbindUpgradeHealth=null;
+            const extra=this.element.querySelector("[data-health-extra]");
+            if (extra) {
+                const refresh=()=>{
+                    const summary=villainUpgradeHealthSummary(this.sheet.actor.items);
+                    const total=this.element.querySelector("[data-upgrade-health-total]");
+                    total.value=summary.total+(Number.isSafeInteger(extra.valueAsNumber) ? extra.valueAsNumber : 0);
+                    const detail=this.element.querySelector("[data-upgrade-health-detail]");
+                    detail.textContent=summary.detail || "No upgrades with Health values on this sheet.";
+                    const unknown=this.element.querySelector("[data-upgrade-health-unknown]");
+                    unknown.hidden=!summary.untracked.length;
+                    unknown.textContent=summary.untracked.length ? "Needs a Health value: "+summary.untracked.join(", ") : "";
+                };
+                extra.addEventListener("input",refresh);
+                const hooks=["createItem","updateItem","deleteItem"].map(event=>[
+                    event,Hooks.on(event,item=>{ if (item.parent===this.sheet.actor) refresh(); })
+                ]);
+                this.unbindUpgradeHealth=()=>hooks.forEach(([event,id])=>Hooks.off(event,id));
+                refresh();
+            }
             if (this.resetScroll) {
                 for (const selector of [".villain-create-options",".hero-create-detail",".window-content"]) {
                     const pane=this.element.querySelector(selector);
@@ -215,6 +240,12 @@ function buildWizard({ApplicationV2,HandlebarsApplicationMixin}) {
                 this.resetScroll=false;
                 this.element.querySelector("[data-action='villainStep'][aria-pressed='true']")?.focus({preventScroll:true});
             }
+        }
+
+        _onClose(options) {
+            this.unbindUpgradeHealth?.();
+            this.unbindUpgradeHealth=null;
+            super._onClose(options);
         }
 
         switchStep(step) {
@@ -267,11 +298,17 @@ function buildWizard({ApplicationV2,HandlebarsApplicationMixin}) {
 
         saveHealth() {
             if (this.step!=="health") return;
-            const build=Object.fromEntries(Object.keys(DEFAULT_BUILD).map(key=>[key,
+            const build=Object.fromEntries(Object.keys(DEFAULT_BUILD).filter(key=>key!=="upgradeHealth").map(key=>[key,
                 this.element.querySelector("[data-health='"+key+"']").value]));
+            const extra=this.element.querySelector("[data-health-extra]").value;
             const fill=this.element.querySelector("[data-health-fill]").checked;
             return this.change(async()=>{
-                await this.sheet.actor.update(villainHealthPatch(build,this.sheet.actor.system.wounds,fill));
+                const value=extra.trim()==="" ? 0 : Number(extra);
+                if (!isUpgradeHealth(value)) throw new Error("Additional upgrade Health must be a whole number from 0 to 9999.");
+                const summary=villainUpgradeHealthSummary(this.sheet.actor.items);
+                build.upgradeHealth=summary.total+value;
+                await this.sheet.actor.update({...villainHealthPatch(build,this.sheet.actor.system.wounds,fill),
+                    "flags.scrpg.villainHealthExtra":value});
                 return "Saved Health to the Combat page.";
             });
         }

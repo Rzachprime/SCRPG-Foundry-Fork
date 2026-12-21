@@ -7,6 +7,7 @@ import {join} from "node:path";
 import {pathToFileURL} from "node:url";
 import {execFileSync} from "node:child_process";
 import {distinctVillainEntries, villainCreationRow} from "../module/villain-creation-catalog.js";
+import {villainUpgradeHealthSummary,villainHealthExtra} from "../module/villain-upgrade-health.js";
 import {VILLAIN_STEPS} from "../module/villain-creation-steps.js";
 import {applyVillainSelection, bindVillainCreationPanel, villainCreationKind, villainCreationCatalog, villainHealthPatch} from "../module/villain-creation.js";
 test("Villain categories exclude Hero traits and private packs", async () => {
@@ -61,12 +62,18 @@ test("native Villain source drop, toolbar and Dossier Browse buttons open the wi
  assert.deepEqual(writes[0],{"system.approach":"Example","system.villainBuild.approachHealth":20});
  await loaded.app.switchStep("health");
  sheet.actor.system.wounds={value:12,max:30};
- const inputs={approachHealth:"20",archetypeHealth:"-5",heroCount:"4",upgradeHealth:"10"};
+ const upgrade=(id,name,category)=>({id,name,type:"ability",flags:{scrpg:{villainGroup:"Upgrade",source:"Core Rulebook",category}}});
+ sheet.actor.items=[upgrade("a","Villainous Vehicle","Villainous Vehicle"),upgrade("b","Bombard","Villainous Vehicle")];
+ assert.equal((await loaded.app.render()).context.upgradeTotal,15);
+ const inputs={approachHealth:"20",archetypeHealth:"-5",heroCount:"4"};
  loaded.app.element={querySelector(selector){
+    if(selector==="[data-health-extra]") return {value:"5"};
     return selector==="[data-health-fill]" ? {checked:false} : {value:inputs[selector.split("'")[1]]};
  }};
  await loaded.app.saveHealth();
- assert.equal(writes[1]["system.wounds.max"],45);
+ assert.equal(writes[1]["system.wounds.max"],55);
+ assert.equal(writes[1]["system.villainBuild.upgradeHealth"],20);
+ assert.equal(writes[1]["flags.scrpg.villainHealthExtra"],5);
  assert.equal(writes[1]["system.wounds.value"],12);
  const template=await readFile(new URL("../templates/sheets/villain-npc.hbs",import.meta.url),"utf8");
  for(const [label,step] of [["Alias","concept"],["Approach","approach"],["Archetype","archetype"],["Status Basis","archetype"]])
@@ -122,6 +129,37 @@ test("Health adds the four book inputs and does not heal by default",()=>{
  assert.equal(villainHealthPatch(build,{value:44})["system.wounds.value"],40);
  assert.equal(villainHealthPatch(build,{value:3},true)["system.wounds.value"],40);
  assert.throws(()=>villainHealthPatch({...build,heroCount:""},{value:10}));
+});
+
+test("Upgrade Health counts packages once, distinguishes zero from unknown, and removes deleted upgrades",()=>{
+ const make=(id,name,flags={},extra={})=>({id,name,type:"ability",system:{aux:"villain"},...extra,
+     flags:{scrpg:{villainGroup:"Upgrade",source:"Core Rulebook",...flags}}});
+ const rows=[
+    make("vehicle","Villainous Vehicle",{category:"Villainous Vehicle"}),
+    make("bombard","Bombard",{category:"Villainous Vehicle"}),
+    make("shield","Defense Shield",{category:"Defense Shield"}),
+    make("repair","Reestablish Shield",{category:"Defense Shield"}),
+    make("power","Power Upgrade",{category:"Power Upgrade"}),
+    make("quality","Quality Upgrade",{category:"Quality Upgrade"}),
+    make("archive","Vampiric Aura",{upgradeHealth:10,upgradePackage:"Drudge: Vampiric Aura"}),
+    make("archive-copy","Vampiric Aura",{upgradeHealth:10,upgradePackage:"Drudge: Vampiric Aura"}),
+    make("star","Star Field",{source:"Supplement",upgradeHealth:6}),
+    make("home","Homebrew",{upgradeHealth:null}),
+    make("unknown","Rules saying 40 Health",{upgradeHealth:-10}),
+    make("master","Mastery",{villainGroup:"Mastery",upgradeHealth:90})
+ ];
+ const full=villainUpgradeHealthSummary(rows);
+ assert.equal(full.tracked,6);
+ assert.equal(full.total,71);
+ assert.deepEqual(full.untracked,["Homebrew","Rules saying 40 Health"]);
+ assert.equal(villainUpgradeHealthSummary(rows.slice(1)).total,71);
+ assert.equal(villainUpgradeHealthSummary(rows.slice(2)).total,56);
+ const conflicts=villainUpgradeHealthSummary([...rows,make("conflict","Collision",{upgradeHealth:12,upgradePackage:"Drudge: Vampiric Aura"})]);
+ assert.equal(conflicts.total,61);
+ assert.ok(conflicts.untracked.includes("Drudge: Vampiric Aura (conflicting values)"));
+ assert.equal(villainHealthExtra({system:{villainBuild:{upgradeHealth:20}}},full),0);
+ assert.equal(villainHealthExtra({system:{villainBuild:{upgradeHealth:20}}},villainUpgradeHealthSummary([])),20);
+ assert.equal(villainHealthExtra({flags:{scrpg:{villainHealthExtra:5}},system:{villainBuild:{upgradeHealth:20}}},villainUpgradeHealthSummary([])),5);
 });
 
 const appRoot=process.env.FOUNDRY_APP_ROOT, browser=process.env.SCRPG_CHROMIUM_PATH;

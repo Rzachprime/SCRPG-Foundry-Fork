@@ -43,7 +43,7 @@
         {{#if profile.isTemplate}}<p><strong>Health contribution:</strong> {{profile.health}}</p>{{/if}}
         {{#if (eq step.id "upgrades")}}
         {{#if (eq profile.upgradeHealth null)}}<p>Check the source for this upgrade’s Health contribution.</p>
-        {{else}}<p><strong>Upgrade Health:</strong> +{{profile.upgradeHealth}}. Enter it once per upgrade in the Health step, not once per ability.</p>{{/if}}
+        {{else}}<p><strong>Upgrade Health:</strong> +{{profile.upgradeHealth}}. Included automatically when this upgrade is on the sheet.</p>{{/if}}
         {{/if}}
         {{#if profile.assignment}}
         <div class="villain-create-assignment SCRPG">
@@ -106,8 +106,13 @@
           <label>Approach Health <input type="number" min="0" step="1" data-health="approachHealth" value="{{build.approachHealth}}"></label>
           <label>Archetype adjustment <input type="number" step="1" data-health="archetypeHealth" value="{{build.archetypeHealth}}"></label>
           <label>Number of heroes <input type="number" min="0" step="1" data-health="heroCount" value="{{build.heroCount}}"></label>
-          <label>Total Upgrade Health <input type="number" min="0" step="1" data-health="upgradeHealth" value="{{build.upgradeHealth}}"></label>
+          <label>Total Upgrade Health <input type="number" value="{{upgradeTotal}}" data-upgrade-health-total readonly></label>
+          <label>Additional Upgrade Health <input type="number" min="0" max="9999" step="1" data-health-extra value="{{extraHealth}}"></label>
         </div>
+        <p>Add only Health not already counted from upgrades below.</p>
+        <p data-upgrade-health-detail aria-live="polite"></p>
+        <p data-upgrade-health-unknown hidden></p>
+        {{#if legacyUpgradeNotice}}<p>Previously saved Upgrade Health: {{build.upgradeHealth}}. Move any amount not counted from your items into Additional Upgrade Health.</p>{{/if}}
         <p>On sheet: {{system.wounds.value}} / {{system.wounds.max}} Health.</p>
         <label class="villain-create-check"><input type="checkbox" data-health-fill> Set current Health to the new maximum</label>
         <div class="villain-create-actions"><button type="button" data-action="villainHealth">Calculate &amp; Apply Health</button></div>
