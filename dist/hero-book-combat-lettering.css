@@ -413,3 +413,15 @@
     color: var(--scrpg-comic-ink);
     border-color: var(--scrpg-comic-accent);
 }
+
+/* Red Ability titles stay readable on both the main Powers and Auxiliary sheets. */
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
+    .red-abilities > .scrpg-tier-title {
+    color:#000;
+    background:
+        linear-gradient(to right, transparent, #fff6f47d 58%, #fff6f4),
+        radial-gradient(circle, #8f233929 .68px, transparent 1.03px) 0 0 / 5px 5px,
+        #efc5cc;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
+    .red-abilities .ability-item-child:nth-child(2) { color:#000; }

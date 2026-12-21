@@ -109,6 +109,7 @@ test("Chromium paints distinct vitals and scoped comic print on rendered light P
         +'if(style(".mod-item[aria-pressed=true].green-abilities").outlineStyle!=="solid"||!root.querySelector(".add-ability").offsetWidth)fail.push(id+" selection or controls lost");'
         +'if(id==="aux"&&(style(".scrpg-aux-mode-yellow .ability-table").backgroundImage===style(".scrpg-aux-mode-red .ability-table").backgroundImage||!style(".scrpg-aux-mode-red h4").backgroundImage.includes("radial-gradient")))fail.push(id+" in-frame print missing");}'
         +'if(id==="aux"&&(!style(".scrpg-aux-mode-red .ability-table").backgroundImage.includes("radial-gradient")||style(".scrpg-aux-mode-red .ability-table").backgroundColor!=="rgb(238, 223, 225)"))fail.push(id+" muted tier lost print or muted tint");'
+        +'if(id==="aux"&&(style(".red-abilities .scrpg-tier-title").color!=="rgb(0, 0, 0)"||!style(".red-abilities .scrpg-tier-title").backgroundImage.includes("radial-gradient")||style(".red-abilities .ability-item-child:nth-child(2)").color!=="rgb(0, 0, 0)"))fail.push(id+" Red headings lose black ink or quiet print");'
         +'}'
         +'if(document.querySelector("#out [aria-current=true]"))fail.push("Out incorrectly highlighted");'
         +'document.getElementById("result").textContent=fail.join("; ")||"OK";};</script>';

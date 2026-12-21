@@ -141,6 +141,19 @@
 .scrpg-power-dice-options > span[draggable] { cursor: grab; }
 
 /* Red choices keep the entire category visible and expand one reading panel beneath it. */
+.scrpg-hero-creation .hero-create-red {
+    --red-heading-paper:#fff6f4;
+    --red-heading-tint:#efc5cc;
+}
+.scrpg-hero-creation .hero-create-red :is(.hero-create-red-group > h3, .hero-create-red-preview .hero-create-profile,
+    .hero-create-red-options button) {
+    color:#000;
+    text-shadow:none;
+    background:
+        linear-gradient(to right, transparent, #fff6f47d 58%, var(--red-heading-paper)),
+        radial-gradient(circle, #8f233929 .68px, transparent 1.03px) 0 0 / 5px 5px,
+        var(--red-heading-tint);
+}
 .scrpg-hero-creation .hero-create-red-group {
     min-width:0;
     padding:.35rem;
@@ -151,9 +164,6 @@
     margin:0 0 .3rem;
     padding:.18rem .38rem;
     border:0;
-    color:#fff;
-    background:radial-gradient(#45132368 1px,transparent 1.3px) 0 0/6px 6px,
-        linear-gradient(100deg,#ab374d,var(--hero-create-red) 75%);
     font:1.25rem "SCRPG Bangers",Impact,sans-serif;
     letter-spacing:.04em;
 }
@@ -168,10 +178,11 @@
 .scrpg-hero-creation .hero-create-red-options button {
     display:flex;align-items:center;justify-content:space-between;gap:.25rem;
     width:100%;min-height:1.85rem;line-height:1.15;text-align:left;
-    white-space:normal;overflow-wrap:anywhere;padding:.24rem .36rem;background:#fff;
+    white-space:normal;overflow-wrap:anywhere;padding:.24rem .36rem;
+    --red-heading-tint:#f8e1e5;
 }
 .scrpg-hero-creation .hero-create-red-options button[aria-expanded="true"] {
-    background:#f2d9df;
+    --red-heading-tint:#edb9c4;
     border-color:var(--hero-create-red);
     box-shadow:inset 3px 0 var(--hero-create-red);
 }
@@ -182,9 +193,8 @@
     background:#fffefa;
     overflow-wrap:anywhere;
 }
-.scrpg-hero-creation .hero-create-red-preview .hero-create-profile { background:#f2d9df; }
 .scrpg-hero-creation .hero-create-red-preview h4 {
-    margin:0;font:1.45rem "SCRPG Bangers",Impact,sans-serif;letter-spacing:.04em;
+    color:#000;margin:0;font:1.45rem "SCRPG Bangers",Impact,sans-serif;letter-spacing:.04em;
 }
 .scrpg-hero-creation .hero-create-red-preview header small { display:block; }
 .scrpg-hero-creation .hero-create-red-description { padding:.5rem; }
