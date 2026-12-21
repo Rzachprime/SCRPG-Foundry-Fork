@@ -1,4 +1,4 @@
-import {attackModifiers,bindAttackBuilder,initialAttackModifierRows} from "./combat-attack-builder.js";
+import {attackModifiers,bindAttackBuilder,effectRowLabels,initialAttackModifierRows} from "./combat-attack-builder.js";
 
 export const DAMAGE_PARTS=Object.freeze([
     {key:"primary",label:"Primary",rank:"mid",primary:true,enabled:true},
@@ -22,6 +22,7 @@ export function combatEffectDraftView(draft,kindNames,current) {
     const allowed=[...new Set(draft.kinds)].filter(kind=>typeof kind==="string" && Object.hasOwn(kindNames,kind));
     if (!allowed.length) return null;
     const kind=allowed.includes(current?.kind) ? current.kind : allowed[0];
+    const rowKinds=Object.entries(effectRowLabels).map(([value,label])=>({value,label,selected:value===allowed[0]}));
     const ranks=diceRanks.map((rank,index)=>({...rank,amount:draft.ranked[index]}));
     const modifiers=attackModifiers(draft.modifiers);
     const initialRows=initialAttackModifierRows(modifiers,draft.selectedModifierIds,draft.borneExtraAttacks);
@@ -35,7 +36,7 @@ export function combatEffectDraftView(draft,kindNames,current) {
     const initialDamage=kind==="damage" && current?.kind === kind ? current.amount : adjustedMid;
     const bounded = Number.isSafeInteger(draft.borneExtraAttacks) && draft.borneExtraAttacks>11;
     return {kind,kinds:allowed.map(value=>({value,label:kindNames[value],selected:value===kind})),
-        ranks,attackMode:(draft.attackBuilder || selected.size) && kind==="damage" ? "builder" : "single",
+        ranks,rowKinds,initialEffectKind:allowed[0],attackMode:(compound || draft.attackBuilder || (selected.size && kind==="damage")) ? "builder" : "single",
         modifiers, selectedModifiers, modifierTotal, compound, initialModifierRows:JSON.stringify(initialRows),
         attackCountTruncated:bounded,singleAmount:initialDamage,
         damageParts:DAMAGE_PARTS.map(part=>({...part,
@@ -82,12 +83,13 @@ export function bindCombatEffectEditor(element) {
         section.querySelectorAll("input,select").forEach(field=>{field.disabled=!active;});
     }
     function sync() {
-        const isDamage=choice.value==="damage";
+        const building=mode.value==="builder";
+        const isDamage=!building && choice.value==="damage";
         const separated=isDamage && mode.value==="multiple";
         setSection(damage,isDamage);
-        setSection(modifier,!isDamage);
+        setSection(modifier,!building && !isDamage);
         setSection(single,isDamage && mode.value==="single");
-        if (builder) setSection(builder,isDamage && mode.value==="builder");
+        if (builder) setSection(builder,building);
         setSection(multiple,separated);
         for (const part of multiple.querySelectorAll("[data-effect-part]")) {
             const check=part.querySelector("[data-effect-enable]");

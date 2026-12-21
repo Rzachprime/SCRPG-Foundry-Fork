@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {attacksFromFields} from "../module/combat-attack-builder.js";
+import {attacksFromFields,effectsFromFields,effectRowLabels} from "../module/combat-attack-builder.js";
 import {TaskCheck} from "../module/dice.js";
 
 test("same rank can power multiple attacks but each signed modifier can be placed once",()=>{
@@ -34,4 +34,18 @@ test("the actual roll stores both selected and available signed modifiers before
         assert.deepEqual(result.flags.scrpg.combatEffectDraft.modifiers.map(({id,value})=>[id,value]),[["selected",3],["available",-2]]);
         assert.deepEqual(result.flags.scrpg.combatEffectDraft.ranked,[9,6,2]);
     } finally {delete globalThis.game;delete globalThis.foundry;}
+});
+
+test("mixed rows calculate action amounts from one snapshot and reject reuse of a modifier",()=>{
+    const draft={ranked:[10,6,2],modifiers:[{id:"bonus",value:2}]};
+    const row=(kind,adjustment=0,modifiers=[])=>({kind,ranks:["mid"],adjustment,modifiers,persistent:true,exclusive:true});
+    const read=rows=>effectsFromFields({attackRows:JSON.stringify(rows)},draft);
+    assert.deepEqual(Object.keys(effectRowLabels),["damage","boost","hinder","defend","overcome","recover"]);
+    assert.deepEqual(read([row("damage",0,["bonus"]),row("boost",6),row("hinder",2),row("defend"),row("overcome"),row("recover",-7)])
+        .map(({kind,amount,persistent,exclusive})=>[kind,amount,persistent,exclusive]),[
+        ["damage",8,false,false],["boost",4,true,true],["hinder",3,true,true],
+        ["defend",6,false,false],["overcome",6,false,false],["recover",0,false,false]]);
+    assert.equal(read([row("boost",0,["bonus"]),row("hinder",0,["bonus"])]),null);
+    assert.equal(read([row("invalid")]),null);
+    assert.equal(read([row(undefined)])[0].kind,"damage");
 });

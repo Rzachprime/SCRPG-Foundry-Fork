@@ -1,3 +1,5 @@
+export const effectRowLabels=Object.freeze({damage:"Attack",boost:"Boost",hinder:"Hinder",defend:"Defend",overcome:"Overcome",recover:"Recover (Heal)"});
+const resultAmount=(kind,total)=>total<=0 ? 0 : kind==="boost" || kind==="hinder" ? total>=12 ? 4 : total>=8 ? 3 : total>=4 ? 2 : 1 : total;
 const ranks = ["max", "mid", "min"];
 const maxAttacks = 12;
 const chipMime = "application/x-scrpg-attack-modifier";
@@ -33,7 +35,7 @@ export function initialAttackModifierRows(modifiers, selectedIds = [], borneExtr
     return rows;
 }
 
-export function attacksFromFields(fields, draft) {
+function parseRows(fields,draft,mixed) {
     if (typeof fields?.attackRows !== "string" || fields.attackRows.length > 15000) return null;
     let rows;
     try { rows = JSON.parse(fields?.attackRows ?? ""); } catch { return null; }
@@ -47,6 +49,8 @@ export function attacksFromFields(fields, draft) {
         if (!row || !Array.isArray(row.ranks) || !row.ranks.length || !Array.isArray(row.modifiers)
             || row.ranks.some(rank => !ranks.includes(rank)) || new Set(row.ranks).size !== row.ranks.length
             || !validNumber(row.adjustment,-10000,10000)) return null;
+        const kind = mixed && Object.hasOwn(row,"kind") ? row.kind : "damage";
+        if (!Object.hasOwn(effectRowLabels,kind)) return null;
         let total = row.ranks.reduce((sum,rank) => sum + draft.ranked[ranks.indexOf(rank)],0) + row.adjustment;
         for (const id of row.modifiers) {
             if (used.has(id) || !mods.has(id)) return null;
@@ -58,10 +62,13 @@ export function attacksFromFields(fields, draft) {
             total += mod.value;
         }
         if (total > 10000) return null;
-        results.push({number:results.length+1,ranks:ranks.filter(rank => row.ranks.includes(rank)),amount:Math.max(0,total)});
+        results.push({number:results.length+1,ranks:ranks.filter(rank => row.ranks.includes(rank)),amount:resultAmount(kind,total),...(mixed ? {kind,persistent:(kind==="boost" || kind==="hinder") && row.persistent===true,exclusive:(kind==="boost" || kind==="hinder") && row.exclusive===true} : {})});
     }
     return results;
 }
+
+export const attacksFromFields=(fields,draft)=>parseRows(fields,draft,false);
+export const effectsFromFields=(fields,draft)=>parseRows(fields,draft,true);
 
 export function bindAttackBuilder(root) {
     const builder = root.querySelector("[data-effect-builder]");
@@ -85,21 +92,24 @@ export function bindAttackBuilder(root) {
         const all = rows();
         add.disabled = all.length >= maxAttacks;
         payload.value = JSON.stringify(all.map((row,index) => {
-            row.querySelector("legend").textContent = "Attack #"+(index+1);
+            const kind=row.querySelector("[data-effect-row-kind]").value;
+            row.querySelector("legend").textContent = "Effect #"+(index+1);
+            const modifiers=row.querySelector("[data-effect-row-modifiers]");
+            modifiers.hidden=kind!=="boost" && kind!=="hinder";
             row.querySelector("[data-attack-remove]").disabled = all.length===1;
             const dice = [...row.querySelectorAll("[data-attack-rank]:checked")];
             const chips = [...row.querySelectorAll("[data-attack-chip]")];
             const adjustment = row.querySelector("[data-attack-adjustment]").valueAsNumber;
             const total = dice.reduce((sum,die)=>sum+Number(die.dataset.amount),0)
                 + chips.reduce((sum,chip)=>sum+Number(chip.dataset.amount),0) + adjustment;
-            row.querySelector("output").value = dice.length && Number.isFinite(total) ? (total > 0 ? String(total) : "No effect") : "-";
-            return {ranks:dice.map(die=>die.dataset.attackRank),modifiers:chips.map(chip=>chip.dataset.attackChip),adjustment};
+            row.querySelector("output").value = dice.length && Number.isFinite(total) ? (total > 0 ? String(resultAmount(kind,total)) : "No effect") : "-";
+            return {kind,persistent:row.querySelector("[data-effect-row-persistent]").checked,exclusive:row.querySelector("[data-effect-row-exclusive]").checked,ranks:dice.map(die=>die.dataset.attackRank),modifiers:chips.map(chip=>chip.dataset.attackChip),adjustment};
         }));
         for (const chip of choices.values()) {
             const select = chip.querySelector("select");
             const assignedTo = chip.closest("[data-attack-row]")?.dataset.attackRow;
             select.replaceChildren(new Option("Unassigned",""));
-            all.forEach((row,index)=>select.add(new Option("Attack #"+(index+1),row.dataset.attackRow)));
+            all.forEach((row,index)=>select.add(new Option("Effect #"+(index+1),row.dataset.attackRow)));
             select.value = assignedTo ?? "";
         }
     }
@@ -108,6 +118,8 @@ export function bindAttackBuilder(root) {
         if (rows().length >= maxAttacks) return;
         const row = template.cloneNode(true);
         row.dataset.attackRow = String(++next);
+        const action = row.querySelector("[data-effect-row-kind]");
+        action.value = rows().length ? "damage" : builder.dataset.initialEffectKind || "damage";
         list.append(row);
         sync();
         return row;
@@ -139,6 +151,7 @@ export function bindAttackBuilder(root) {
         if (event.target.matches("[data-attack-adjustment],[data-attack-rank]")) sync();
     });
     builder.addEventListener("change",event=>{
+        if (event.target.matches("[data-effect-row-kind],[data-effect-row-persistent],[data-effect-row-exclusive]")) return sync();
         if (!event.target.matches("[data-attack-assign]")) return;
         move(event.target.closest("[data-attack-chip]"),rowById(event.target.value));
         if (event.isTrusted) event.target.focus();
