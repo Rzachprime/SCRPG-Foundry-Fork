@@ -21,7 +21,7 @@ const WINDOW_TEMPLATE = "systems/scrpg/templates/apps/hero-creation.hbs";
 const PRINCIPLE_TEMPLATE = "systems/scrpg/templates/apps/hero-creation-principle.hbs";
 const POWER_DICE_TEMPLATE = "systems/scrpg/templates/chat/hero-creation-dice.hbs";
 const PROCEDURAL_NOTES = {
-    backgrounds:"Choose the indicated Qualities, then drag each assignment die onto a Quality on your Hero sheet.",
+    backgrounds:"Choose manually or roll two d10s. The total is previewed first; either die is also a valid choice.",
     powerSources:"Use the dice from the chosen Background. Check the source’s guidance for which traits and abilities to add.",
     archetypes:"Use the dice from the chosen Power Source. Follow the guidance for any required traits or special choices.",
     personalities:"Apply a Personality to set the Hero’s Status dice, Out ability, and backstory Quality. Check the effect on any existing choices.",
@@ -39,6 +39,25 @@ function nextDiceFor(profile) {
     return profile?.type==="archetypes" && profile.sourceKey==="core rulebook" ? ["d10","d10"] : [];
 }
 const dieRows = dice => diceList(dice).map(die => ({die,label:die.toUpperCase()}));
+const BACKGROUND_QUALITIES = /^(?:any )?(?:Mental|Physical|Information|Social)(?: or (?:Mental|Physical|Information|Social))*$/i;
+function backgroundChoices(eligibility) {
+    return string(eligibility).split(/,\s*/u).flatMap(entry => {
+        if (!entry) return [];
+        if (BACKGROUND_QUALITIES.test(entry)) {
+            return entry.replace(/^any /i,"").split(/ or /i).map(category=>({label:category+" Quality"}));
+        }
+        const required=/\s*\(required\)$/i.test(entry);
+        return [{label:entry.replace(/\s*\(required\)$/i,""),required}];
+    });
+}
+function coreBackgroundResults(tables,values) {
+    const table=tables.find(group=>group.type==="backgrounds" && group.page===48
+        && group.rows.some(row=>row.sourceKey==="core rulebook"));
+    return values.flatMap(value=>{
+        const matches=(table?.rows ?? []).filter(row=>row.rollIndex===value && row.sourceKey==="core rulebook");
+        return matches.length===1 ? [{value,name:matches[0].name,uuid:matches[0].uuid}] : [];
+    });
+}
 function traitRows(catalog,profile) {
     const recommendations=heroCreationTraits(catalog,profile);
     const list = (rows, suggested, traitType) => {
@@ -107,7 +126,10 @@ function sourceRef(row) {
 function sourceRender(profile) {
     if (!profile) return null;
     const status = profile.statusDie;
+    const choices=profile.type==="backgrounds" ? backgroundChoices(profile.eligibility) : [];
     return {...profile, ref:sourceRef(profile), assignment:dieRows(profile.assignmentDice),
+        choices, requiredChoices:choices.filter(row=>row.required).map(row=>row.label).join(", "),
+        coreBackground:profile.type==="backgrounds" && profile.sourceKey==="core rulebook",
         nextDice:dieRows(nextDiceFor(profile)),
         status:status && Object.entries(status).filter(([,die])=>DIE_TYPES.includes(die))
             .map(([zone,die])=>({zone,die})),
@@ -242,6 +264,7 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             this.dragRows=new Map([...visibleSourceRows,...visible,...traits.power,...traits.quality].map(row=>[row.uuid || row.id,row]));
             const roll=this.rollOptions(profile);
             const redGroups=this.tab==="red" ? await this.prepareRedGroups(catalog) : [];
+            const backgrounds=this.tab==="backgrounds";
             return {...parent, name:this.actor.name, fromUnlinkedToken:this.fromUnlinkedToken, tab:this.tab, tabs:TABS.map(item=>({...item,active:item.id===this.tab})),
                 red:this.tab==="red", redGroups, personality:this.tab==="personalities", note:PROCEDURAL_NOTES[this.tab],
                 options:visibleSourceRows.map(row=>({...row,active:row.uuid===this.focusedUuid,ref:sourceRef(row)})),
@@ -252,11 +275,13 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
                 unresolved:Array.isArray(offers.unresolved) ? offers.unresolved.length : offers.unresolved,
                 selectedCount:selectedAbilities.length, hasAbilityRows:visible.length>0,
                 canAssign:this.tab!=="red" && this.tab!=="personalities",
+                backgrounds, assignOtherDice:!backgrounds,
+                backgroundRoll:backgrounds ? this.backgroundRoll : null,
                 usePowers:this.tab==="powerSources" || this.tab==="archetypes",
                 useQualities:this.tab!=="red" && this.tab!=="personalities",
-                assignmentDice:dieRows(this.assignmentDice(profile)),
+                assignmentDice:dieRows(this.assignmentDice()),
                 powerDice:dieRows(this.powerSourceDiceProfile(profile)?.nextStepDice),
-                manualDice:dieRows(DIE_TYPES), traits, roll, initialRoll:this.tab==="backgrounds", problems:catalog.warnings ?? [], busy:this.busy,
+                manualDice:dieRows(DIE_TYPES), traits, roll, problems:catalog.warnings ?? [], busy:this.busy,
                 result:this.feedback};
         }
 
@@ -266,8 +291,7 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             return (this.catalog?.[category] ?? []).find(row=>row.name===name);
         }
 
-        assignmentDice(profile) {
-            if (this.tab==="backgrounds") return profile?.assignmentDice ?? [];
+        assignmentDice() {
             if (this.tab==="powerSources") return this.appliedProfile("backgrounds")?.nextStepDice ?? [];
             if (this.tab==="archetypes") return this.appliedProfile("powerSources")?.nextStepDice ?? [];
             return [];
@@ -536,9 +560,10 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             if (!opts) return;
             return this.perform(async()=>{
                 const roll=await new foundry.dice.Roll(opts.formula).evaluate();
+                const faceValues=roll.dice.flatMap(die=>die.results).filter(record=>record.active!==false).map(record=>record.result);
+                if (mode==="background") return this.previewBackgroundRoll(roll,faceValues);
                 const matches=this.deps.rollTable(this.catalog[opts.target] ?? [],this.profile);
                 const totalChoices=exactTableNames(matches,roll.total);
-                const faceValues=roll.dice.flatMap(die=>die.results).filter(record=>record.active!==false).map(record=>record.result);
                 const alternativeValues=[...new Set(faceValues.flatMap((n,i)=>[n,...faceValues.slice(i+1).map(right=>n+right)]))];
                 const alternativeChoices=[...new Set(alternativeValues.flatMap(value=>exactTableNames(matches,value)
                     .map(name=>`${value}: ${name}`)))];
@@ -549,6 +574,23 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
                     flavor:escape(`Hero Creation: ${opts.label} (${opts.formula}).${reference}`)});
                 return `${opts.label} dice posted to chat. No choice was applied.`;
             });
+        }
+
+        async previewBackgroundRoll(roll,faceValues) {
+            const catalog=distinctHeroCreationOptions(this.catalog.backgrounds ?? []);
+            const tables=this.deps.rollTable(catalog);
+            const values=[...new Set([roll.total,...faceValues])];
+            const choices=coreBackgroundResults(tables,values);
+            const preview=choices.find(row=>row.value===roll.total);
+            const options=choices.map(row=>`${row.value}: ${row.name}`).join("; ");
+            const flavor=options ? `Background choices: ${options}.` : "Use the Core Rulebook Backgrounds table (p. 48).";
+            await roll.toMessage({speaker:foundry.documents.ChatMessage.getSpeaker({actor:this.actor}),flavor:escape(flavor)});
+            this.backgroundRoll={summary:`${faceValues.join(" + ")} = ${roll.total}`,choices};
+            if (!preview) return "No visible Core Background matches the total. Nothing was applied.";
+            this.selected.clear();
+            this.focusedDocument=null;
+            this.focusedUuid=preview.uuid;
+            return `Previewing ${preview.name} from the total. Nothing was applied.`;
         }
 
         _onClose(options) {

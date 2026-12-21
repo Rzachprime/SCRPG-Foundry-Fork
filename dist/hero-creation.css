@@ -218,3 +218,15 @@
     font-size: .72rem;
     font-weight: 700;
 }
+
+.scrpg-hero-creation :is(.hero-create-step-intro,.hero-create-background-results) {
+    display:flex; align-items:center; flex-wrap:wrap; gap:.35rem .6rem;
+}
+.scrpg-hero-creation .hero-create-step-intro .hero-create-intro {flex:1 1 16rem}
+.scrpg-hero-creation .hero-create-step-intro button {margin-inline-start:auto}
+.scrpg-hero-creation :is(.hero-create-step-intro,.hero-create-background-results) button {
+    background:#f9e3c7; border:1px solid var(--hero-create-edge); padding:.15rem .55rem;
+}
+.scrpg-hero-creation .hero-create-background-assignment {display:grid; gap:.33rem}
+.scrpg-hero-creation .hero-create-background-assignment ul {padding-inline-start:1.3rem}
+.scrpg-hero-creation .hero-create-rulebook-ref {font-size:.91em}

@@ -64,8 +64,15 @@ test("Hero creation window wires real catalog and native apply entry points with
     const duplicatePower=item("power-copy","Strength","power",{category:"Athletic",source:"Core Rulebook"},{dieType:"d4"});
     const duplicateQuality=item("quality-copy","History","quality",{category:"Information",source:"Core Rulebook"},{dieType:"d4"});
     const baseline={source:"Sentinel Comics RPG Core Rulebook",page:51,referenceChartPage:48,rollIndex:18};
-    const background=item("bg","Traveler","backgrounds",{...baseline,eligibility:"History or any Information quality",
-        assignmentDice:["d8","d10"],nextStepDice:["d10","d10"],principleCategory:"Responsibility"});
+    const background=item("bg","Upper Class","backgrounds",{...baseline,page:49,rollIndex:1,eligibility:"Fitness, Persuasion, any Mental",
+        assignmentDice:["d10","d8"],nextStepDice:["d10","d8","d8"],principleCategory:"Responsibility"});
+    const struggling=item("struggling","Struggling","backgrounds",{...baseline,page:50,rollIndex:3,
+        eligibility:"Banter, Criminal Underworld Info, any Physical",assignmentDice:["d8","d6","d6"]});
+    const medical=item("medical","Medical","backgrounds",{...baseline,page:52,rollIndex:13,
+        eligibility:"Medicine (Required), Finesse, Science, Technology, any Mental",assignmentDice:["d10","d8","d6"]});
+    const military=item("military","Military","backgrounds",{...baseline,page:52,rollIndex:10,
+        eligibility:"Leadership, Self-Discipline, any Physical",assignmentDice:["d10","d8"]});
+    const nonCore=item("supplement","Custom Background","backgrounds",{...baseline,source:"A Supplement",rollIndex:13});
     const archetype=item("arch","Guardian","archetypes",{...baseline,referenceChartPage:72});
     const personality=item("pers","Curious","personality",{...baseline,referenceChartPage:100,customQualityDie:"d8"},
         {statusDie:{green:"d6",yellow:"d8",red:"d10"},out:"<p>Assist.</p>"});
@@ -77,7 +84,7 @@ test("Hero creation window wires real catalog and native apply entry points with
     const red2=item("red2","Rally","ability",{category:"Mental",audience:"hero"},{aux:"red",type:"A",gameText:"<p>Second effect.</p>"});
     const custom=item("my-custom","My Custom Move","ability",{custom:true},{aux:"green",type:"A",gameText:"<p>Custom text.</p>"});
     const source=item("src","Training","powerSources",{...baseline,referenceChartPage:56,nextStepDice:["d10","d6"],abilityIds:[red1.id]});
-    const worldItems=new Map([power,quality,duplicatePower,duplicateQuality,background,archetype,personality,duplicatePersonality,principle,unrelated,red1,red2,custom,source].map(i=>[i.id,i]));
+    const worldItems=new Map([power,quality,duplicatePower,duplicateQuality,background,struggling,medical,military,nonCore,archetype,personality,duplicatePersonality,principle,unrelated,red1,red2,custom,source].map(i=>[i.id,i]));
     const hero={id:"OwnedHero",name:"Preview Hero",type:"hero",isOwner:true,canUserModify:()=>true,
         system:{personality:"Former",statusDie:{green:"d4",yellow:"d4",red:"d4"}},items:[],
         async update(data){updates.push(data);for(const [k,v] of Object.entries(data)) this.system[k.split(".").at(-1)]=v;},
@@ -106,12 +113,12 @@ test("Hero creation window wires real catalog and native apply entry points with
         ux:{TextEditor:{implementation:{async enrichHTML(value,options){assert.equal(options.secrets,false);return value;}}}},
         handlebars:{async renderTemplate(path,data){return path.endsWith("hero-creation-dice.hbs")?diceCard(data):choose(data);}}},
         dice:{Roll:class {constructor(formula){this.formula=formula;}
-            async evaluate(){this.total=18;this.dice=[{results:[{result:10},{result:8}]}];return this;}
+            async evaluate(){this.total=13;this.dice=[{results:[{result:10},{result:3}]}];return this;}
             async toMessage({speaker,flavor}){rolls.push({formula:this.formula,speaker,flavor});}}},
         documents:{ChatMessage:{getSpeaker:()=>({actor:hero.id}),async create(data){posts.push(data);return data;}}},utils:{escapeHTML:s=>s}};
     try {
         const app=await openHeroCreationWizard(hero,{source:background});
-        assert.equal(app.context.profile.name,"Traveler");
+        assert.equal(app.context.profile.name,"Upper Class");
         const token={id:hero.id,type:"hero",isOwner:true,isToken:true,token:{baseActor:hero},
             update(){assert.fail("The token-local copy must never be changed");}};
         let click;
@@ -136,7 +143,7 @@ test("Hero creation window wires real catalog and native apply entry points with
         await dispatch("archetypes");
         assert.equal(app.context.currentField,"Archetype");
         await dispatch("backgrounds");
-        assert.equal(app.context.profile.name,"Traveler");
+        assert.equal(app.context.profile.name,"Upper Class");
         assert.equal(updates.length,0);
         const html=render(app.context);
         assert.match(html,/Choose a Responsibility Principle/);
@@ -144,13 +151,18 @@ test("Hero creation window wires real catalog and native apply entry points with
         assert.equal(app.context.traits.quality.filter(row=>row.name==="History").length,1);
         const history=app.context.traits.quality.find(row=>row.name==="History");
         assert.ok(html.includes('data-creation-trait-key="'+history.uuid+'"'));
-        assert.match(html,/class="hero-create-source-label">Traveler - Core Rulebook page 51<\/span>/);
-        assert.match(html,/<summary>Manual Dice<\/summary>/);
+        assert.match(html,/class="hero-create-source-label">Upper Class - Core Rulebook page 49<\/span>/);
+        assert.doesNotMatch(html,/<summary>Manual Dice<\/summary>|Suggested assignment dice/);
+        assert.match(html,/Roll Background \(2d10\)[\s\S]*class="hero-create-source-list"/);
+        assert.match(html,/Printed Quality Choices[\s\S]*Fitness[\s\S]*Persuasion[\s\S]*Mental Quality[\s\S]*Assign Dice to Selections[\s\S]*Choose 2 eligible Qualities[\s\S]*Core Rulebook/);
+        const section=html.match(/aria-label="Background Quality assignment">([\s\S]*?)<\/div>\s*<p class="hero-create-rulebook-ref"/)?.[1];
+        assert.ok(section);
+        assert.deepEqual([...section.matchAll(/data-creation-drag-key="(d\d+)"/g)].map(m=>m[1]),["d10","d8"]);
         assert.match(html,/Post Power Source Dice to Chat/);
         assert.doesNotMatch(html,/Optional Roll: Power Source/);
         assert.doesNotMatch(html,/Manual die chips/);
         await app.applyProfile();
-        assert.equal(updates[0]["system.background"],"Traveler");
+        assert.equal(updates[0]["system.background"],"Upper Class");
         await app.choosePrinciple();
         assert.match(popup,/Principle of Responsibility/);
         assert.doesNotMatch(popup,/Unrelated Principle/);
@@ -159,18 +171,29 @@ test("Hero creation window wires real catalog and native apply entry points with
         await app.addTrait(history.uuid);
         assert.equal(hero.items.filter(i=>i.name==="History").length,2);
         const before=updates.length;
-        await app.rollNext("background");
+        await actions.roll.call(app,{}, {dataset:{creationRoll:"background"}});
         assert.equal(updates.length,before);
         assert.equal(rolls[0].formula,"2d10");
+        assert.equal(app.context.profile.name,"Medical");
+        assert.equal(hero.system.background,"Upper Class");
+        assert.match(rolls[0].flavor,/13: Medical; 10: Military; 3: Struggling/);
+        assert.doesNotMatch(rolls[0].flavor,/Custom Background/);
+        assert.match(render(app.context),/Medicine[\s\S]*required[\s\S]*Choose 3 eligible Qualities/);
+        await actions.source.call(app,{}, {dataset:{creationUuid:struggling.uuid}});
+        assert.equal(app.context.profile.name,"Struggling");
+        assert.match(render(app.context),/Choose 3 eligible Qualities/);
+        assert.equal(updates.length,before);
+        await actions.source.call(app,{}, {dataset:{creationUuid:background.uuid}});
         await app.postPowerSourceDice();
         assert.equal(rolls.length,1);
         assert.equal(updates.length,before);
-        assert.deepEqual(posts[0].flags.scrpg.powerSourceAssignmentDice,["d10","d10"]);
+        assert.deepEqual(posts[0].flags.scrpg.powerSourceAssignmentDice,["d10","d8","d8"]);
         assert.match(posts[0].content,/data-power-source-die-index="0"[\s\S]*data-power-source-die-index="1"/);
         await app.switchTab("powerSources");
         await app.postPowerSourceDice();
-        assert.deepEqual(posts[1].flags.scrpg.powerSourceAssignmentDice,["d10","d10"]);
-        assert.match(rolls[0].flavor,/Traveler/);
+        assert.deepEqual(posts[1].flags.scrpg.powerSourceAssignmentDice,["d10","d8","d8"]);
+        await actions.source.call(app,{}, {dataset:{creationUuid:source.uuid}});
+        assert.match(render(app.context),/<summary>Manual Dice<\/summary>/);
         const personalityApp=await openHeroCreationWizard(hero,{source:personality});
         assert.equal(personalityApp,app);
         assert.match(render(app.context),/Backstory Quality/);
