@@ -1,4 +1,4 @@
-import {attackModifiers,bindAttackBuilder,effectRowLabels,initialAttackModifierRows} from "./combat-attack-builder.js";
+import {attackModifiers,bindAttackBuilder,effectBuilderModifiers,effectRowLabels,initialAttackModifierRows} from "./combat-attack-builder.js";
 
 export const DAMAGE_PARTS=Object.freeze([
     {key:"primary",label:"Primary",rank:"mid",primary:true,enabled:true},
@@ -24,8 +24,20 @@ export function combatEffectDraftView(draft,kindNames,current) {
     const kind=allowed.includes(current?.kind) ? current.kind : allowed[0];
     const rowKinds=Object.entries(effectRowLabels).map(([value,label])=>({value,label,selected:value===allowed[0]}));
     const ranks=diceRanks.map((rank,index)=>({...rank,amount:draft.ranked[index]}));
-    const modifiers=attackModifiers(draft.modifiers);
-    const initialRows=initialAttackModifierRows(modifiers,draft.selectedModifierIds,draft.borneExtraAttacks);
+    const modifiers=effectBuilderModifiers(draft);
+    const initialRows=initialAttackModifierRows(draft.modifiers,draft.selectedModifierIds,draft.borneExtraAttacks);
+    const initialKinds=initialRows.map(()=>allowed[0]);
+    const sceneMods=modifiers.filter(mod=>mod.action);
+    if (sceneMods.length) {
+        for (const kind of allowed) if (!initialKinds.includes(kind) && initialKinds.length<12) {
+            initialKinds.push(kind);
+            initialRows.push([]);
+        }
+        for (const mod of sceneMods) {
+            const index=mod.action==="all" ? 0 : initialKinds.findIndex(kind=>(kind==="damage" ? "attack" : kind)===mod.action);
+            if (index>=0) initialRows[index].push(mod.id);
+        }
+    }
     const selected = new Set(initialRows.flat());
     const selectedModifiers=modifiers.filter(modifier=>selected.has(modifier.id));
     const modifierTotal=selectedModifiers.reduce((sum,modifier)=>sum+modifier.value,0);
@@ -36,8 +48,8 @@ export function combatEffectDraftView(draft,kindNames,current) {
     const initialDamage=kind==="damage" && current?.kind === kind ? current.amount : adjustedMid;
     const bounded = Number.isSafeInteger(draft.borneExtraAttacks) && draft.borneExtraAttacks>11;
     return {kind,kinds:allowed.map(value=>({value,label:kindNames[value],selected:value===kind})),
-        ranks,rowKinds,initialEffectKind:allowed[0],attackMode:(!["damage","boost","hinder"].includes(kind) || compound || draft.attackBuilder || (selected.size && kind==="damage")) ? "builder" : "single",
-        modifiers, selectedModifiers, modifierTotal, compound, initialModifierRows:JSON.stringify(initialRows),
+        ranks,rowKinds,initialEffectKind:allowed[0],attackMode:(sceneMods.length || !["damage","boost","hinder"].includes(kind) || compound || draft.attackBuilder || (selected.size && kind==="damage")) ? "builder" : "single",
+        modifiers, selectedModifiers, modifierTotal, compound,hasSceneMods:sceneMods.length>0, initialModifierRows:JSON.stringify(initialRows), initialEffectKinds:JSON.stringify(initialKinds),
         attackCountTruncated:bounded,singleAmount:initialDamage,
         damageParts:DAMAGE_PARTS.map(part=>({...part,
             amount:part.primary ? initialDamage : ranks.find(rank=>rank.value===part.rank).amount,
@@ -85,8 +97,8 @@ export function bindCombatEffectEditor(element) {
     }
     function sync() {
         const damageKind=choice.value==="damage";
-        const manualAllowed=damageKind || choice.value==="boost" || choice.value==="hinder";
-        for (const option of mode.options) option.disabled=option.value==="single" ? !manualAllowed : option.value==="multiple" && !damageKind;
+        const manualAllowed=!mode.hasAttribute("data-scene-builder-only") && (damageKind || choice.value==="boost" || choice.value==="hinder");
+        for (const option of mode.options) option.disabled=option.value==="single" ? !manualAllowed : option.value==="multiple" && (!damageKind || !manualAllowed);
         if (!manualAllowed || (!damageKind && mode.value==="multiple")) mode.value="builder";
         const building=mode.value==="builder";
         if (kindField) kindField.hidden=building;

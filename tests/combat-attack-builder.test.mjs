@@ -1,3 +1,4 @@
+import {combatEffectDraftView} from "../module/combat-effect-parts.js";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {attacksFromFields,effectsFromFields,effectRowLabels} from "../module/combat-attack-builder.js";
@@ -48,4 +49,19 @@ test("mixed rows calculate action amounts from one snapshot and reject reuse of 
     assert.equal(read([row("boost",0,["bonus"]),row("hinder",0,["bonus"])]),null);
     assert.equal(read([row("invalid")]),null);
     assert.equal(read([row(undefined)])[0].kind,"damage");
+});
+
+test("scene conditions seed once into the matching effect and cannot be copied or used for another action",()=>{
+    const draft={kinds:["damage","boost"],ranked:[10,7,3],modifiers:[],
+        sceneMods:[{id:"scene-all",name:"Wind",action:"all",value:-2},{id:"scene-boost",name:"Morale",action:"boost",value:1}]};
+    const view=combatEffectDraftView(draft,effectRowLabels,null);
+    assert.deepEqual(JSON.parse(view.initialEffectKinds),["damage","boost"]);
+    assert.deepEqual(JSON.parse(view.initialModifierRows),[["scene-all"],["scene-boost"]]);
+    assert.equal(view.attackMode,"builder");
+    const fields=(first,second)=>({attackRows:JSON.stringify([
+        {kind:"damage",ranks:["mid"],adjustment:0,modifiers:first},
+        {kind:"boost",ranks:["mid"],adjustment:0,modifiers:second}])});
+    assert.deepEqual(effectsFromFields(fields(["scene-all"],["scene-boost"]),draft).map(row=>row.amount),[5,3]);
+    assert.equal(effectsFromFields(fields(["scene-boost"],[]),draft),null);
+    assert.equal(effectsFromFields(fields(["scene-all"],["scene-all"]),draft),null);
 });

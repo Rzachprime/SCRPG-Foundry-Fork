@@ -1,3 +1,4 @@
+import {sceneModsForRoll} from "./scene-mods.js";
 import {borneOfConflictExtraAttacks,heroRollModifiers,needsManualPenaltyReview,spendHeroRollModifiers} from "./hero-roll-modifiers.js";
 import {attackModifiers} from "./combat-attack-builder.js";
 import {calculatedAbilityEffects} from "./ability-automation.js";
@@ -40,6 +41,10 @@ export async function TaskCheck(actor = null, pool = null) {
     const modifiers = attackModifiers(allMods);
     const selectedModifierIds = hero ? attackModifiers(selectedmods).map(item => item.id) : [];
     const borneExtraAttacks = hero ? borneOfConflictExtraAttacks(pool?.abilityItem,modifiers) : null;
+    const basicKind = ({Attack:"damage",Boost:"boost",Hinder:"hinder",Defend:"defend",Overcome:"overcome",Recover:"recover"})[pool?.basicAction];
+    const effectKinds = pool?.effectKinds ?? (basicKind ? [basicKind] : []);
+    const actionNames = effectKinds.map(kind=>kind==="damage" ? "attack" : kind);
+    const conditions = sceneModsForRoll(actor,pool?.basicAction ? [pool.basicAction] : actionNames);
     const messageTemplate = "systems/scrpg/templates/chat/mainroll.hbs";
 
     //Sets the roll formula and rolls it
@@ -80,6 +85,7 @@ export async function TaskCheck(actor = null, pool = null) {
         type: type,
         coloring: coloring,
         selectedmods: selectedmods,
+        sceneMods: diceresults.length===3 ? conditions.map(mod=>({...mod,signed:mod.value>0 ? "+"+mod.value : String(mod.value)})) : [],
         singleAbilityDie:diceresults.length===1,
         bonus: bonus,
         penalty: penalty
@@ -96,11 +102,11 @@ export async function TaskCheck(actor = null, pool = null) {
     if (pool?.environmentTwist) render += await renderEnvironmentTwist(pool.environmentTwist);
     if (pool?.abilityItem) render += await renderAbilityCard(pool.abilityItem);
 
-    const basicEffect = pool?.basicAction ? basicCombatEffect(pool.basicAction,diceresults,selectedmods) : null;
-    const basicKind = ({Attack:"damage",Boost:"boost",Hinder:"hinder",Defend:"defend",Overcome:"overcome",Recover:"recover"})[pool?.basicAction];
-    const effectKinds = pool?.effectKinds ?? (basicKind ? [basicKind] : []);
+    const sceneMods = diceresults.length===3 ? conditions : [];
+    const effectiveMods = [...selectedmods,...sceneMods.map(({value})=>({system:{value}}))];
+    const basicEffect = pool?.basicAction ? basicCombatEffect(pool.basicAction,diceresults,effectiveMods) : null;
     const effectDraft = effectKinds.length && diceresults.length===3 ? {kinds:effectKinds,
-        ranked:diceresults.map(die=>die.total), rankedFaces:diceresults.map(die=>die.faces), modifiers, selectedModifierIds, borneExtraAttacks, attackBuilder:Boolean(pool?.abilityItem), label:pool.effectLabel ?? basicEffect?.label ?? pool.basicAction ?? "Combat effect"} : null;
+        ranked:diceresults.map(die=>die.total), rankedFaces:diceresults.map(die=>die.faces), modifiers, sceneMods, selectedModifierIds, borneExtraAttacks, attackBuilder:Boolean(pool?.abilityItem), label:pool.effectLabel ?? basicEffect?.label ?? pool.basicAction ?? "Combat effect"} : null;
     let messageData = {
         speaker: foundry.documents.ChatMessage.getSpeaker(pool ? { actor } : undefined),
         content: render,
@@ -108,7 +114,12 @@ export async function TaskCheck(actor = null, pool = null) {
         ...(effectDraft ? {flags:{scrpg:{combatEffectDraft:effectDraft,...(basicEffect ? {combatEffect:basicEffect} : {})}}} : {})
     };
 
-    const effects=pool?.abilityPlan ? calculatedAbilityEffects(pool.abilityPlan,diceresults.map(die=>die.total),selectedmods.length) : null;
+    const effects=pool?.abilityPlan && !sceneMods.length ? calculatedAbilityEffects(pool.abilityPlan,diceresults.map(die=>die.total),selectedmods.length) : null;
+    if (sceneMods.length && pool?.abilityItem) messageData.content += "<p>Scene modifiers apply. Review their assignments in Post Effect before posting results.</p>";
+    if (sceneMods.length && !effectKinds.length) {
+        const adjusted=diceresults[1].total+sceneMods.reduce((sum,mod)=>sum+mod.value,0);
+        messageData.content += "<p>Mid with Scene modifiers: "+adjusted+".</p>";
+    }
     if (pool?.abilityPlan?.effects.length && selectedmods.length) {
         messageData.content += "<p>Modifiers were selected. Resolve this ability's effects manually.</p>";
     }

@@ -54,6 +54,12 @@
 
     {{!-- Displays used Mods in roll --}}
     {{> "systems/scrpg/templates/chat/partials/modDisplay.hbs"}}
+    {{#if sceneMods.length}}
+    <section class="scrpg-scene-roll-mods" aria-label="Scene modifiers">
+        <strong>Scene modifiers</strong>
+        <ul>{{#each sceneMods}}<li>{{signed}} {{name}}{{#unless (eq action "all")}} ({{action}}){{/unless}}</li>{{/each}}</ul>
+    </section>
+    {{/if}}
 
     {{!-- Roll result displayed in order of Max, Mid and Min --}}
     <dl class="scrpg-comic-dice" aria-label="Roll results">

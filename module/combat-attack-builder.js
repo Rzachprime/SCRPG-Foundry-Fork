@@ -20,6 +20,14 @@ export function attackModifiers(items) {
     return [...mods.values()];
 }
 
+const sceneAction = kind => kind==="damage" ? "attack" : kind;
+export function effectBuilderModifiers(draft) {
+    const scene = Array.isArray(draft?.sceneMods) ? draft.sceneMods.filter(mod=>typeof mod?.id==="string" &&
+        mod.id.startsWith("scene-") && ["all",...Object.keys(effectRowLabels).map(sceneAction)].includes(mod.action)) : [];
+    const own = attackModifiers(draft?.modifiers).filter(mod=>!scene.some(row=>row.id===mod.id));
+    return [...own,...attackModifiers(scene).map(mod=>({...mod,action:scene.find(row=>row.id===mod.id).action}))];
+}
+
 export function initialAttackModifierRows(modifiers, selectedIds = [], borneExtraAttacks = null) {
     const all = attackModifiers(modifiers);
     const ids = new Set(Array.isArray(selectedIds) ? selectedIds : []);
@@ -41,7 +49,7 @@ function parseRows(fields,draft,mixed) {
     try { rows = JSON.parse(fields?.attackRows ?? ""); } catch { return null; }
     if (!Array.isArray(rows) || !rows.length || rows.length > maxAttacks
         || draft?.ranked?.length !== 3 || !draft.ranked.every(die => validNumber(die,1,12))) return null;
-    const mods = new Map(attackModifiers(draft.modifiers).map(mod => [mod.id, mod]));
+    const mods = new Map(effectBuilderModifiers(draft).map(mod => [mod.id, mod]));
     const exclusiveSigns = new Set();
     const used = new Set();
     const results = [];
@@ -55,6 +63,7 @@ function parseRows(fields,draft,mixed) {
         for (const id of row.modifiers) {
             if (used.has(id) || !mods.has(id)) return null;
             const mod = mods.get(id);
+            if (mod.action && mod.action!=="all" && mod.action!==sceneAction(kind)) return null;
             const sign = Math.sign(mod.value);
             if (mod.exclusive && exclusiveSigns.has(sign)) return null;
             if (mod.exclusive) exclusiveSigns.add(sign);
@@ -83,7 +92,12 @@ export function bindAttackBuilder(root) {
     let next = 0;
     const rows = () => [...list.children];
     const rowById = id => rows().find(row => row.dataset.attackRow === id);
+    const accepts = (chip,row) => {
+        const action=chip.dataset.sceneAction;
+        return !row || !action || action==="all" || action===sceneAction(row.querySelector("[data-effect-row-kind]").value);
+    };
     const move = (chip,row) => {
+        if (!accepts(chip,row)) return sync();
         (row?.querySelector("[data-attack-tray]") ?? pool).append(chip);
         sync();
     };
@@ -109,7 +123,7 @@ export function bindAttackBuilder(root) {
             const select = chip.querySelector("select");
             const assignedTo = chip.closest("[data-attack-row]")?.dataset.attackRow;
             select.replaceChildren(new Option("Unassigned",""));
-            all.forEach((row,index)=>select.add(new Option("Effect #"+(index+1),row.dataset.attackRow)));
+            all.forEach((row,index)=>{if (accepts(chip,row)) select.add(new Option("Effect #"+(index+1),row.dataset.attackRow));});
             select.value = assignedTo ?? "";
         }
     }
@@ -128,8 +142,11 @@ export function bindAttackBuilder(root) {
     let initial = [[]];
     try { initial = JSON.parse(builder.dataset.initialModifierRows ?? "[[]]"); }
     catch { /* An older roll has no initial assignments. */ }
-    for (const ids of initial.slice(0,maxAttacks)) {
+    let initialKinds=[];
+    try { initialKinds=JSON.parse(builder.dataset.initialEffectKinds ?? "[]"); } catch { /* Older roll. */ }
+    for (const [index,ids] of initial.slice(0,maxAttacks).entries()) {
         const row = addRow();
+        if (Object.hasOwn(effectRowLabels,initialKinds[index])) row.querySelector("[data-effect-row-kind]").value=initialKinds[index];
         for (const id of ids) {
             const chip = choices.get(id);
             if (chip) row.querySelector("[data-attack-tray]").append(chip);
@@ -151,7 +168,12 @@ export function bindAttackBuilder(root) {
         if (event.target.matches("[data-attack-adjustment],[data-attack-rank]")) sync();
     });
     builder.addEventListener("change",event=>{
-        if (event.target.matches("[data-effect-row-kind],[data-effect-row-persistent],[data-effect-row-exclusive]")) return sync();
+        if (event.target.matches("[data-effect-row-kind]")) {
+            const row=event.target.closest("[data-attack-row]");
+            for (const chip of row.querySelectorAll("[data-attack-chip]")) if (!accepts(chip,row)) pool.append(chip);
+            return sync();
+        }
+        if (event.target.matches("[data-effect-row-persistent],[data-effect-row-exclusive]")) return sync();
         if (!event.target.matches("[data-attack-assign]")) return;
         move(event.target.closest("[data-attack-chip]"),rowById(event.target.value));
         if (event.isTrusted) event.target.focus();
