@@ -299,6 +299,17 @@
         radial-gradient(circle, color-mix(in srgb, var(--scrpg-comic-accent) 40%, transparent) .8px, transparent 1.24px) 0 0 / 5px 5px,
         var(--scrpg-comic-tint);
 }
+/* One slow left-to-right print pass. Ability rows let the card's dots show through,
+   so empty spaces and columns don't restart or cut off the pattern. */
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) :is(
+    .ability-table,.scrpg-book-status-title,.scrpg-book-health-title,.scrpg-aux-abilities > h4,
+    .scrpg-health-range, :is(.status-dice,.scrpg-aux-status-line) :is(.scrpg-book-die-trigger,.scrpg-book-die-readonly,.status-die-update,.health-box:not(.scrpg-health-range))
+) {
+    --scrpg-comic-quiet-print:
+        linear-gradient(to right, transparent, color-mix(in srgb, var(--scrpg-comic-paper) 48%, transparent) 58%, var(--scrpg-comic-paper)),
+        radial-gradient(circle, color-mix(in srgb, var(--scrpg-comic-accent) 25%, transparent) .68px, transparent 1.03px) 0 0 / 5px 5px,
+        color-mix(in srgb, var(--scrpg-comic-tint) 70%, var(--scrpg-comic-paper));
+}
 .SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
     :is(.green-abilities,.green-status-background,.scrpg-book-die-green,.scrpg-aux-mode-green),
 .SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) .scrpg-combat-mods .mods th:nth-child(2) {
@@ -320,7 +331,7 @@
 
 .SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
     :is(.status-dice,.scrpg-aux-status-line) :is(.scrpg-book-die-trigger,.scrpg-book-die-readonly,.status-die-update,.health-box:not(.scrpg-health-range)) {
-    background: var(--scrpg-comic-halftone);
+    background: var(--scrpg-comic-quiet-print);
     color: var(--scrpg-comic-ink);
 }
 .SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) select.status-die-update option {
@@ -330,12 +341,12 @@
 /* Paint only the fill of the masked burst, not its outline or editable maximum. */
 @supports (clip-path: polygon(0 0, 100% 0, 50% 100%)) {
     .SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) .scrpg-health-range::after {
-        background: var(--scrpg-comic-halftone);
+        background: var(--scrpg-comic-quiet-print);
     }
 }
 @supports (mask-image: url("")) {
     .SCRPG.sheet.actor .scrpg-hero-layout.scrpg-hero-book :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) .scrpg-health-range::before {
-        background: var(--scrpg-comic-halftone);
+        background: var(--scrpg-comic-quiet-print);
     }
     .SCRPG.sheet.actor .scrpg-hero-layout.scrpg-hero-book :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) .scrpg-health-range::after {
         background: var(--scrpg-burst-ink, #292c35);
@@ -343,21 +354,22 @@
 }
 
 .SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) :is(
-    .ability-table .ability-title,.ability-table .ability-item,.scrpg-aux-abilities > h4,
     .scrpg-combat-mods .section-name-mod,.scrpg-combat-mods .mods th,
     .scrpg-combat-mods .mods :is(.mod-link,.mod-item)
 ) {
     background: var(--scrpg-comic-halftone);
     color: var(--scrpg-comic-ink);
 }
-.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
-    .ability-table :is(.ability-title,.ability-item) {
-    /* Quiet the print dots underneath the long rules text without obscuring icons. */
-    --scrpg-comic-paper: #fffdf9;
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) :is(
+    .ability-table,.scrpg-book-status-title,.scrpg-book-health-title,.scrpg-aux-abilities > h4
+) {
+    background: var(--scrpg-comic-quiet-print);
+    color: var(--scrpg-comic-ink);
 }
 .SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
-    .ability-table > .ability-item {
-    background: linear-gradient(100deg, transparent, var(--scrpg-comic-paper) 55%), var(--scrpg-comic-halftone);
+    .ability-table > :is(.ability-title,.ability-item,.scrpg-book-ability-blank) {
+    background: transparent;
+    color: var(--scrpg-comic-ink);
 }
 .SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
     .ability-item [data-scrpg-inline-dice] {

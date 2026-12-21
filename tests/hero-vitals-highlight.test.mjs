@@ -46,7 +46,7 @@ async function renderFixtures() {
         panels:Object.fromEntries(await Promise.all(["green","yellow1","red1"].map(async mode=>{
             const mods=handlebars.compile(await template("mod"));
             const abilities=handlebars.compile(await template("abilitiestable"));
-            const context={mode,editable:true,heroSheetStyled:true,heroSheetLayout:"book",bookCanEdit:true,
+            const context={mode,editable:true,heroSheetStyled:true,heroSheetLayout:"book",bookCanEdit:true,bookAbilityBlanks:{[mode]:[1,2]},
                 actor:{type:"hero",system:{modeName:{yellow1:"Wraith",red1:"Overdrive"}},
                     mod:[{_id:"bonus",name:"Clear View",system:{named:true,selected:true,value:2}},{_id:"penalty",system:{value:-1}}],
                     ability:[{_id:mode,name:"Sample Ability",system:{aux:mode,type:"A",gameText:"<p>Attack a target. This long book-style rules text should stay readable.</p>"}}]}};
@@ -98,12 +98,15 @@ test("Chromium paints distinct vitals and scoped comic print on rendered light P
         +'if(!getComputedStyle(s).backgroundImage.includes("radial-gradient"))fail.push(id+" no die print");'
         +'if(style(".scrpg-health-range.green-status-background",id==="beta"?"::after":"::before").backgroundImage===style(".scrpg-health-range.red-status-background",id==="beta"?"::after":"::before").backgroundImage)fail.push(id+" status palette lost");'
         +'if(id!=="beta"){'
-        +'const head=style(".mods th:nth-child(2)"),book=style(".ability-item [data-scrpg-inline-dice]"),row=style(".ability-item"),val=style(".scrpg-mod-chip-value");'
+        +'const head=style(".mods th:nth-child(2)"),book=style(".ability-item [data-scrpg-inline-dice]"),val=style(".scrpg-mod-chip-value");'
         +'if(!head.fontFamily.includes("Bangers")||!val.fontFamily.includes("Bangers")||!style(".mod-link h3").fontFamily.includes("Bangers"))fail.push(id+" missing comic letters");'
         +'if(head.backgroundImage===style(".mods th:nth-child(3)").backgroundImage)fail.push(id+" bonus and penalty same color");'
-        +'if(!row.backgroundImage.includes("radial-gradient")||book.fontFamily.includes("Bangers")||book.color!=="rgb(39, 35, 42)")fail.push(id+" unreadable ability rules");'
+        +'const card=style(".ability-table");'
+        +'if(!card.backgroundImage.includes("radial-gradient")||!card.backgroundImage.includes("to right")||book.fontFamily.includes("Bangers")||book.color!=="rgb(39, 35, 42)")fail.push(id+" unreadable ability rules or missing shared fade");'
+        +'for(const sample of root.querySelectorAll(".ability-title,.ability-item,.scrpg-book-ability-blank")){const row=getComputedStyle(sample);if(row.backgroundImage!=="none"||row.backgroundColor!=="rgba(0, 0, 0, 0)")fail.push(id+" print interrupted at row");}'
+        +'for(const heading of [".scrpg-book-status-title",".scrpg-book-health-title"]){if(!style(heading).backgroundImage.includes("to right")||!style(heading).backgroundImage.includes("radial-gradient"))fail.push(id+" missing status and health heading fade");}'
         +'if(style(".mod-item[aria-pressed=true].green-abilities").outlineStyle!=="solid"||!root.querySelector(".add-ability").offsetWidth)fail.push(id+" selection or controls lost");'
-        +'if(id==="aux"&&(style(".scrpg-aux-mode-yellow .ability-item").backgroundImage===style(".scrpg-aux-mode-red .ability-item").backgroundImage||!style(".scrpg-aux-mode-red h4").backgroundImage.includes("radial-gradient")))fail.push(id+" in-frame print missing");}'
+        +'if(id==="aux"&&(style(".scrpg-aux-mode-yellow .ability-table").backgroundImage===style(".scrpg-aux-mode-red .ability-table").backgroundImage||!style(".scrpg-aux-mode-red h4").backgroundImage.includes("radial-gradient")))fail.push(id+" in-frame print missing");}'
         +'}'
         +'if(document.querySelector("#out [aria-current=true]"))fail.push("Out incorrectly highlighted");'
         +'document.getElementById("result").textContent=fail.join("; ")||"OK";};</script>';

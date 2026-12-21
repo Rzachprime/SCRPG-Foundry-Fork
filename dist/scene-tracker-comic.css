@@ -112,16 +112,16 @@
 }
 .scrpg-scene-splash-mark {
     position: absolute;
-    z-index: 0;
+    z-index: 2;
     inset: 3% 6%;
     pointer-events: none;
     background: #351728;
     mask: url("./art/scene-tracker-claw.svg") center / contain no-repeat;
 }
 .scrpg-scene-splash-number { position: relative; z-index: 1; }
+/* The claw takes over visually; both variants retain their numbered ARIA label. */
 .scrpg-scene-splash-space[data-marked="true"] .scrpg-scene-splash-number {
-    paint-order: stroke fill;
-    -webkit-text-stroke: 2.7px #fffaf0;
+    opacity: 0;
 }
 .scrpg-scene-splash button.scrpg-scene-splash-space:hover:not(:disabled) { filter: brightness(1.14); }
 .scrpg-scene-splash button.scrpg-scene-splash-space:focus-visible {
@@ -173,5 +173,4 @@
         font: 800 1.4em/1 system-ui, sans-serif;
         text-align: center;
     }
-    .scrpg-scene-splash-space[data-marked="true"] .scrpg-scene-splash-number { -webkit-text-stroke: 0; }
 }
