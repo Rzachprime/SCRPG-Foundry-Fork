@@ -25,7 +25,7 @@
     --splash-cell-spent: #a4dc88;
     --splash-dot: #16542f61;
     display: grid;
-    grid-template-columns: clamp(2.3rem, 12cqi, 4.2rem) minmax(0, 1fr);
+    grid-template-columns: minmax(max-content, clamp(2.3rem, 12cqi, 4.2rem)) minmax(0, 1fr);
     align-items: center;
     gap: .21rem;
     padding: .14rem .22rem;
@@ -63,18 +63,21 @@
     box-shadow: 1px 1px var(--splash-ink);
     font: 400 clamp(.74rem, 4.25cqi, 1.14rem)/1.04 var(--splash-display);
     letter-spacing: .045em;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow-wrap: normal;
 }
 .scrpg-scene-splash-spaces {
+    --splash-gap: clamp(.1rem, .66cqi, .28rem);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     min-width: 0;
-    gap: clamp(.1rem, .66cqi, .28rem);
+    gap: var(--splash-gap);
 }
 .scrpg-scene-splash .scrpg-scene-splash-space {
     --splash-burst: polygon(0 48%, 17% 36%, 7% 17%, 28% 22%, 34% 4%, 48% 15%, 55% 0%, 65% 19%, 85% 9%, 84% 31%, 100% 38%, 88% 53%, 100% 70%, 78% 72%, 77% 93%, 61% 85%, 49% 100%, 39% 82%, 17% 92%, 21% 73%, 1% 65%, 12% 55%);
     --splash-size: clamp(1.05rem, 7cqi, 2.3rem);
+    --splash-fitted-size: var(--splash-size);
     position: relative;
     isolation: isolate;
     display: grid;
@@ -82,8 +85,9 @@
     flex: 0 0 auto;
     appearance: none;
     box-sizing: border-box;
-    width: var(--splash-size);
-    height: var(--splash-size);
+    width: var(--splash-fitted-size);
+    aspect-ratio: 1;
+    height: auto;
     min-height: 0;
     margin: 0;
     padding: 0;
@@ -92,6 +96,10 @@
     color: var(--splash-ink);
     font: 800 clamp(.61rem, 3.4cqi, .91rem)/1 system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
+}
+/* Preserve a readable minimum; at unusually narrow widths the spaces can still wrap. */
+.scrpg-scene-splash-spaces:has(> :nth-child(10)) > .scrpg-scene-splash-space {
+    --splash-fitted-size: min(var(--splash-size), max(1rem, calc((100% - 9 * var(--splash-gap)) / 10)));
 }
 .scrpg-scene-splash-space::before,
 .scrpg-scene-splash-space::after {
