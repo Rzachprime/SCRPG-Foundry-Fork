@@ -21,10 +21,10 @@ test("linked combat sidebar and popout render shared splashes and invoke the rea
         hb.registerPartial(name+partial+".hbs",await load("templates/partials/"+partial+".hbs"));
     }
     const template=hb.compile(await load("templates/scene-combat-tracker.hbs"));
-    const row={id:"entry",name:"Example Participant",canOpen:true,entryExists:true};
+    const row={id:"entry",name:"Example Participant With a Long Character Name",canOpen:true,entryExists:true};
     const sceneTracker=["green","yellow","red"].map(zone=>({zone,label:zone,spaces:[{number:1,marked:false}]}));
     const markup=template({sceneName:"Rooftops",started:true,editable:true,canOpen:true,
-        initiative:{available:[row],done:[]},sceneTracker});
+        initiative:{available:[row],done:[{...row,id:"done",name:"Previous Participant"}]},sceneTracker});
     assert.match(markup,/Rooftops/);
     assert.match(markup,/data-scene-initiative-command="active"/);
     assert.doesNotMatch(markup,/Choose a Scene Sheet/);
@@ -93,7 +93,15 @@ async function runBrowser(markup,mount) {
             assert(getComputedStyle(html.querySelector("ol.combat-tracker")).display==="none",id+" stock list");
             assert(getComputedStyle(html.querySelector('[data-action="nextTurn"]')).display==="none",id+" stock turn");
             assert(getComputedStyle(html.querySelector('[data-action="endCombat"]')).display!=="none",id+" End missing");
-            assert(getComputedStyle(frame.querySelector('.scrpg-scene-initiative')).gridTemplateColumns.split(" ").length===2,id+" two columns");
+            const [available,done]=frame.querySelectorAll(".scrpg-scene-initiative > section");
+            const a=available.getBoundingClientRect(), d=done.getBoundingClientRect();
+            assert(a.bottom < d.top && a.left===d.left && a.width===d.width,id+" Available not stacked above Done");
+            const entry=available.querySelector('[data-scene-initiative-id]');
+            const name=entry.querySelector('.scrpg-init-participant').getBoundingClientRect();
+            const buttons=entry.querySelector('.scrpg-init-controls').getBoundingClientRect();
+            const remove=entry.querySelector('.scrpg-init-remove').getBoundingClientRect();
+            assert(name.right<=buttons.left && buttons.right<=remove.left,id+" controls not on the participant's row");
+            assert(entry.scrollWidth===entry.clientWidth,id+" horizontal overflow");
         }
         const panel=document.querySelector("#popout [data-scrpg-scene-combat]");
         panel.querySelector('[data-scene-initiative-command="active"]').click();
