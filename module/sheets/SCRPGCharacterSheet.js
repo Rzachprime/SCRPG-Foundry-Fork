@@ -18,7 +18,7 @@ import * as status from "../status.js";
 import * as scene from "../scene.js";
 import { decorateAbilityText } from "./ability-text.js";
 import { heroMinionItemFromDrop } from "../npcs/hero-minion-drop.js";
-import { heroSidekickData, bindHeroSidekicks } from "../npcs/hero-sidekick-controls.js";
+import { heroSidekickData, bindHeroSidekicks, linkDroppedSidekick, assignLinkedSidekickForm } from "../npcs/hero-sidekick-controls.js";
 import { bindHeroCreationSheet, heroCreationWritable } from "../hero-creation-drag.js";
 import { applyHeroMechanic, basicDividedPool, bindDividedControls, heroAuxFormView, heroCurrentFormPool,
     validateHeroMechanicSources } from "./hero-form-controls.js";
@@ -1513,6 +1513,9 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         }
         const summonTarget = event.target?.closest?.("[data-summon-link-drop]");
         const minionTarget = event.target?.closest?.("[data-hero-minion-drop]");
+        if (this.actor.type === "hero" && event.target?.closest?.("[data-hero-sidekick-drop]")) {
+            return linkDroppedSidekick(this,data);
+        }
         if (this.actor.type !== "hero" || (!summonTarget && !minionTarget)) return super._onDropActor(event, data);
         if (!this.isEditable || !this.actor.isOwner) return false;
         const match = typeof data?.uuid === "string" && /^Actor\.([a-zA-Z0-9]{16})$/.exec(data.uuid);
@@ -1598,6 +1601,9 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         const formTarget = this.actor.type === "hero" && itemData.type === "minionForm"
             ? event.target?.closest?.("[data-minion-form-target]") : null;
         if (formTarget) return this._assignDroppedMinionForm(formTarget,item);
+        const sidekickRow = this.actor.type === "hero" && itemData.type === "minionForm"
+            ? event.target?.closest?.("[data-linked-sidekick-form-target]") : null;
+        if (sidekickRow) return assignLinkedSidekickForm(this,sidekickRow.dataset.linkedSidekickFormTarget,item);
         const linkedRow = this.actor.type === "hero" && itemData.type === "minionForm"
             ? event.target?.closest?.("[data-linked-summon-form-target]") : null;
         if (linkedRow) return this._assignLinkedSummonForm(linkedRow,item);

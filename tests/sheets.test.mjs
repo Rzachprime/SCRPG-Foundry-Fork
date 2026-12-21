@@ -191,8 +191,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         assert.match(summons, /data-remove-summon-link="HarborSentry0001"/);
         assert.match(summons, /class="scrpg-minion-maker-steps"[^>]*>[\s\S]+one of your abilities\.[\s\S]+basic actions they can take[\s\S]+start of your turn\. See page 17[\s\S]+result of your roll\.[\s\S]+<table class="npc-creation-chart">[\s\S]+<\/table>[\s\S]+class="scrpg-minion-maker-note"[^>]*>The minions you summon are only temporary\. See page 87/);
         assert.match(minions, /class="roll-minion"/);
-        assert.match(minions,/Permanent Sidekicks/);
-        assert.match(minions,/GM-Granted Minions/);
+        assert.match(minions,/data-hero-sidekick-drop[\s\S]+Permanent Sidekicks[\s\S]+Minion Forms[\s\S]+GM-Granted Minions/);
         assert.doesNotMatch(layoutMarkup[style], /class="tab minions" data-group="primary" data-tab="minions" data-hero-minion-drop/);
         assert.match(minions, /class="downgrade-minion"/);
         assert.match(minions, /class="upgrade-minion"/);
@@ -242,6 +241,48 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         "existing Summons link does not create a roster item");
     assert.equal(notices.length,2);
     assert.equal(rosterWrites.length,2);
+    Object.assign(testHero,{id:"Hero000000000001",uuid:"Actor.Hero000000000001",
+        canUserModify:()=>true,testUserPermission:()=>true});
+    game.actors.set(testHero.id,testHero);
+    const sidekickUpdates=[];
+    let openedSidekick=0;
+    const sidekick={type:"sidekick",id:"Sidekick00000001",uuid:"Actor.Sidekick00000001",
+        isOwner:true,system:{heroUuid:"",active:false,knockedOut:true},visible:true,
+        canUserModify:()=>true,testUserPermission:()=>true,items:[],
+        async update(changes) {
+            sidekickUpdates.push(changes);
+            this.system.heroUuid=changes["system.heroUuid"];
+        },sheet:{render(){openedSidekick++;}}};
+    game.actors.set(sidekick.id,sidekick);
+    sheetForDrop.render=()=>{};
+    assert.equal(await drop.call(sheetForDrop,eventFor(sidekick.uuid,"[data-hero-sidekick-drop]")),sidekick);
+    assert.deepEqual(sidekickUpdates,[{"system.heroUuid":testHero.uuid}]);
+    assert.deepEqual(sidekick.system,{heroUuid:testHero.uuid,active:false,knockedOut:true});
+    assert.equal(openedSidekick,1);
+    assert.equal(await drop.call(sheetForDrop,eventFor(sidekick.uuid,"[data-hero-sidekick-drop]")),sidekick);
+    assert.equal(sidekickUpdates.length,1,"opening an already linked Sidekick does not rewrite its data");
+    assert.equal(openedSidekick,2);
+    assert.equal(await drop.call(sheetForDrop,eventFor(sidekick.uuid,"[data-hero-minion-drop]")),false);
+    assert.equal(rosterWrites.length,2,"dropping a Sidekick on the house-rule lane never creates a roster item");
+    const form={id:"FormSource",uuid:"Item.FormSource",type:"minionForm",name:"Signal Construct",
+        testUserPermission:()=>true,getFlag:()=>null,toObject:()=>({type:"minionForm",name:"Signal Construct",_id:"FormSource"})};
+    sidekick.createEmbeddedDocuments=async(type,docs)=>{
+        assert.equal(type,"Item");
+        const copied=docs.map(d=>({...d,id:"linked-form",getFlag:(scope,key)=>d.flags[scope][key]}));
+        sidekick.items.push(...copied);
+        return copied;
+    };
+    globalThis.Item={implementation:{fromDropData:async data=>data.uuid===form.uuid ? form : null}};
+    const formDrop={target:{closest:selector=>selector==="[data-linked-sidekick-form-target]"
+        ? {dataset:{linkedSidekickFormTarget:sidekick.id}} : null},
+        dataTransfer:{getData:()=>JSON.stringify({type:"Item",uuid:form.uuid})}};
+    assert.equal((await drop.call(sheetForDrop,formDrop))?.name,form.name);
+    assert.equal((await drop.call(sheetForDrop,formDrop))?.name,form.name);
+    assert.equal(sidekick.items.length,1);
+    assert.equal(sidekick.items[0].getFlag("scrpg","minionFormSource"),form.uuid);
+    assert.deepEqual(sidekick.system,{heroUuid:testHero.uuid,active:false,knockedOut:true});
+    assert.equal(rosterWrites.length,2);
+    delete globalThis.Item;
     delete game.user;
     assert.equal((layoutMarkup.book.match(/scrpg-book-ability-blank/g) ?? []).length, 5);
     for (const die of ["d4","d6","d8","d10","d12"]) {

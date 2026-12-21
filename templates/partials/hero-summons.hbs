@@ -9,7 +9,7 @@
     {{#if img}}<img src="{{img}}" alt="" />{{else}}<span></span>{{/if}}
     <div>
       <strong>{{name}}</strong>
-      {{#if type}}<p>{{type}}{{#if die}} · {{die}}{{/if}}{{#if inactive}} · Inactive{{/if}}</p>{{/if}}
+      {{#if type}}<p>{{type}}{{#if die}} · <span class="scrpg-linked-summon-die">{{die}}</span>{{/if}}{{#if inactive}} · Inactive{{/if}}</p>{{/if}}
       {{#if staleAbility}}<small>The earlier source ability no longer exists.</small>{{/if}}
     </div>
     {{#if ../canEditSummonLinks}}

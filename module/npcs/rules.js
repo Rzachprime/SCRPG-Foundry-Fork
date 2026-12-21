@@ -4,7 +4,7 @@ export const VALID_NPC_ITEMS = Object.freeze({
     villain: ["power", "quality", "villainStatus", "ability", "mod", "villainApproach", "villainArchetype"],
     lieutenant: ["power", "quality", "ability"],
     singleMinion: ["power", "quality", "ability"],
-    sidekick: ["power", "ability"],
+    sidekick: ["power", "ability", "minionForm"],
     summon: ["power", "quality", "ability", "minionForm"],
     minionGroup: ["power", "quality", "ability"]
 });

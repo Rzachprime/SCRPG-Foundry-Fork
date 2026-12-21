@@ -67,18 +67,17 @@
         {{/if}}
         {{/if}}
 
-        <div class="tab minions" data-group="primary" data-tab="minions"{{#if (and (eq actor.type "hero") gm)}} data-hero-minion-drop{{/if}}>
+        <div class="tab minions" data-group="primary" data-tab="minions">
             {{#if (eq heroSheetLayout "book")}}
             {{> "systems/scrpg/templates/partials/book-companion-masthead.hbs" pageLabel="Sidekicks"}}
             {{/if}}
-            {{#if showSidekicks}}
+            {{#if (eq actor.type "hero")}}
             {{> "systems/scrpg/templates/partials/hero-sidekicks.hbs"}}
             {{/if}}
             {{#if (eq heroSheetLayout "book")}}
 
             {{> "systems/scrpg/templates/partials/book-hero-minions.hbs"}}
             {{else}}
-            {{#if (and (eq actor.type "hero") gm)}}<p class="scrpg-hero-minion-drop-note">GM: drop an Individual Minion here to grant it to this Hero.</p>{{/if}}
             {{> "systems/scrpg/templates/partials/minions.hbs"}}
             {{/if}}
         </div>

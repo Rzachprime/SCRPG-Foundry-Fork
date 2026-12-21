@@ -24,6 +24,7 @@
 .SCRPG .scrpg-summons-tab { padding:8px; }
 .SCRPG .summon-roster-row { display:grid; grid-template-columns:44px minmax(90px, 1fr) minmax(125px, 1fr) auto; gap:8px; padding:6px; align-items:center; border-bottom:1px solid var(--color-border, #83785c); }
 .SCRPG .summon-roster-row img { width:44px; height:44px; object-fit:contain; }
+.SCRPG .scrpg-summons-tab .scrpg-linked-summon-die { font-size:1.12em; }
 .SCRPG .summon-roster-row label { display:grid; gap:2px; min-width:0; }
 .SCRPG .summon-roster-row select { width:100%; }
 .SCRPG .summon-roster-row button { width:auto; }

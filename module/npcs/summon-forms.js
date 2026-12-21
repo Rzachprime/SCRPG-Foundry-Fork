@@ -1,20 +1,29 @@
 const writes = new WeakMap();
 const FORM_SOURCE_FLAG = "minionFormSource";
 
-export function canAttachForm(summon, user) {
-    return summon?.type === "summon" && summon.isOwner && !summon.pack &&
-        !summon.isToken && summon.canUserModify(user, "update");
+export function canAttachCompanionForm(actor, user) {
+    return ["summon","sidekick"].includes(actor?.type) && actor.isOwner && !actor.pack &&
+        !actor.isToken && actor.canUserModify?.(user,"update") === true;
 }
 
-/** Copy a readable Minion Form onto a world Summon; never changes the source or its rules. */
-export function attachSummonForm(summon, item, user) {
-    if (!canAttachForm(summon,user) || item?.type !== "minionForm" || !item.id || !item.uuid ||
+export function canAttachForm(actor, user) {
+    return actor?.type === "summon" && canAttachCompanionForm(actor,user);
+}
+
+export function attachSummonForm(actor, item, user) {
+    if (actor?.type !== "summon") return Promise.resolve(false);
+    return attachCompanionForm(actor,item,user,()=>actor.type==="summon");
+}
+
+/** Copy a readable Minion Form onto an editable world companion; do not apply its rules. */
+export function attachCompanionForm(actor, item, user, authorized = ()=>true) {
+    if (!canAttachCompanionForm(actor,user) || !authorized() || item?.type !== "minionForm" || !item.id || !item.uuid ||
         !item.testUserPermission(user,"LIMITED")) return Promise.resolve(false);
-    const prior = writes.get(summon) ?? Promise.resolve();
+    const prior = writes.get(actor) ?? Promise.resolve();
     const next = prior.catch(() => {}).then(async () => {
-        if (!canAttachForm(summon,user) || !item.testUserPermission(user,"LIMITED")) return false;
+        if (!canAttachCompanionForm(actor,user) || !authorized() || !item.testUserPermission(user,"LIMITED")) return false;
         const source = item.getFlag("scrpg",FORM_SOURCE_FLAG) ?? item._stats?.compendiumSource ?? item.uuid;
-        const existing = summon.items.find(entry => entry.type === "minionForm" &&
+        const existing = actor.items.find(entry => entry.type === "minionForm" &&
             (entry.uuid === item.uuid || entry.getFlag("scrpg",FORM_SOURCE_FLAG) === source ||
              entry._stats?.compendiumSource === source));
         if (existing) return existing;
@@ -23,9 +32,9 @@ export function attachSummonForm(summon, item, user) {
         delete copy.folder;
         delete copy.ownership;
         copy.flags = {...copy.flags,scrpg:{...copy.flags?.scrpg,[FORM_SOURCE_FLAG]:source}};
-        const [created] = await summon.createEmbeddedDocuments("Item",[copy]);
+        const [created] = await actor.createEmbeddedDocuments("Item",[copy]);
         return created ?? false;
     });
-    writes.set(summon,next);
+    writes.set(actor,next);
     return next;
 }

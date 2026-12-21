@@ -1,8 +1,8 @@
 {{!-- Hero minions and minion forms --}}
 
 {{#if (eq actor.type "hero")}}
-<h3 class="section-name section-name-ability">{{localize "SCRPG.minion.minionForm"}}</h3>
-<p>Write reusable descriptions here, then drag a Minion Form onto your minion card or an editable Summon.</p>
+<h3 class="section-name section-name-ability">Minion Forms</h3>
+<p>Drag a Minion Form onto an editable Sidekick, Summon, or roster card to attach its rules.</p>
 {{else}}
 <h3 class="section-name section-name-ability">{{localize "SCRPG.minion.minionAbilities"}}</h3>
 {{/if}}
@@ -51,6 +51,7 @@
 </div>
 
 {{!-- Section for displaying available minons and their abilities --}}
+<section{{#if (and @root.editable gm (eq actor.type "hero"))}} data-hero-minion-drop{{/if}}>
 <div class="section-name section-name-minion">
     <h3>{{#if (eq actor.type "hero")}}GM-Granted Minions{{else}}{{localize "SCRPG.minion.minions"}}{{/if}}</h3>
     {{#if (or gm (eq actor.type "villain") (eq actor.type "environment"))}}
@@ -64,6 +65,10 @@
     </div>
     {{/if}}
 </div>
+{{#if (eq actor.type "hero")}}
+<p>Optional house rule, separate from permanent Sidekicks.</p>
+{{#if (and @root.editable gm)}}<p class="scrpg-hero-minion-drop-note">Drop an Individual Minion Actor here to grant it to this Hero.</p>{{/if}}
+{{/if}}
 <div class="heroMinion-list item-list box-border">
     {{#each actor.heroMinion as |heroMinion id|}}
     <div class="heroMinion-item item" data-item-id="{{heroMinion._id}}" {{#if (and @root.editable (eq @root.actor.type "hero"))}}data-minion-form-target{{/if}}>
@@ -108,3 +113,4 @@
     </div>
     {{/each}}
 </div>
+</section>

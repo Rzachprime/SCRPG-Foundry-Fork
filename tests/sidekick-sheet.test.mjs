@@ -89,6 +89,25 @@ test("v14 Handlebars renders Sidekick Overview and Combat through the real sheet
     let data=await sheet.getData({});
     assert.equal(data.productNPC,true);assert.equal(data.productMinion,false);assert.equal(data.productLabel,"Sidekick");
     const overview=template(data);assert.match(overview,/name="system.appearance"/);assert.match(overview,/portrait\.svg/);assert.match(overview,/token\.svg/);assert.match(overview,/Daring Rescue/);
+    assert.match(overview,/npc-heroic-banner/);assert.match(overview,/Minion Forms/);
+    const formData={name:"Glowing Scarf",type:"minionForm",system:{description:"<p>Illuminate the stair.</p>",bonus:"one"}};
+    const form={...formData,id:"source",uuid:"Item.source",
+        toObject:()=>structuredClone(formData),testUserPermission:()=>true,getFlag:()=>null};
+    foundry.documents.Item={implementation:{fromDropData:async()=>form}};
+    sheet.actor.canUserModify=()=>true;
+    const formCopies=[];
+    sheet.actor.createEmbeddedDocuments=async (type,docs)=>{
+        assert.equal(type,"Item");
+        const copies=docs.map(doc=>({...doc,id:"form-copy",getFlag:(scope,key)=>doc.flags[scope][key]}));
+        formCopies.push(...copies);sheet.actor.items.push(...copies);
+        return copies;
+    };
+    assert.equal((await sheet._onDropItem({},{}))?.name,form.name);
+    assert.equal((await sheet._onDropItem({},{}))?.name,form.name);
+    assert.equal(formCopies.length,1);
+    assert.match(template(await sheet.getData({})),/Minion Forms[\s\S]*Glowing Scarf[\s\S]*Illuminate the stair/);
+    assert.equal(sheet.actor.system.dieType,"d6");
+    assert.equal(sheet.actor.system.active,false);
     sheet.actor.system.active=true;
     data=await sheet.getData({});
     const combat=template({...data,productBack:true});

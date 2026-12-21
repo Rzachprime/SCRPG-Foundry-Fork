@@ -100,6 +100,9 @@
 .SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-companion-die .scrpg-polymath-die {
     font-size: 1em;
 }
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-summon-row .scrpg-book-companion-die {
+    font-size: 1.78rem;
+}
 .SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-inactive {
     display: inline-block;
     margin-inline-start: .18rem;

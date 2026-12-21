@@ -5,7 +5,7 @@ import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, vil
 
 import { createMemberCard, reconcileMemberCards, applyMemberCardSaves, memberCardSlots, changeRosterSlot, changeRosterCombatModifiers, applyRosterMemberSave } from "../npcs/group-member-cards.js";
 
-import { attachSummonForm } from "../npcs/summon-forms.js";
+import { attachCompanionForm, attachSummonForm } from "../npcs/summon-forms.js";
 import { TaskCheck } from "../dice.js";
 import {parseAbilityEffects} from "../ability-effects.js";
 import {abilityAutomationFingerprint,abilityAutomationPlan} from "../ability-automation.js";
@@ -787,8 +787,26 @@ export class SCRPGSidekickSheet extends SingleDieNPCSheet {
     async getData(options) {
         const data = await super.getData(options);
         const hero = await this.owningHero();
+        const sidekickForms = await Promise.all(this.actor.items.filter(item=>item.type==="minionForm").map(async item=>({
+            id:item.id, name:item.name,
+            enrichedEffect:await foundry.applications.ux.TextEditor.implementation.enrichHTML(item.system.description ?? "")
+        })));
         return { ...data, productSidekick: true, sidekickHeroName: hero?.name, sidekickGM: game.user.isGM,
-            sidekickStatus: data.system.knockedOut ? "Knocked out" : data.system.active ? "Active" : "Inactive" };
+            sidekickForms, sidekickStatus: data.system.knockedOut ? "Knocked out" : data.system.active ? "Active" : "Inactive" };
+    }
+
+    async _onDropItem(event,data) {
+        if (!this.isEditable || !this.actor.isOwner) return false;
+        const item=await foundry.documents.Item.implementation.fromDropData(data);
+        if (item?.type!=="minionForm") return super._onDropItem(event,data);
+        try {
+            const attached=await attachCompanionForm(this.actor,item,game.user,()=>this.isEditable && this.actor.isOwner);
+            if (!attached) ui.notifications.warn("Drop a readable Minion Form onto a world Sidekick you can edit.");
+            return attached;
+        } catch (error) {
+            notify(error);
+            return false;
+        }
     }
 
     async owningHero() {

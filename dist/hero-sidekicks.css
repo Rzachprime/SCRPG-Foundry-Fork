@@ -11,3 +11,4 @@
 .scrpg-sidekick-rolls,.scrpg-sidekick-states {display:flex;flex-wrap:wrap;gap:.35rem .5rem;margin:.4rem 0;}
 .scrpg-sidekick-rolls button,.scrpg-sidekick-card header button {width:auto;}
 .scrpg-sidekick-states label {display:inline-flex;gap:.3rem;align-items:center;}
+.scrpg-hero-sidekicks .scrpg-sidekick-drop-note {padding:.35rem .5rem;border:1px dashed #476878;background:#eaf2ed;color:#143b48;}

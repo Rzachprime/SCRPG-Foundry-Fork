@@ -1,7 +1,7 @@
 <section class="scrpg-book-minion-sheet" aria-label="Hero minions">
     <section class="scrpg-book-companion-panel scrpg-book-minion-forms">
-        <h3 class="scrpg-book-companion-title">{{localize "SCRPG.minion.minionForm"}}</h3>
-        <p>Write reusable descriptions here, then drag a Minion Form onto your minion card or an editable Summon.</p>
+        <h3 class="scrpg-book-companion-title">Minion Forms</h3>
+        <p>Drag a Minion Form onto an editable Sidekick, Summon, or roster card to attach its rules.</p>
         {{#if editable}}<div class="scrpg-book-companion-toolbar">
             <button type="button" class="item-create" data-type="minionForm"><i class="fas fa-plus" aria-hidden="true"></i> Add form</button>
         </div>{{/if}}
@@ -24,8 +24,9 @@
             </tbody>
         </table>
     </section>
-    <section class="scrpg-book-companion-panel scrpg-book-minion-roster">
+    <section class="scrpg-book-companion-panel scrpg-book-minion-roster"{{#if (and editable gm)}} data-hero-minion-drop{{/if}}>
         <h3 class="scrpg-book-companion-title">GM-Granted Minions</h3>
+        <p>Optional house rule, separate from permanent Sidekicks.</p>
         {{#if (and editable gm)}}<div class="scrpg-book-companion-toolbar">
             <button type="button" class="item-create" data-type="heroMinion"><i class="fas fa-plus" aria-hidden="true"></i> Add minion</button>
             <button type="button" class="delete-all" data-type="heroMinion" title="{{localize "SCRPG.button.deleteMinions"}}"><i class="fas fa-trash" aria-hidden="true"></i> Clear roster</button>
