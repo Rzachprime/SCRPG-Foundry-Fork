@@ -254,7 +254,7 @@ Handlebars.registerHelper("ifSetting", function (setting, options) {
 Handlebars.registerHelper("getAbilitiesEnabledFromStatusClass", function (mode, actor, options) {
 
     const muted = options?.hash?.soft
-        ? "background: color-mix(in srgb, var(--tier-paper) 55%, #e6e7e9);"
+        ? "--scrpg-muted-ability-paper: color-mix(in srgb, var(--tier-paper) 55%, #e6e7e9); background-color: var(--scrpg-muted-ability-paper);"
         : "background: rgba(0, 0, 0, 0.4);";
     let setting = game.settings.get("scrpg", "availableAbilities")
     let scene = actor.scene;

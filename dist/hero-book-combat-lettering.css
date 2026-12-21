@@ -308,7 +308,7 @@
     --scrpg-comic-quiet-print:
         linear-gradient(to right, transparent, color-mix(in srgb, var(--scrpg-comic-paper) 48%, transparent) 58%, var(--scrpg-comic-paper)),
         radial-gradient(circle, color-mix(in srgb, var(--scrpg-comic-accent) 25%, transparent) .68px, transparent 1.03px) 0 0 / 5px 5px,
-        color-mix(in srgb, var(--scrpg-comic-tint) 70%, var(--scrpg-comic-paper));
+        var(--scrpg-muted-ability-paper, color-mix(in srgb, var(--scrpg-comic-tint) 70%, var(--scrpg-comic-paper)));
 }
 .SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
     :is(.green-abilities,.green-status-background,.scrpg-book-die-green,.scrpg-aux-mode-green),

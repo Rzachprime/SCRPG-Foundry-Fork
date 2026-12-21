@@ -20,7 +20,8 @@ async function renderFixtures() {
         localize:key=>key.split(".").at(-1), scrpgDieLabel:rating=>rating, selectOptions:()=>"",
         gte:(a,b)=>a>=b, checked:value=>value ? "checked" : "",
         multiple:(count,options)=>Array.from({length:count},(_,i)=>options.fn({}, {data:{...options.data,index:i+1}})).join(""),
-        color(options){return options.fn(this).replace(/\d+$/, "");},getAbilitiesEnabledFromStatusClass:()=>"",
+        color(options){return options.fn(this).replace(/\d+$/, "");},
+        getAbilitiesEnabledFromStatusClass:mode=>mode==="red1" ? "--scrpg-muted-ability-paper: #eedfe1; background-color: var(--scrpg-muted-ability-paper);" : "",
         getLocalizeAbilityTypeTooltip:type=>type,getLocalizeAbilityTypeDescription:type=>type,
     });
     const template=name=>read("templates/partials/"+name+".hbs");
@@ -107,6 +108,7 @@ test("Chromium paints distinct vitals and scoped comic print on rendered light P
         +'for(const heading of [".scrpg-book-status-title",".scrpg-book-health-title"]){if(!style(heading).backgroundImage.includes("to right")||!style(heading).backgroundImage.includes("radial-gradient"))fail.push(id+" missing status and health heading fade");}'
         +'if(style(".mod-item[aria-pressed=true].green-abilities").outlineStyle!=="solid"||!root.querySelector(".add-ability").offsetWidth)fail.push(id+" selection or controls lost");'
         +'if(id==="aux"&&(style(".scrpg-aux-mode-yellow .ability-table").backgroundImage===style(".scrpg-aux-mode-red .ability-table").backgroundImage||!style(".scrpg-aux-mode-red h4").backgroundImage.includes("radial-gradient")))fail.push(id+" in-frame print missing");}'
+        +'if(id==="aux"&&(!style(".scrpg-aux-mode-red .ability-table").backgroundImage.includes("radial-gradient")||style(".scrpg-aux-mode-red .ability-table").backgroundColor!=="rgb(238, 223, 225)"))fail.push(id+" muted tier lost print or muted tint");'
         +'}'
         +'if(document.querySelector("#out [aria-current=true]"))fail.push("Out incorrectly highlighted");'
         +'document.getElementById("result").textContent=fail.join("; ")||"OK";};</script>';
