@@ -1,7 +1,8 @@
 const traitTypes=new Set(["power","quality"]);
 const dice=new Set(["d4","d6","d8","d10","d12"]);
 const powerModes=new Set(["main","green1","green2","yellow1","yellow2","red1"]);
-const wired=new WeakSet();
+const launchers=new WeakSet();
+const drops=new WeakSet();
 
 function creationWritable(sheet) {
     const actor=sheet.actor;
@@ -46,29 +47,46 @@ export async function applyCreationDrag(sheet,target,data) {
     return true;
 }
 
+/** Creation edits the owned directory Actor, never an unlinked token's local copy. */
+export function heroCreationTarget(sheet,user=globalThis.game?.user,actors=globalThis.game?.actors) {
+    const shown=sheet.actor;
+    if (!sheet.isEditable || !shown?.isOwner || shown.type!=="hero" || shown.pack) return null;
+    const target=shown.isToken ? shown.token?.baseActor : shown;
+    if (target?.type!=="hero" || !target.isOwner || !target.id || target.isToken || target.parent || target.pack ||
+        target.inCompendium || target.canUserModify?.(user,"update")!==true || actors?.get(target.id)!==target) return null;
+    return target;
+}
+
+const warn=error=>ui.notifications.warn(error?.message??error);
+
 export function bindHeroCreationSheet(sheet,html,open) {
-    if (!heroCreationWritable(sheet)) return;
-    return bindCreationDropSurface(sheet,html,open);
+    if (sheet.actor?.type!=="hero") return;
+    const root=html?.[0]??html;
+    if (!root?.addEventListener) return;
+    if (!launchers.has(root)) {
+        launchers.add(root);
+        root.addEventListener("click",event=>{
+            const button=event.target.closest?.("[data-hero-creation-open]");
+            if (!button || button.disabled) return;
+            event.preventDefault();
+            const actor=heroCreationTarget(sheet);
+            if (!actor) return warn("Open an editable Hero from the Actors sidebar to use Hero Creation.");
+            void Promise.resolve().then(()=>open(actor,{initialTab:button.dataset.heroCreationOpen,
+                fromUnlinkedToken:actor!==sheet.actor})).catch(warn);
+        });
+    }
+    bindCreationDropSurface(sheet,root);
 }
 
 export function bindVillainCreationDrops(sheet,html) {
     if (sheet.actor?.type!=="villain") return;
-    return bindCreationDropSurface(sheet,html);
+    return bindCreationDropSurface(sheet,html?.[0]??html);
 }
 
-function bindCreationDropSurface(sheet,html,open) {
-    if (!creationWritable(sheet)) return;
-    const root=html?.[0]??html;
-    if (!root?.addEventListener || wired.has(root)) return;
-    wired.add(root);
+function bindCreationDropSurface(sheet,root) {
+    if (!creationWritable(sheet) || !root?.addEventListener || drops.has(root)) return;
+    drops.add(root);
     const relevant=target=>target?.closest?.("[data-hero-trait-surface],[data-hero-creation-trait-die]");
-    const warn=error=>ui.notifications.warn(error?.message??error);
-    if (open) root.addEventListener("click",event=>{
-        const button=event.target.closest?.("[data-hero-creation-open]");
-        if (!button) return;
-        event.preventDefault();
-        void Promise.resolve().then(()=>open(sheet.actor,{initialTab:button.dataset.heroCreationOpen})).catch(warn);
-    });
     root.addEventListener("dragover",event=>{
         if (relevant(event.target)) event.preventDefault();
     },true);

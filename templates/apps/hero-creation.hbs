@@ -12,6 +12,7 @@
     {{/each}}
   </nav>
   <p class="hero-create-intro">Choose manually or roll when you want. The Hero and GM decide which options meet the rules; the wizard does not enforce selections.</p>
+  {{#if fromUnlinkedToken}}<p class="hero-create-feedback" role="status">This wizard edits {{name}} in the Actors sidebar. To drag dice or traits from here, open that Hero from the sidebar instead of using the unlinked token sheet.</p>{{/if}}
   {{#if problems.length}}<details class="hero-create-library-issues"><summary>Library notices</summary><ul>{{#each problems}}<li>{{this}}</li>{{/each}}</ul></details>{{/if}}
   {{#if result}}<p class="hero-create-feedback" role="status">{{result}}</p>{{/if}}
   <div class="hero-create-spread{{#if red}} hero-create-red-only{{/if}}">

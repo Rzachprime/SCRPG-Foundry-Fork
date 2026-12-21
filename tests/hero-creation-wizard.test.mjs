@@ -4,7 +4,7 @@ import {createRequire} from "node:module";
 import {join} from "node:path";
 import {test} from "node:test";
 import {distinctHeroCreationOptions} from "../module/hero-creation-catalog.js";
-import {readHeroCreationDrag,applyCreationDrag} from "../module/hero-creation-drag.js";
+import {readHeroCreationDrag,applyCreationDrag,bindHeroCreationSheet} from "../module/hero-creation-drag.js";
 import {bindHeroCreationDiceCard,heroCreationDragData,openHeroCreationWizard} from "../module/sheets/SCRPGHeroCreationWizard.js";
 
 test("a visible assignment card drags an exact die into the existing Hero rating drop",async()=>{
@@ -112,6 +112,20 @@ test("Hero creation window wires real catalog and native apply entry points with
     try {
         const app=await openHeroCreationWizard(hero,{source:background});
         assert.equal(app.context.profile.name,"Traveler");
+        const token={id:hero.id,type:"hero",isOwner:true,isToken:true,token:{baseActor:hero},
+            update(){assert.fail("The token-local copy must never be changed");}};
+        let click;
+        bindHeroCreationSheet({actor:token,isEditable:true},{addEventListener(type,fn){if(type==="click")click=fn;}},
+            openHeroCreationWizard);
+        click({preventDefault(){},target:{closest(){return {dataset:{heroCreationOpen:"archetypes"}};}}});
+        await new Promise(setImmediate);
+        assert.equal(app.context.currentField,"Archetype");
+        assert.match(render(app.context),/This wizard edits Preview Hero in the Actors sidebar/);
+        assert.equal(updates.length,0);
+        await app.switchTab("backgrounds");
+        assert.match(render(app.context),/This wizard edits Preview Hero in the Actors sidebar/);
+        await openHeroCreationWizard(hero,{source:background});
+        assert.doesNotMatch(render(app.context),/This wizard edits Preview Hero in the Actors sidebar/);
         const actions=app.constructor.DEFAULT_OPTIONS.actions;
         const dispatch=async tab=>actions.heroCreationTab.call(app,{}, {dataset:{creationTab:tab}});
         await dispatch("personalities");

@@ -42,8 +42,9 @@ test("trait and die drops preserve duplicate names, enforce target type, and ref
 test("Hero sheet listeners open the chosen tab and reserve only creation drags",async()=>{
     const handlers=new Map(), writes=[], opens=[];
     const root={addEventListener:(kind,callback)=>handlers.set(kind,callback)};
-    const sheet={isEditable:true,actor:{type:"hero",isOwner:true,system:{mode:"main"},
+    const sheet={isEditable:true,actor:{id:"hero",type:"hero",isOwner:true,canUserModify:()=>true,system:{mode:"main"},
         createEmbeddedDocuments:async(...args)=>writes.push(args)}};
+    globalThis.game={actors:new Map([[sheet.actor.id,sheet.actor]]),user:{}};
     bindHeroCreationSheet(sheet,root,async (actor,options)=>opens.push({actor,options}));
     handlers.get("click")({preventDefault(){}, target:{closest:()=>({dataset:{heroCreationOpen:"personalities"}})}});
     let stop=0;

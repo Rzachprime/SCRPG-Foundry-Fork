@@ -168,7 +168,7 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             body:{template:WINDOW_TEMPLATE,scrollable:[".hero-create-source-list",".hero-create-detail"]}
         };
 
-        constructor({actor,source,initialTab,applySource,applyPrinciple,addAbilities,dependencies} = {}) {
+        constructor({actor,source,initialTab,fromUnlinkedToken,applySource,applyPrinciple,addAbilities,dependencies} = {}) {
             super({id:"scrpg-hero-creation-"+actor.id});
             this.actor=actor;
             this.deps={
@@ -187,11 +187,12 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             };
             this.selected=new Set();
             this.lastProfileByTab=new Map();
-            this.focusSource({source,initialTab},true);
+            this.focusSource({source,initialTab,fromUnlinkedToken},true);
         }
 
-        focusSource({source,initialTab} = {}, initial = false) {
+        focusSource({source,initialTab,fromUnlinkedToken=false} = {}, initial = false) {
             if (!initial && !source && !initialTab) return;
+            this.fromUnlinkedToken=fromUnlinkedToken;
             const nextTab=normalizedTab(source,initialTab);
             if (nextTab!==this.tab) {
                 this.selected.clear();
@@ -241,7 +242,7 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
             this.dragRows=new Map([...visibleSourceRows,...visible,...traits.power,...traits.quality].map(row=>[row.uuid || row.id,row]));
             const roll=this.rollOptions(profile);
             const redGroups=this.tab==="red" ? await this.prepareRedGroups(catalog) : [];
-            return {...parent, name:this.actor.name, tab:this.tab, tabs:TABS.map(item=>({...item,active:item.id===this.tab})),
+            return {...parent, name:this.actor.name, fromUnlinkedToken:this.fromUnlinkedToken, tab:this.tab, tabs:TABS.map(item=>({...item,active:item.id===this.tab})),
                 red:this.tab==="red", redGroups, personality:this.tab==="personalities", note:PROCEDURAL_NOTES[this.tab],
                 options:visibleSourceRows.map(row=>({...row,active:row.uuid===this.focusedUuid,ref:sourceRef(row)})),
                 profile:sourceRender(profile), hasProfile:Boolean(profile), current:tab.field ? this.actor.system[tab.field] : "",
@@ -339,7 +340,7 @@ function buildWizard({ ApplicationV2, HandlebarsApplicationMixin }) {
 
         async switchTab(tab) {
             if (!byId(tab) || this.busy || tab===this.tab) return;
-            this.focusSource({initialTab:tab});
+            this.focusSource({initialTab:tab,fromUnlinkedToken:this.fromUnlinkedToken});
             this.feedback=null;
             return this.render();
         }

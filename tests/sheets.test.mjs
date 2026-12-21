@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import {readFile, readdir, writeFile} from "node:fs/promises";
+import {readFile, readdir, writeFile, mkdtemp, rm} from "node:fs/promises";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {pathToFileURL} from "node:url";
 import {createRequire} from "node:module";
@@ -319,6 +322,7 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
         assert.match(markup, /scrpg-minion-name-actions[^]*?item-manage[^]*?Manage Beacon/);
         assert.match(markup, /class="downgrade-minion"[^]*?class="upgrade-minion"/);
     }
+    if (process.env.SCRPG_CHROMIUM_PATH) await clickHeroCreationOnAllLayouts(layoutMarkup);
     assert.match(layoutMarkup.beta, /value="d10" selected/);
     assert.match(layoutMarkup.classic, /name="system.statusDie.green"/);
     assert.match(layoutMarkup.book, /type="checkbox" name="system.heroPoints.game.one"[^>]*checked/);
@@ -554,3 +558,37 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     });
     assert.match(mod, /value="\+2"\s+selected/);
 });
+
+// Rendered Handlebars buttons, real bubbling clicks (including on the launcher's icon),
+// and production handlers. This catches mismatches between visible controls and permission gates.
+async function clickHeroCreationOnAllLayouts(layoutMarkup) {
+    const launcherModule="data:text/javascript;base64,"+Buffer.from(await read("module/hero-creation-drag.js")).toString("base64");
+    const layouts=["book","beta","classic"].map(layout=>[layout,layoutMarkup[layout]]);
+    const html='<!doctype html><meta charset="utf-8"><output id="result">waiting</output><script type="module">'+
+        'import {bindHeroCreationSheet} from '+JSON.stringify(launcherModule)+';'+
+        'const layouts='+JSON.stringify(layouts).replaceAll("<","\\u003c")+';'+
+        'const hero={id:"hero",type:"hero",isOwner:true,canUserModify:()=>true};'+
+        'const token={id:"hero",type:"hero",isOwner:true,isToken:true,token:{baseActor:hero}};'+
+        'const unfound={...token,token:{baseActor:{...hero}}};'+
+        'globalThis.game={user:{},actors:new Map([[hero.id,hero]])};'+
+        'const warnings=[]; globalThis.ui={notifications:{warn:message=>warnings.push(message)}};'+
+        'const errors=[];const order=["backgrounds","backgrounds","powerSources","archetypes","personalities"];'+
+        'for(const [layout,markup] of layouts){'+
+        'for(const [name,actor] of [["directory",hero],["token",token],["no source",unfound]]){'+
+        'const parsed=new DOMParser().parseFromString(markup,"text/html"); const root=parsed.body.querySelector("form");'+
+        'const opens=[]; for(let i=0;i<2;i++)bindHeroCreationSheet({isEditable:true,actor},[root],(target,options)=>opens.push([target===hero,options.initialTab,options.fromUnlinkedToken]));'+
+        'const buttons=[...root.querySelectorAll("[data-hero-creation-open]")];'+
+        'for(const button of buttons)(button.querySelector("i")??button).click();await new Promise(resolve=>setTimeout(resolve,0));'+
+        'const expected=actor===unfound?[]:order.map(tab=>[true,tab,actor===token]);'+
+        'if(buttons.length!==5||JSON.stringify(opens)!==JSON.stringify(expected))errors.push(layout+" "+name+" wrong destination");'+
+        '}} if(warnings.length!==15||warnings.some(message=>!message.includes("Actors sidebar")))errors.push("invalid token missing an explanation");'+
+        'document.getElementById("result").textContent=errors.join("; ")||"OK";</script>';
+    const dir=await mkdtemp(join(tmpdir(),"scrpg-creation-clicks-"));
+    try{
+        const path=join(dir,"fixture.html");
+        await writeFile(path,html);
+        const {stdout}=await promisify(execFile)(process.env.SCRPG_CHROMIUM_PATH,["--headless","--disable-gpu","--no-first-run",
+            "--dump-dom","--virtual-time-budget=6000",pathToFileURL(path).href],{timeout:8000});
+        assert.equal(stdout.match(/<output id="result">([^<]*)<\/output>/)?.[1],"OK");
+    }finally{await rm(dir,{recursive:true,force:true});}
+}
