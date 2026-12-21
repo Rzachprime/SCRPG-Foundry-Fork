@@ -1,0 +1,34 @@
+<form id="document-create" autocomplete="off">
+    <div class="form-group">
+        <label>{{localize "DOCUMENT.FIELDS.name.label"}}</label>
+        <div class="form-fields">
+            <input type="text" name="name" placeholder="{{defaultName}}" value="{{name}}" autofocus>
+        </div>
+    </div>
+    {{#if hasTypes}}
+    <div class="form-group">
+        <label>{{localize "DOCUMENT.FIELDS.type.label"}}</label>
+        <div class="form-fields">
+            <select name="type">
+                {{#each (scrpgActorCreationGroups types)}}
+                <optgroup label="{{localize label}}">
+                    {{selectOptions options selected=../type}}
+                </optgroup>
+                {{/each}}
+            </select>
+        </div>
+        <p class="hint">{{typeHint}}</p>
+    </div>
+    {{/if}}
+    {{#if hasFolders}}
+    <div class="form-group">
+        <label>{{localize "DOCUMENT.FIELDS.folder.label"}}</label>
+        <div class="form-fields">
+            <select name="folder">
+                {{selectOptions folders selected=folder blank="" valueAttr="id" labelAttr="name"}}
+            </select>
+        </div>
+    </div>
+    {{/if}}
+    {{{content}}}
+</form>

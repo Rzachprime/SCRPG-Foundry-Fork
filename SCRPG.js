@@ -1,3 +1,4 @@
+import { registerActorCreationDialog } from "./module/actor-create.js";
 import {styleComicChatMessage} from "./module/chat-message-shell.js";
 import {bindHeroOutChat} from "./module/hero-out.js";
 import {registerEnvironmentSceneSetup} from "./module/environment-scene-setup.js";
@@ -120,6 +121,7 @@ Hooks.once("init", function () {
 
     CONFIG.SCRPG = SCRPG;
     registerDataModels();
+    registerActorCreationDialog();
 
     // Keep the existing sheet registration IDs so old sheet preferences still resolve.
     const { DocumentSheetConfig } = foundry.applications.apps;
