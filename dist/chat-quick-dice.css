@@ -1,0 +1,39 @@
+.scrpg-chat-quick-dice {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    gap: .2rem;
+    width: 100%;
+    padding: .2rem .3rem;
+    flex: none;
+    box-sizing: border-box;
+    pointer-events: auto;
+    border: 1px solid var(--color-border, #756879);
+    border-radius: 3px;
+    background:
+        radial-gradient(circle at 1px 1px, #87506030 1px, transparent 1.1px) 0 0 / 5px 5px,
+        var(--background-color, var(--color-cool-5, #342939));
+}
+.scrpg-chat-quick-dice button {
+    --scrpg-die-ink: currentColor;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 1.7rem;
+    padding: .08rem .2rem;
+    color: var(--color-text-primary, #f4ebdf);
+    border: 1px solid var(--color-border, #756879);
+    background: var(--background-color, var(--color-cool-5, #342939));
+}
+.scrpg-chat-quick-dice button .scrpg-polymath-die {
+    font-size: 1.5rem;
+    pointer-events: none;
+}
+.scrpg-chat-quick-dice button:hover,
+.scrpg-chat-quick-dice button:focus-visible {
+    outline: 2px solid var(--color-warm-2, #ebae57);
+    outline-offset: -2px;
+}
+#chat-notifications:has(> .scrpg-chat-quick-dice) {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+}

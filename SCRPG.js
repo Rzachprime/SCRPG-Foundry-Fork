@@ -4,6 +4,7 @@ import { SCRPGTwistSheet } from "./module/sheets/SCRPGTwistSheet.js";
 import { registerTwistLogs } from "./module/twist-logs.js";
 import { SCRPGPlanningSheet } from "./module/sheets/SCRPGEncounterSheets.js";
 import { bindHeroCreationDiceCard } from "./module/sheets/SCRPGHeroCreationWizard.js";
+import {registerChatQuickDice} from "./module/chat-quick-dice.js";
 import { registerCombatCards } from "./module/combat-cards.js";
 import { registerCampaignJournal } from "./module/sheets/SCRPGCampaignJournalSheet.js";
 import { registerTokenArtEditor } from "./module/token-art-editor.js";
@@ -164,6 +165,7 @@ Hooks.once("init", function () {
     registerCompendiumBrowser({openContentInstaller: openCompendiumContentInstaller});
     registerCampaignJournal();
     registerCombatCards();
+    registerChatQuickDice();
     Hooks.on("renderChatMessageHTML",bindHeroCreationDiceCard);
     Hooks.on("renderChatMessageHTML",bindHeroOutChat);
     registerActorAutoSort({ hooks: Hooks, world: game, Folder: foundry.documents.Folder.implementation });
