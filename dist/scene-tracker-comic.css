@@ -1,0 +1,177 @@
+/* Shared splash: no Scene, chat or combat-tracker logic lives in this stylesheet. */
+.scrpg-scene-splash {
+    --splash-ink: #231d2c;
+    --splash-display: "SCRPG Bangers", Impact, sans-serif;
+    --splash-paper: #f6feff;
+    display: grid;
+    gap: .32rem;
+    container: scrpg-scene-splash / inline-size;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: .43rem;
+    border: 2px solid var(--splash-ink);
+    color: var(--splash-ink);
+    background:
+        linear-gradient(105deg, transparent 4%, #a8fbffce 92%),
+        radial-gradient(circle, #064d6f7d .82px, transparent 1.22px) 0 0 / 5px 5px,
+        linear-gradient(145deg, #2dd9f1, #098bda 66%, #53f3ea);
+    box-shadow: inset 0 0 0 1px #defdff, 2px 2px 0 var(--splash-ink);
+}
+.scrpg-scene-splash-band {
+    --splash-band: #a2f46a;
+    --splash-band-edge: #14aa58;
+    --splash-cell-hot: #5de949;
+    --splash-cell-light: #caff7d;
+    --splash-cell-spent: #a4dc88;
+    --splash-dot: #16542f61;
+    display: grid;
+    grid-template-columns: clamp(2.3rem, 12cqi, 4.2rem) minmax(0, 1fr);
+    align-items: center;
+    gap: .21rem;
+    padding: .14rem .22rem;
+    border: 1px solid var(--splash-ink);
+    background:
+        linear-gradient(100deg, transparent 8%, var(--splash-band) 87%),
+        radial-gradient(circle, var(--splash-dot) .73px, transparent 1.13px) 0 0 / 5px 5px,
+        linear-gradient(112deg, var(--splash-band-edge), var(--splash-band));
+}
+.scrpg-scene-splash-band[data-zone="yellow"] {
+    --splash-band: #ffe851;
+    --splash-band-edge: #ffa916;
+    --splash-cell-hot: #ffd813;
+    --splash-cell-light: #fff38d;
+    --splash-cell-spent: #e9c975;
+    --splash-dot: #74410959;
+}
+.scrpg-scene-splash-band[data-zone="red"] {
+    --splash-band: #ff8794;
+    --splash-band-edge: #e92d56;
+    --splash-cell-hot: #ff406c;
+    --splash-cell-light: #ffb2ad;
+    --splash-cell-spent: #f5a2b2;
+    --splash-dot: #65152e69;
+}
+.scrpg-scene-splash .scrpg-scene-splash-label {
+    justify-self: start;
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: .1em .26em;
+    border: 1px solid var(--splash-ink);
+    background: var(--splash-paper);
+    color: var(--splash-ink);
+    box-shadow: 1px 1px var(--splash-ink);
+    font: 400 clamp(.74rem, 4.25cqi, 1.14rem)/1.04 var(--splash-display);
+    letter-spacing: .045em;
+    overflow-wrap: anywhere;
+}
+.scrpg-scene-splash-spaces {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    gap: clamp(.1rem, .66cqi, .28rem);
+}
+.scrpg-scene-splash .scrpg-scene-splash-space {
+    --splash-burst: polygon(0 48%, 17% 36%, 7% 17%, 28% 22%, 34% 4%, 48% 15%, 55% 0%, 65% 19%, 85% 9%, 84% 31%, 100% 38%, 88% 53%, 100% 70%, 78% 72%, 77% 93%, 61% 85%, 49% 100%, 39% 82%, 17% 92%, 21% 73%, 1% 65%, 12% 55%);
+    --splash-size: clamp(1.05rem, 7cqi, 2.3rem);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    appearance: none;
+    box-sizing: border-box;
+    width: var(--splash-size);
+    height: var(--splash-size);
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--splash-ink);
+    font: 800 clamp(.61rem, 3.4cqi, .91rem)/1 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.scrpg-scene-splash-space::before,
+.scrpg-scene-splash-space::after {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    pointer-events: none;
+    clip-path: var(--splash-burst);
+}
+.scrpg-scene-splash-space::before { inset: 0; background: var(--splash-ink); }
+.scrpg-scene-splash-space::after {
+    z-index: -1;
+    inset: 1.5px;
+    background: linear-gradient(137deg, var(--splash-cell-light), var(--splash-cell-hot) 68%);
+}
+.scrpg-scene-splash .scrpg-scene-splash-space[data-marked="true"]::after {
+    background: var(--splash-cell-spent);
+}
+.scrpg-scene-splash-mark {
+    position: absolute;
+    z-index: 0;
+    inset: 3% 6%;
+    pointer-events: none;
+    background: #351728;
+    mask: url("./art/scene-tracker-claw.svg") center / contain no-repeat;
+}
+.scrpg-scene-splash-number { position: relative; z-index: 1; }
+.scrpg-scene-splash-space[data-marked="true"] .scrpg-scene-splash-number {
+    paint-order: stroke fill;
+    -webkit-text-stroke: 2.7px #fffaf0;
+}
+.scrpg-scene-splash button.scrpg-scene-splash-space:hover:not(:disabled) { filter: brightness(1.14); }
+.scrpg-scene-splash button.scrpg-scene-splash-space:focus-visible {
+    outline: 2px solid #231147;
+    outline-offset: 1px;
+}
+.scrpg-scene-splash-empty {
+    color: var(--splash-ink);
+    font: 700 .72rem/1.1 system-ui, sans-serif;
+}
+@container scrpg-scene-splash (max-width: 242px) {
+    .scrpg-scene-splash-band { grid-template-columns: minmax(0, 1fr); }
+}
+
+.scrpg-scene-clock-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: .54rem;
+}
+.scrpg-scene-clock-controls { display: grid; min-width: 0; gap: .32rem; }
+.scrpg-scene-clock-controls :is(.scrpg-plan-bar,.scrpg-plan-buttons) { margin-block-end: 0; }
+.scrpg-scene-clock-controls .scrpg-clock-band {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: .2rem;
+}
+.scrpg-scene-clock-controls .scrpg-clock-boxes { grid-area: 2 / 1 / auto / -1; }
+.scrpg-scene-clock-controls .scrpg-clock-band label { grid-area: 1 / 2; }
+.scrpg-scene-clock-controls .scrpg-clock-band select { width: 3.45rem; }
+.scrpg-plan-sheet .scrpg-scene-clock-controls .scrpg-clock-boxes button {
+    width: 1.2rem;
+    min-height: 1.28rem;
+    font-size: .72rem;
+}
+@container campaign-plan (min-width: 500px) {
+    .scrpg-scene-clock-layout:has(> .scrpg-scene-clock-controls) {
+        grid-template-columns: minmax(8rem, .64fr) minmax(0, 2fr);
+    }
+}
+@media (forced-colors: active) {
+    .scrpg-scene-splash .scrpg-scene-splash-space { border: 1px solid ButtonText; }
+    .scrpg-scene-splash-space::before, .scrpg-scene-splash-space::after { display: none; }
+    .scrpg-scene-splash-mark { mask: none; background: none; }
+    .scrpg-scene-splash-mark::before {
+        content: "×";
+        position: absolute;
+        inset: 0;
+        color: ButtonText;
+        font: 800 1.4em/1 system-ui, sans-serif;
+        text-align: center;
+    }
+    .scrpg-scene-splash-space[data-marked="true"] .scrpg-scene-splash-number { -webkit-text-stroke: 0; }
+}
