@@ -209,3 +209,108 @@
     padding-inline: .45rem;
 }
 .scrpg-env-spawn-drop { border: 1px dashed #8a674c; padding: .55rem; background: #fff3d5; color: #202020; }
+
+/* The Scene's saved Mods span the entire roster, not one roster column. */
+.scrpg-plan-sheet .scrpg-scene-mods {
+    --scene-mod-ink: #2d2630;
+    --scene-mod-rule: #a98b6e;
+    --scene-mod-paper: #fffdf6;
+    display: grid;
+    gap: .5rem;
+    margin: .84rem 0 .62rem;
+    background: var(--scene-mod-paper);
+    color: var(--scene-mod-ink);
+}
+.scrpg-scene-mod-map,.scrpg-scene-mod-subhead,.scrpg-scene-mod-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .28rem .48rem;
+    min-width: 0;
+}
+.scrpg-scene-mod-map > span,.scrpg-scene-mod-row :is(small,li span) {overflow-wrap:anywhere;}
+.scrpg-scene-mod-status,.scrpg-scene-mod-value {
+    padding: .14rem .37rem;
+    border: 1px solid var(--scene-mod-rule);
+    background: #f5e7d6;
+    color: #45372d;
+    font: 700 .75rem/1.15 system-ui,sans-serif;
+}
+.scrpg-scene-mod-status[data-active="true"],.scrpg-scene-mod-value {
+    border-color: #608874;
+    background: #dceee0;
+    color: #214732;
+}
+.scrpg-plan-sheet .scrpg-scene-mods [data-scene-mods-command="activate"] {background:#dceee0;}
+.scrpg-plan-sheet .scrpg-scene-mods [data-scene-mods-command="deactivate"] {background:#f9e1d9;}
+.scrpg-plan-sheet .scrpg-scene-mods [data-scene-mods-command]:disabled {opacity:.55;}
+.scrpg-scene-mod-hint,.scrpg-scene-mod-row small {font-size:.77rem;line-height:1.32;}
+.scrpg-scene-mod-list {display:grid;gap:.45rem;min-width:0;}
+.scrpg-scene-mod-row {
+    display: grid;
+    grid-template-columns: minmax(0,1.18fr) minmax(0,1fr);
+    border: 1px solid var(--scene-mod-rule);
+    background: #fffaf1;
+    min-width: 0;
+}
+.scrpg-scene-mod-row > :is(.scrpg-scene-mod-edit,.scrpg-scene-mod-targets) {
+    display: grid;
+    align-content: start;
+    gap: .34rem;
+    min-width: 0;
+    padding: .4rem;
+}
+.scrpg-scene-mod-row > .scrpg-scene-mod-targets {
+    border-inline-start: 1px dashed var(--scene-mod-rule);
+    background: #f2f6ef;
+}
+.scrpg-scene-mod-subhead {
+    min-height: 1.52rem;
+    padding: .12rem .32rem;
+    border-bottom: 1px solid var(--scene-mod-rule);
+    background: radial-gradient(circle,#99583b38 .65px,transparent 1px) 0 0 / 5px 5px,
+        linear-gradient(to right,#f4d6a4,#fff5dd);
+}
+.scrpg-scene-mod-targets .scrpg-scene-mod-subhead {
+    background: radial-gradient(circle,#38736138 .65px,transparent 1px) 0 0 / 5px 5px,
+        linear-gradient(to right,#d2e6d8,#f6fbef);
+}
+.scrpg-plan-sheet .scrpg-scene-mod-subhead h4 {color:var(--scene-mod-ink);font:1.08rem/1 var(--plan-font);}
+.scrpg-scene-mod-value {font-family:var(--plan-font);font-weight:400;font-size:.92rem;}
+.scrpg-scene-mod-value[data-value^="-"] {border-color:#a56b70;background:#f7d9da;color:#722d38;}
+.scrpg-scene-mod-fields {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(3.5rem,.5fr);
+    gap: .25rem;
+}
+.scrpg-scene-mod-row label {
+    display: grid;
+    gap: .13rem;
+    align-content: start;
+    min-width: 0;
+    font-size: .76rem;
+    font-weight: 700;
+}
+.scrpg-scene-mod-row label :is(input:not([type="checkbox"]),select) {width:100%;min-width:0;max-width:100%;}
+.scrpg-scene-mod-row .scrpg-scene-mod-enabled {display:flex;align-items:center;gap:.25rem;align-self:end;min-height:1.58rem;}
+.scrpg-scene-mod-enabled input {flex:none;}
+.scrpg-scene-mod-row-actions small {flex:1 1 9rem;}
+.scrpg-scene-mod-targets ul {display:flex;flex-wrap:wrap;gap:.24rem;min-width:0;list-style:none;padding:0;margin:0;}
+.scrpg-scene-mod-targets li {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: .13rem .22rem .13rem .34rem;
+    border: 1px solid #7a9987;
+    background: #e0eee3;
+    font-size: .8rem;
+}
+.scrpg-plan-sheet .scrpg-scene-mod-targets li button {flex:none;min-width:1.24rem;min-height:1.24rem;padding:.12rem;}
+.scrpg-plan-sheet .scrpg-scene-mod-add {justify-self:start;}
+@container campaign-plan (max-width: 450px) {
+    .scrpg-scene-mod-row {grid-template-columns:minmax(0,1fr);}
+    .scrpg-scene-mod-row > .scrpg-scene-mod-targets {border-inline-start:none;border-block-start:1px dashed var(--scene-mod-rule);}
+}

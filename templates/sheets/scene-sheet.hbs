@@ -129,6 +129,91 @@
 
   <div class="scrpg-plan-roster-wrap">
     <h2>Scene Elements</h2>
+    {{#if sceneMods}}
+    <section class="scrpg-plan-panel scrpg-scene-mods" data-scene-mods aria-label="Scene Mods">
+      <header class="scrpg-plan-bar">
+        <h3 class="scrpg-plan-caption">Mods</h3>
+        <span class="scrpg-scene-mod-status" data-active="{{sceneMods.active}}" role="status">
+          {{#if sceneMods.active}}Active on map{{else}}Not active{{/if}}
+        </span>
+      </header>
+      <div class="scrpg-scene-mod-map">
+        <span>{{#if sceneMods.mapName}}Map: <strong>{{sceneMods.mapName}}</strong>{{else}}No map selected{{/if}}</span>
+        {{#if sceneMods.editable}}
+        {{#if sceneMods.active}}
+        <button type="button" data-scene-mods-command="deactivate" {{#unless sceneMods.canDeactivate}}disabled{{/unless}}>Stop Using Mods</button>
+        {{else}}
+        <button type="button" data-scene-mods-command="activate" {{#unless sceneMods.canActivate}}disabled{{/unless}}>Use Mods on This Map</button>
+        {{/if}}
+        {{/if}}
+      </div>
+      <p class="scrpg-scene-mod-hint">Saved Boosts and Hinders only apply while Mods are active on this map. Set each one to Everyone or drop characters into its Selected Characters list.</p>
+
+      <div class="scrpg-scene-mod-list">
+        {{#each sceneMods.rows}}
+        <div class="scrpg-scene-mod-row" data-scene-mod-row="{{id}}">
+          <div class="scrpg-scene-mod-edit" {{#if @root.sceneMods.editable}}data-scene-mod-effect-drop{{/if}}>
+            <div class="scrpg-scene-mod-subhead">
+              <h4>Modifier</h4>
+              <span class="scrpg-scene-mod-value" data-value="{{value}}" aria-hidden="true">{{signed}}</span>
+            </div>
+            <div class="scrpg-scene-mod-fields">
+              <label class="scrpg-scene-mod-name">Name
+                <input type="text" value="{{name}}" data-scene-mod-field="name" data-scrpg-local {{#unless @root.sceneMods.editable}}disabled{{/unless}}>
+              </label>
+              <label class="scrpg-scene-mod-amount">Value
+                <input type="number" step="1" value="{{value}}" data-scene-mod-field="value" data-scrpg-local {{#unless @root.sceneMods.editable}}disabled{{/unless}}>
+              </label>
+              <label class="scrpg-scene-mod-action">Action
+                <select data-scene-mod-field="action" data-scrpg-local {{#unless @root.sceneMods.editable}}disabled{{/unless}}>
+                  {{#each actions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+                </select>
+              </label>
+              <label class="scrpg-scene-mod-enabled">
+                <input type="checkbox" data-scene-mod-field="enabled" data-scrpg-local {{#if enabled}}checked{{/if}} {{#unless @root.sceneMods.editable}}disabled{{/unless}}> Enabled
+              </label>
+            </div>
+            {{#if @root.sceneMods.editable}}
+            <div class="scrpg-scene-mod-row-actions">
+              <small>Drop a Boost or Hinder here to update this modifier.</small>
+              {{#if canRemove}}<button type="button" data-scene-mods-command="remove" aria-label="Remove modifier: {{name}}">Remove</button>{{/if}}
+            </div>
+            {{/if}}
+          </div>
+          <div class="scrpg-scene-mod-targets" {{#if @root.sceneMods.editable}}data-scene-mod-drop{{/if}}>
+            <div class="scrpg-scene-mod-subhead"><h4>Affected Characters</h4></div>
+            <label class="scrpg-scene-mod-scope">Applies to
+              <select data-scene-mod-field="scope" data-scrpg-local {{#unless @root.sceneMods.editable}}disabled{{/unless}}>
+                <option value="everyone" {{#if everyone}}selected{{/if}}>Everyone</option>
+                <option value="targets" {{#unless everyone}}selected{{/unless}}>Selected Characters</option>
+              </select>
+            </label>
+            {{#if targets}}
+            {{#if everyone}}<small>Saved targets are ignored while set to Everyone.</small>{{/if}}
+            <ul aria-label="Selected characters">
+              {{#each targets}}
+              <li><span>{{name}}</span>
+                {{#if @root.sceneMods.editable}}
+                <button type="button" data-scene-mods-command="unlink" data-scene-mod-target="{{uuid}}" aria-label="Unlink {{name}}">
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+                {{/if}}
+              </li>
+              {{/each}}
+            </ul>
+            {{else}}
+            {{#unless everyone}}<small>No characters selected.</small>{{/unless}}
+            {{/if}}
+            {{#if @root.sceneMods.editable}}<small>Drop characters or tokens here to build the list.</small>{{/if}}
+          </div>
+        </div>
+        {{else}}
+        <p class="scrpg-plan-empty">No mods saved yet.</p>
+        {{/each}}
+      </div>
+      {{#if sceneMods.editable}}<button type="button" class="scrpg-scene-mod-add" data-scene-mods-command="add">Add Modifier</button>{{/if}}
+    </section>
+    {{/if}}
     <p>Drop existing Actors into their sections. Linking does not copy or place tokens.</p>
     {{> "systems/scrpg/templates/partials/encounter-roster.hbs" groups=roster}}
   </div>
