@@ -1,92 +1,157 @@
 .SCRPG .scrpg-environment-plan {
-    --env-ink: #272133;
-    --env-paper: #fffaf1;
-    --env-purple: #633b78;
-    background-color: var(--env-paper);
-    background-image: radial-gradient(#4c325214 .65px,transparent .9px);
-    background-size:5px 5px;
+    --env-ink:#182e33;
+    --env-paper:#f8fcf9;
+    --env-control:#fff;
+    --env-accent:#24594f;
+    --env-active:#d5e9d9;
+    --env-bar-start:#edf7d8;
+    --env-bar-end:#98c98e;
+    --env-dot:#274d3060;
+    --env-bg:#bfdfee;
+    --env-bg-end:#305786;
+    --env-sky:linear-gradient(110deg,var(--env-bg),var(--env-bg-end));
+    --plan-ink:var(--env-ink);
+    --plan-panel:var(--env-paper);
+    --plan-rule:var(--env-accent);
+    --plan-accent:var(--env-accent);
+    --env-heading:"SCRPG Bangers",Bangers,Impact,sans-serif;
+    background:var(--env-sky);
+    color:var(--env-ink);
+    container-name:campaign-plan environment-sheet;
+}
+.SCRPG .scrpg-environment-plan[data-environment-theme="fire"] {
+    --env-ink:#3a211b; --env-paper:#fff8eb; --env-control:#fffdf7; --env-accent:#8b3627;
+    --env-active:#ffdfb8; --env-bar-start:#fff0af; --env-bar-end:#ed9959; --env-dot:#8d361963;
+    --env-bg:#ffe0a0; --env-bg-end:#a62c34;
+}
+.SCRPG .scrpg-environment-plan[data-environment-theme="ice"] {
+    --env-ink:#142b45; --env-paper:#f8fcff; --env-control:#fff; --env-accent:#275e8b;
+    --env-active:#dceef9; --env-bar-start:#f8fdff; --env-bar-end:#a7cde7; --env-dot:#32618755;
+    --env-bg:#edfaff; --env-bg-end:#7cabc8;
+}
+.SCRPG .scrpg-environment-plan[data-environment-theme="stellar"] {
+    --env-ink:#211e39; --env-paper:#f5f3fc; --env-control:#fffdff; --env-accent:#4d477d;
+    --env-active:#ddd9f3; --env-bar-start:#f3edff; --env-bar-end:#aaa6db; --env-dot:#39336962;
+    --env-bg:#384156; --env-bg-end:#131725;
+    --env-sky:radial-gradient(circle at 12px 19px,#fff9 1px,transparent 1.5px) 0 0/83px 61px,
+        radial-gradient(circle at 39px 47px,#b9ceffc0 .65px,transparent 1.2px) 0 0/53px 79px,
+        linear-gradient(110deg,var(--env-bg),var(--env-bg-end));
+}
+.SCRPG .scrpg-environment-plan :is(.scrpg-env-banner,.scrpg-env-panel > h3) {
+    --env-heading-start:var(--env-bar-start);
+    --env-heading-end:var(--env-bar-end);
+    background:linear-gradient(95deg,var(--env-heading-start) 4%,transparent 72%),
+        radial-gradient(circle,var(--env-dot) .85px,transparent 1.25px) 0 0/5px 5px,
+        linear-gradient(95deg,var(--env-heading-start),var(--env-heading-end));
     color:var(--env-ink);
 }
 .SCRPG .scrpg-env-banner {
-    padding:.55rem .8rem .7rem;
-    border:2px solid var(--env-ink);
-    background:radial-gradient(#30173555 1px,transparent 1.1px) 0 0 / 5px 5px,linear-gradient(115deg,#663977,#362542);
-    color:#fff;
-    box-shadow:2px 3px #2c1c3b45;
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem .72rem;
+    padding:.5rem .72rem .58rem; border:2px solid var(--env-ink); box-shadow:2px 3px #2020324f;
 }
-.SCRPG .scrpg-env-banner span {letter-spacing:.13em;text-transform:uppercase}
-.SCRPG .scrpg-env-banner input {
-    display:block;width:100%;min-height:2.5rem; padding:0 .15rem; border:0;background:transparent;color:white;
-    font:2.1rem/1 "SCRPG Bangers",Bangers,Impact,sans-serif;
+.SCRPG .scrpg-env-identity {flex:1 1 12rem;min-width:0;}
+.SCRPG .scrpg-env-identity > span {letter-spacing:.13em;text-transform:uppercase;font-weight:750;}
+.SCRPG .scrpg-env-identity input {
+    display:block;width:100%;min-height:2.4rem;padding:.1rem .4rem;border:0;
+    background:transparent;color:var(--env-ink);font:2.1rem/1.1 var(--env-heading);
 }
-.SCRPG .scrpg-env-banner input:focus-visible {outline:2px solid #fff;}
-.SCRPG .scrpg-env-workspace {
-    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.06fr); gap:.8rem;
-    padding:.75rem .4rem;align-items:start;
-}
-.SCRPG .scrpg-env-panel {border:2px solid var(--env-ink);background:var(--env-paper);box-shadow:2px 2px #30213630;margin:0;padding:.55rem;min-width:0;overflow-wrap:anywhere}
-.SCRPG .scrpg-env-panel > h3 {
-    color:#fff;background:radial-gradient(#2817354d 0.9px,transparent 1px) 0 0 / 5px 5px,linear-gradient(135deg,#825194,#563267);
-    padding:.26rem .55rem;margin:-.57rem -.57rem .45rem;border-bottom:2px solid var(--env-ink);font:1.4rem/1.05 "SCRPG Bangers",Bangers,Impact,sans-serif;
-}
-.SCRPG .scrpg-env-pool {grid-column:1/-1}
-.SCRPG :is(.scrpg-env-description,.scrpg-env-twists) {display:grid;gap:.8rem;min-width:0}
-.SCRPG .scrpg-env-portrait {width:100%;max-height:20rem;object-fit:contain;border:0;display:block}
-.SCRPG .scrpg-env-art-select {width:7rem;max-height:6rem;object-fit:contain;cursor:pointer}
-.SCRPG .scrpg-env-dice {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
-.SCRPG .scrpg-env-die {display:flex;align-items:center;gap:.35rem;min-width:0}
-.SCRPG .scrpg-env-die input {min-width:0;flex:1}
-.SCRPG .scrpg-env-picker {position:relative}
-.SCRPG :is(.scrpg-env-picker summary,.scrpg-env-static-die) {
-    display:grid;place-items:center;width:2.6rem;height:2.55rem;border:1px solid #684782;
-    color:#4b2a70;background:#f3eafa;font-size:1.6rem;cursor:pointer;border-radius:.15rem;list-style:none;
-}
-.SCRPG .scrpg-env-picker summary::-webkit-details-marker {display:none}
-.SCRPG .scrpg-env-picker > div {
-    position:absolute;inset-block-start:100%;inset-inline-end:0;z-index:4;min-width:5rem;background:#fffaf1;border:1px solid var(--env-ink);
-}
-.SCRPG .scrpg-env-picker button {display:flex;gap:.35rem;width:100%;align-items:center;background:transparent;border:0;color:var(--env-ink)}
-.SCRPG .scrpg-env-picker button [aria-hidden] {font-size:1.4rem;}
-.SCRPG .scrpg-env-actions {display:flex;align-items:center;justify-content:center;gap:.28rem;flex-wrap:wrap;margin-top:.55rem;}
-.SCRPG .scrpg-env-actions button {width:auto;min-height:2rem;}
-.SCRPG .scrpg-env-actions img {width:1.25rem;height:1.25rem;border:0;vertical-align:middle}
-.SCRPG .scrpg-env-actions [aria-pressed=true] {outline:2px solid var(--env-purple);background:#ead9f4;}
-.SCRPG .scrpg-env-actions .scrpg-env-roll {background:#563267;color:white;font-weight:bold;padding-inline:1.1rem}
-.SCRPG .scrpg-env-green {--env-twist:#d7e7c9;--env-zone-a:#bbd684;--env-zone-b:#87aa59}
-.SCRPG .scrpg-env-yellow {--env-twist:#f7ecc6;--env-zone-a:#f2df8c;--env-zone-b:#d1aa44}
-.SCRPG .scrpg-env-red {--env-twist:#f2d7d4;--env-zone-a:#f0a49c;--env-zone-b:#d48182}
-.SCRPG .scrpg-env-zone {background-color:var(--env-twist)}
-.SCRPG .scrpg-env-zone > h3 {color:#1d1620;background:radial-gradient(#28173a33 .85px,transparent 1px) 0 0 / 5px 5px,linear-gradient(120deg,var(--env-zone-a),var(--env-zone-b))}
-.SCRPG :is(.scrpg-env-severity,.scrpg-env-twist) {display:flex;justify-content:space-between;align-items:start;gap:.45rem;}
-.SCRPG .scrpg-env-severity {align-items:center;border-bottom:1px solid #39283e66;margin-top:.35rem}
-.SCRPG .scrpg-env-severity h4 {margin:0;font-weight:700}
-.SCRPG .scrpg-env-twist {padding:.3rem .05rem;border-bottom:1px solid #39283e38;}
-.SCRPG .scrpg-env-twist p {margin:.15rem 0}
-.SCRPG .scrpg-env-twist-buttons {display:flex;flex-wrap:wrap;justify-content:end;max-width:45%;flex-shrink:0;gap:.15rem}
-.SCRPG :is(.scrpg-env-severity,.scrpg-env-twist-buttons) button {width:auto;padding:.1rem .32rem;min-height:1.5rem;}
-.SCRPG .scrpg-environment-plan [data-tab="minions"].tab {padding:.65rem .4rem}
-.SCRPG .scrpg-environment-plan [data-environment-private-notes],
-.SCRPG .scrpg-environment-plan [data-environment-scene-setup] {margin-block:.65rem}
-.SCRPG:has(.scrpg-env-workspace) .window-content {container-type:inline-size}
-@container (max-width:510px) {
-    .SCRPG .scrpg-env-workspace {grid-template-columns:minmax(0,1fr)}
-    .SCRPG .scrpg-env-die {flex-direction:column}
-    .SCRPG .scrpg-env-die input {width:100%}
-}
+.SCRPG .scrpg-env-theme {display:grid;gap:.18rem;font-weight:700;flex:0 0 auto;min-width:7.25rem;}
+.SCRPG .scrpg-env-theme select {background:var(--env-control);color:var(--env-ink);width:100%;}
 
-.SCRPG .scrpg-environment-plan .sheet-tabs {
-    background: #f4e9f8;
+.SCRPG .scrpg-env-workspace {
+    display:grid;grid-template-columns:minmax(0,1.07fr) minmax(0,1fr);
+    grid-template-areas:"pool art" "green art" "yellow notes" "red notes";
+    gap:.72rem;padding:.55rem .3rem;align-items:start;
 }
-.SCRPG .scrpg-environment-plan .sheet-tabs a.item {
-    color: var(--env-ink);
+.SCRPG .scrpg-env-panel {
+    border:2px solid var(--env-ink);background:var(--env-paper);box-shadow:2px 2px #22273735;
+    margin:0;padding:.55rem;min-width:0;overflow-wrap:anywhere;
 }
-.SCRPG .scrpg-environment-plan .sheet-tabs a.item:is(.active,:hover) {
-    text-decoration: underline;
-    text-shadow: none;
+.SCRPG .scrpg-env-panel > h3 {
+    padding:.26rem .55rem;margin:-.57rem -.57rem .45rem;border-bottom:2px solid var(--env-ink);
+    font:1.4rem/1.05 var(--env-heading);letter-spacing:.018em;
 }
-.SCRPG .scrpg-environment-plan :is(.scrpg-env-severity h4,.scrpg-env-actions button:not(.scrpg-env-roll)) {
-    color: var(--env-ink);
+.SCRPG .scrpg-env-pool {grid-area:pool;}
+.SCRPG .scrpg-env-artwork {grid-area:art;align-self:stretch;position:relative;}
+.SCRPG .scrpg-env-portrait {
+    position:absolute;inset:.52rem;width:calc(100% - 1.04rem);height:calc(100% - 1.04rem);
+    object-fit:contain;border:0;display:block;
 }
-.SCRPG .scrpg-environment-plan .scrpg-env-actions button:not(.scrpg-env-roll,[aria-pressed="true"]) {
-    background: #fff8ff;
+.SCRPG .scrpg-env-description {grid-area:notes;display:grid;gap:.72rem;min-width:0;}
+.SCRPG .scrpg-env-art-select {width:7rem;max-height:6rem;object-fit:contain;cursor:pointer;}
+
+.SCRPG .scrpg-env-dice {display:grid;gap:.35rem;}
+.SCRPG .scrpg-env-die {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.35rem;min-width:0;
+    border-bottom:1px solid var(--env-accent);padding-block-end:.3rem;
+}
+.SCRPG .scrpg-env-die input {min-width:0;width:100%;}
+.SCRPG .scrpg-env-picker {position:relative;}
+.SCRPG :is(.scrpg-env-picker summary,.scrpg-env-static-die) {
+    display:grid;place-items:center;width:2.65rem;height:2.35rem;border:1px solid var(--env-accent);
+    color:var(--env-accent);background:var(--env-active);font-size:1.48rem;
+    list-style:none;border-radius:.15rem;
+}
+.SCRPG .scrpg-env-picker summary {cursor:pointer;}
+.SCRPG .scrpg-env-picker summary::-webkit-details-marker {display:none;}
+.SCRPG .scrpg-env-picker > div {
+    position:absolute;inset-block-start:100%;inset-inline-end:0;z-index:4;min-width:5.3rem;
+    background:var(--env-paper);border:1px solid var(--env-ink);
+}
+.SCRPG .scrpg-env-picker button {display:flex;gap:.35rem;width:100%;align-items:center;background:transparent;border:0;color:var(--env-ink);}
+.SCRPG .scrpg-env-picker button [aria-hidden] {font-size:1.35rem;}
+.SCRPG .scrpg-env-picker button[aria-pressed="true"] {background:var(--env-active);}
+.SCRPG .scrpg-env-actions {display:flex;align-items:center;justify-content:center;gap:.23rem;flex-wrap:wrap;margin-top:.55rem;}
+.SCRPG .scrpg-env-actions button {width:auto;min-height:1.85rem;padding-inline:.32rem;}
+.SCRPG .scrpg-env-actions img {width:1.2rem;height:1.2rem;border:0;vertical-align:middle;}
+.SCRPG .scrpg-env-actions [aria-pressed=true] {outline:2px solid var(--env-accent);background:var(--env-active);}
+.SCRPG .scrpg-env-actions .scrpg-env-roll {background:var(--env-accent);color:#fff;font-weight:bold;padding-inline:.7rem;}
+
+.SCRPG .scrpg-env-green {grid-area:green;--env-twist:#e1eed6;--env-zone-a:#c8e294;--env-zone-b:#9ac568;}
+.SCRPG .scrpg-env-yellow {grid-area:yellow;--env-twist:#fff2ce;--env-zone-a:#faeaa5;--env-zone-b:#e0b755;}
+.SCRPG .scrpg-env-red {grid-area:red;--env-twist:#f9dfde;--env-zone-a:#f9bcaf;--env-zone-b:#e78d89;}
+.SCRPG .scrpg-env-zone {background:var(--env-twist);}
+.SCRPG .scrpg-environment-plan .scrpg-env-zone > h3 {
+    --env-heading-start:var(--env-zone-a);--env-heading-end:var(--env-zone-b);color:#211925;
+}
+.SCRPG .scrpg-env-severity {
+    display:flex;justify-content:space-between;align-items:center;gap:.45rem;
+    border-bottom:1px solid #39283e66;margin-top:.35rem;
+}
+.SCRPG .scrpg-env-severity h4 {margin:0;color:var(--env-ink);font-weight:700;}
+/* The legacy actor stylesheet assigns Environment Twists a 50px action column. */
+.SCRPG .scrpg-environment-plan .scrpg-env-twist {
+    display:flex;flex-wrap:wrap;align-items:start;gap:.42rem;
+    margin:0;padding:.32rem .08rem;border-bottom:1px solid #39283e38;
+}
+.SCRPG .scrpg-env-twist-copy {flex:1 1 7rem;min-width:0;text-align:start;}
+.SCRPG .scrpg-env-twist-copy p {margin:.14rem 0;}
+.SCRPG .scrpg-env-twist-buttons {display:flex;flex-wrap:wrap;max-width:100%;justify-content:flex-end;align-items:center;gap:.18rem;}
+.SCRPG :is(.scrpg-env-severity,.scrpg-env-twist-buttons) button {
+    width:max-content;max-width:none;padding:.1rem .32rem;min-height:1.5rem;
+    white-space:nowrap;overflow-wrap:normal;word-break:normal;
+}
+.SCRPG .scrpg-env-twist-buttons [data-environment-twist-spawn]:empty {display:none;}
+.SCRPG .scrpg-env-twist-buttons [data-environment-twist-spawn] {display:contents;}
+.SCRPG .scrpg-environment-plan [data-tab="minions"].tab {padding:.65rem .4rem;color:var(--env-ink);}
+.SCRPG .scrpg-environment-plan [data-tab="minions"].tab > div:not(:empty) {
+    margin-block:.65rem;background:var(--env-paper);border:1px solid var(--env-accent);padding:.4rem;
+}
+.SCRPG .scrpg-environment-plan .sheet-tabs {background:var(--env-paper);}
+.SCRPG .scrpg-environment-plan .sheet-tabs a.item {color:var(--env-ink);}
+.SCRPG .scrpg-environment-plan .sheet-tabs a.item:is(.active,:hover) {text-decoration:underline;text-shadow:none;}
+.SCRPG .scrpg-environment-plan .scrpg-env-actions button:not(.scrpg-env-roll) {color:var(--env-ink);}
+.SCRPG .scrpg-environment-plan .scrpg-env-actions button:not(.scrpg-env-roll,[aria-pressed="true"]) {background:var(--env-control);}
+.SCRPG .scrpg-environment-plan .scrpg-polymath-die {--scrpg-die-ink:var(--env-accent);}
+
+@container environment-sheet (max-width:560px) {
+    .SCRPG .scrpg-env-workspace {
+        grid-template-columns:minmax(0,1fr);
+        grid-template-areas:"pool" "art" "green" "yellow" "red" "notes";
+    }
+    .SCRPG .scrpg-env-artwork {min-block-size:12rem;aspect-ratio:3/2;}
+}
+@container environment-sheet (max-width:355px) {
+    .SCRPG .scrpg-environment-plan .scrpg-env-twist-copy {flex-basis:100%;}
+    .SCRPG .scrpg-env-twist-buttons {justify-content:flex-start;flex-wrap:wrap;}
 }

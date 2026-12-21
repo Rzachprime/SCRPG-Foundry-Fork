@@ -2,6 +2,8 @@ const DIE_KEYS = ["firstDie", "secondDie", "thirdDie"];
 const RATINGS = ["d4", "d6", "d8", "d10", "d12"];
 const ZONES = ["green", "yellow", "red"];
 const SEVERITIES = ["minor", "major"];
+const THEMES = Object.freeze({standard:"Standard", fire:"Fire", ice:"Ice", stellar:"Stellar"});
+const themeName = value => typeof value==="string" && Object.hasOwn(THEMES,value) ? value : "standard";
 export const ENVIRONMENT_ACTIONS = Object.freeze([
     {key:"attack",name:"Attack"}, {key:"defend",name:"Defend"}, {key:"overcome",name:"Overcome"},
     {key:"hinder",name:"Hinder"}, {key:"boost",name:"Boost"}, {key:"recover",name:"Recover"}
@@ -22,6 +24,8 @@ const escapeText = value => value.replaceAll("&","&amp;").replaceAll("<","&lt;")
 export async function prepareEnvironmentView(data, actor, user, enrich) {
     const enriched = (source,relativeTo) => enrich(source || "",{relativeTo,secrets:false});
     data.environmentGM=Boolean(user.isGM);
+    data.environmentTheme=themeName(actor.flags?.scrpg?.environmentTheme);
+    data.environmentThemes=Object.entries(THEMES).map(([id,label])=>({id,label,selected:id===data.environmentTheme}));
     data.environmentActions=ENVIRONMENT_ACTIONS;
     data.environmentDice=DIE_KEYS.map((key,i)=>({key,name:actor.system[key+"Name"],rating:actor.system[key],label:"Die "+(i+1)}));
     data.enrichedEnvironmentDescription=await enriched(actor.system.description,actor);
@@ -44,6 +48,18 @@ export function bindEnvironmentSheet(sheet, html, dice) {
     const sync=()=>root.querySelectorAll("[data-environment-action]").forEach(button=>
         button.setAttribute("aria-pressed",String(button.dataset.environmentAction===selected)));
     sync();
+    root.addEventListener("change", event=>{
+        const select=event.target;
+        if (!select.matches?.("[data-environment-theme-choice]") || !sheet.isEditable || !sheet.actor.isOwner) return;
+        const value=select.value;
+        if (!Object.hasOwn(THEMES,value)) return;
+        const prior=themeName(sheet.actor.flags?.scrpg?.environmentTheme);
+        if (value===prior) return;
+        select.disabled=true;
+        void sheet.actor.update({"flags.scrpg.environmentTheme":value})
+            .catch(error=>{select.value=prior;ui.notifications.warn(error.message);})
+            .finally(()=>{select.disabled=false;});
+    });
     root.addEventListener("click", event=>{
         const control=event.target.closest("[data-environment-action], [data-environment-roll], [data-environment-die], [data-environment-twist]");
         if (!control) return;

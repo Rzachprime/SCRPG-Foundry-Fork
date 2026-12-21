@@ -28,21 +28,19 @@
             <button type="button" data-environment-action="{{name}}" aria-label="{{name}}" title="{{name}}" aria-pressed="false">
                 <img src="systems/scrpg/dist/art/actions/{{key}}.svg" alt="">
             </button>
-            {{#if (eq name "Overcome")}}<button type="button" class="scrpg-env-roll" data-environment-roll>Roll</button>{{/if}}
             {{/each}}
+            <button type="button" class="scrpg-env-roll" data-environment-roll>Roll</button>
         </div>
         {{/if}}
     </div>
+    <figure class="scrpg-env-panel scrpg-env-artwork"><img src="{{actor.img}}" class="scrpg-env-portrait" alt="{{actor.name}}"></figure>
+    {{#each environmentZones}}{{> "systems/scrpg/templates/partials/environmenttwist.hbs"}}{{/each}}
     <div class="scrpg-env-description">
-        <figure class="scrpg-env-panel"><img src="{{actor.img}}" class="scrpg-env-portrait" alt="{{actor.name}}"></figure>
         <section class="scrpg-env-panel"><h3>Description</h3>
             {{editor enrichedEnvironmentDescription target="system.description" button=true editable=editable}}
         </section>
         <section class="scrpg-env-panel"><h3>Environment Notes</h3>
             {{editor enrichedEnvironmentNotes target="flags.scrpg.environmentNotes" button=true editable=editable}}
         </section>
-    </div>
-    <div class="scrpg-env-twists" aria-label="Twists">
-        {{#each environmentZones}}{{> "systems/scrpg/templates/partials/environmenttwist.hbs"}}{{/each}}
     </div>
 </section>

@@ -1,7 +1,16 @@
-<form class="{{cssClass}} scrpg-plan-sheet scrpg-environment-plan" autocomplete="off">
+<form class="{{cssClass}} scrpg-plan-sheet scrpg-environment-plan" data-environment-theme="{{environmentTheme}}" autocomplete="off">
     <header class="scrpg-env-banner">
-        <span>Environment</span>
-        <input type="text" name="name" value="{{actor.name}}" aria-label="Environment name">
+        <div class="scrpg-env-identity">
+            <span>Environment</span>
+            <input type="text" name="name" value="{{actor.name}}" aria-label="Environment name">
+        </div>
+        {{#if editable}}
+        <label class="scrpg-env-theme">Theme
+            <select data-environment-theme-choice data-scrpg-local aria-label="Environment theme">
+                {{#each environmentThemes}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+            </select>
+        </label>
+        {{/if}}
     </header>
     <nav class="sheet-tabs tabs box-border" data-group="primary">
         <a class="item" data-tab="info">{{localize "SCRPG.tabs.environmentInfo"}}</a>

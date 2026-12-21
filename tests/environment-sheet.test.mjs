@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import {readFile,writeFile} from "node:fs/promises";
+import {mkdtemp,readFile,rm,writeFile} from "node:fs/promises";
 import {createRequire} from "node:module";
 import {join} from "node:path";
+import {execFileSync} from "node:child_process";
+import {pathToFileURL} from "node:url";
 import {tmpdir} from "node:os";
 import {test} from "node:test";
 import {SCRPG} from "../module/config.js";
@@ -48,6 +50,16 @@ test("native click handler makes old Twists text-only, optional ones combined, a
     sheet.actor.isOwner=false;
     await click({environmentTwist:"two"});
     assert.equal(calls.length,5);
+    const theme={value:"stellar",matches:()=>true};
+    handlers.change({target:theme});
+    assert.equal(calls.length,5,"read-only themes cannot be changed");
+    sheet.actor.isOwner=true;
+    handlers.change({target:{...theme,value:"unknown"}});
+    assert.equal(calls.length,5,"unknown values are rejected");
+    handlers.change({target:theme});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(calls[5],{"flags.scrpg.environmentTheme":"stellar"});
+    assert.equal(theme.disabled,false);
 });
 
 test("actual Environment actor template lays out all three zones and gates private tab/legacy records", {skip:!process.env.FOUNDRY_APP_ROOT}, async()=>{
@@ -62,12 +74,27 @@ test("actual Environment actor template lays out all three zones and gates priva
     await prepareEnvironmentView(data,actor,{isGM:true},async text=>text);
     const markup=render(data);
     for (const hook of ["scene-setup","private-notes","art-tools","twist-spawn"]) assert.match(markup,new RegExp("data-environment-"+hook));
+    assert.match(markup,/data-environment-theme="standard"/);
+    assert.match(markup,/aria-label="Environment theme"/);
+    for (const id of ["standard","fire","ice","stellar"]) assert.ok(markup.includes('<option value="'+id+'"'));
+    const alternate={...data};
+    await prepareEnvironmentView(alternate,{...actor,flags:{scrpg:{environmentTheme:"fire"}}},{isGM:true},async text=>text);
+    assert.match(render(alternate),/data-environment-theme="fire"/);
+    assert.match(render(alternate),/<option value="fire" selected>/);
+    assert.doesNotMatch(render({...alternate,editable:false}),/data-environment-theme-choice/);
     assert.match(markup,/Description[\s\S]+Environment Notes/);
     assert.match(markup,/scrpg-env-green[\s\S]+Warning Bell[\s\S]+scrpg-env-yellow[\s\S]+scrpg-env-red[\s\S]+Rip Current/);
     assert.match(markup,/Post to chat: Warning Bell/);
     assert.match(markup,/Roll and post: Rip Current/);
     assert.equal((markup.match(/data-environment-die=/g)??[]).length,15);
     assert.doesNotMatch(render({...data,environmentGM:false,editable:false}),/GM Notes|data-environment-twist=|data-environment-private-notes/);
+    if (process.env.SCRPG_CHROMIUM_PATH && process.env.SCRPG_FOUNDRY_CSS) {
+        await checkLayout(render, {...data,environmentZones:data.environmentZones.map(zone=>({...zone,
+            severities:zone.severities.map((severity,i)=>i!==0 ? severity : {...severity,twists:[{
+                _id:zone.title,name:"First minor twist",enrichedDescription:"A long sentence that should wrap like normal game text in the twist panel."
+            }]})
+        }))});
+    }
     if (process.env.SCRPG_ENV_PREVIEW) {
         const css=(await Promise.all(["dist/fonts/polymath/polymath.css","dist/hero-book-lettering.css","dist/environment-sheet.css"].map(async path=>{
             const source=await read(path);
@@ -105,3 +132,87 @@ test("actual chat integration emits a single three-dice Twist post and leaves au
     await TaskCheck(source,environmentRollPool(source,"Attack"));
     assert.equal(messages[2].flags.scrpg.combatEffect.amount,5);
 });
+
+async function checkLayout(render, data) {
+    const work=await mkdtemp(join(tmpdir(),"scrpg-env-layout-"));
+    const href=path=>new URL("../"+path,import.meta.url);
+    const manifest=JSON.parse(await readFile(href("system.json"),"utf8"));
+    const css=[pathToFileURL(process.env.SCRPG_FOUNDRY_CSS),...manifest.styles.map(href)]
+        .map(url=>'<link rel="stylesheet" href="'+url.href+'">').join("");
+    const renderWithSpawn=data=>render(data).replace(
+        /(<span data-environment-twist-spawn="[^"]+">)(<\/span>)/g,
+        '$1<button type="button">Set Minion Spawn…</button><button type="button">Add Minions</button><button type="button">Clear Spawn</button>$2');
+    try {
+        const path=join(work,"environment.html");
+        const root=renderWithSpawn(data).replaceAll("systems/scrpg/dist/",href("dist/").href);
+        await writeFile(path,'<!doctype html><meta charset="utf-8">'+css+
+            '<style>.test-shell{max-width:none;position:static}.test-shell .tab.info{display:block}.test-shell .tab.minions{display:none}</style>'+
+            '<main class="test-shell SCRPG sheet actor"><div class="window-content">'+root+'</div></main>'+
+            '<output id="proof">FAIL</output><script>('+String(checkEnvironmentBrowser)+')()</script>');
+        const stdout=execFileSync(process.env.SCRPG_CHROMIUM_PATH,["--headless","--disable-gpu","--allow-file-access-from-files",
+            "--user-data-dir="+join(work,"profile"),"--dump-dom","--virtual-time-budget=4000",pathToFileURL(path).href],
+            {encoding:"utf8",timeout:16000,maxBuffer:2**22,windowsHide:true});
+        assert.equal(stdout.match(/<output id="proof">([^<]*)<\/output>/)?.[1],"PASS");
+    } finally {await rm(work,{recursive:true,force:true,maxRetries:4,retryDelay:150});}
+}
+
+function checkEnvironmentBrowser() {
+    const failures=[], backgrounds=new Set(), zoneColors=new Map();
+    const shell=document.querySelector(".test-shell");
+    const form=shell.querySelector("form");
+    const rect=sel=>form.querySelector(sel).getBoundingClientRect();
+    const near=(a,b)=>Math.abs(a-b)<2;
+    const channel=v=>v<.04045 ? v/12.92 : ((v+.055)/1.055)**2.4;
+    const component=c=>c.match(/\d+(?:\.\d+)?/g).slice(0,3).map(s=>channel(Number(s)/255))
+        .reduce((v,n,i)=>v+n*[.2126,.7152,.0722][i],0);
+    const contrast=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    const minContrast=(el)=>{
+        const css=getComputedStyle(el), colors=[...css.backgroundImage.matchAll(/rgba?\([^)]+\)/g)].map(m=>m[0])
+            .filter(c=>!c.startsWith("rgba"));
+        if(!colors.length) {
+            for(let parent=el;parent;parent=parent.parentElement){
+                const fill=getComputedStyle(parent).backgroundColor;
+                if(fill!=="rgba(0, 0, 0, 0)"){colors.push(fill);break;}
+            }
+            if(!colors.length)colors.push("rgb(255,255,255)");
+        }
+        return Math.min(...colors.map(color=>contrast(component(css.color),component(color))));
+    };
+    for (const mode of ["light","dark"]) for(const environment of ["standard","fire","ice","stellar"]) {
+        document.body.className="theme-"+mode;
+        form.dataset.environmentTheme=environment;
+        backgrounds.add(getComputedStyle(form).backgroundImage);
+        for (const width of [360,800]) {
+            shell.style.width=width+"px";
+            const tags=[".scrpg-env-pool h3",".scrpg-env-theme select",".scrpg-env-roll",".sheet-tabs a"];
+            for(const selector of tags) if(minContrast(form.querySelector(selector))<4.5) failures.push(environment+width+selector+" contrast");
+            const dice=[...form.querySelectorAll(".scrpg-env-die")].map(el=>el.getBoundingClientRect());
+            if(dice.length!==3 || !dice.every((r,i)=>i===0 || r.top>=dice[i-1].bottom-1)
+                || rect(".scrpg-env-actions").top<dice[2].bottom-1) failures.push(environment+width+" dice order");
+            if (width===800) {
+                const pool=rect(".scrpg-env-pool"), green=rect(".scrpg-env-green"), yellow=rect(".scrpg-env-yellow"),
+                    art=rect(".scrpg-env-artwork"), notes=rect(".scrpg-env-description");
+                if (!near(art.top,pool.top)||!near(art.bottom,green.bottom)||!near(yellow.left,green.left)||
+                    !near(notes.left,art.left)||art.left<=pool.right||notes.top<art.bottom)
+                    failures.push(environment+" grid positions "+[art.top,pool.top,art.bottom,green.bottom].join("/"));
+            } else if(rect(".scrpg-env-artwork").top < rect(".scrpg-env-pool").bottom) failures.push(environment+" mobile");
+            for (const zone of ["green","yellow","red"]) {
+                const panel=form.querySelector(".scrpg-env-"+zone);
+                const heading=panel.querySelector("h3");
+                const color=getComputedStyle(heading).getPropertyValue("--env-heading-end").trim();
+                if (zoneColors.has(zone)&&zoneColors.get(zone)!==color) failures.push(environment+zone+" drift");
+                zoneColors.set(zone,color);
+                if (minContrast(heading)<4.5) failures.push(environment+zone+" contrast");
+                const row=panel.querySelector(".scrpg-env-twist");
+                const buttons=[...row.querySelectorAll(".scrpg-env-twist-buttons button")];
+                const spawn=buttons[2], bounds=row.getBoundingClientRect();
+                if(getComputedStyle(spawn).whiteSpace!=="nowrap"||spawn.getBoundingClientRect().height>45||
+                    buttons.some(b=>b.getBoundingClientRect().right>bounds.right+1)) failures.push(environment+width+zone+" twist controls");
+                if (width===800 && !near(buttons[0].getBoundingClientRect().top,buttons[1].getBoundingClientRect().top))
+                    failures.push(environment+zone+" action alignment");
+            }
+        }
+    }
+    if(backgrounds.size!==4 || new Set(zoneColors.values()).size!==3) failures.push("distinct palettes");
+    document.querySelector("#proof").textContent=failures.join("; ")||"PASS";
+}
