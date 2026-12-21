@@ -1,3 +1,4 @@
+import {bindCurrentDieDismissal, dismissCurrentDieChoice} from "../npcs/current-die-picker.js";
 import {sceneModsForRoll} from "../scene-mods.js";
 import {comicChatFlags} from "../chat-message-shell.js";
 import {openVillainCreation} from "../villain-creation.js";
@@ -152,6 +153,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
     activateListeners(html) {
         super.activateListeners(html);
         bindVillainCreationDrops(this,html);
+        bindCurrentDieDismissal(html[0]);
         if (["singleMinion","lieutenant","summon","sidekick","minionGroup"].includes(this.actor.type)) bindCompactNpcCombat(this,html);
         if (this.actor.type==="villain" && this.isEditable && this.actor.isOwner) {
             html.find("[data-villain-bound-ability]").on("contextmenu",event=>{
@@ -682,6 +684,8 @@ class SingleDieNPCSheet extends NPCSheet {
         if (action === "set-current-die") {
             const rating=button.dataset.npcRating;
             if (!this.isEditable || !this.actor.isOwner || !dice.some(die=>die.value===rating)) return;
+            dismissCurrentDieChoice(button);
+            if (this.actor.system.dieType === rating) return;
             return this.actor.update({"system.dieType":rating});
         }
         const { dieType } = this.actor.system;

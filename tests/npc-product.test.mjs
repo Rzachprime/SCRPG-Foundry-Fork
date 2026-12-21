@@ -85,6 +85,30 @@ test("product counts are reference metadata, not roster mutations", async () => 
     assert.equal(summon.productNPC, false);
 });
 
+test("selecting the current NPC die dismisses the picker without writing the Actor", async () => {
+    globalThis.game = {user:{}, actors:[]};
+    for (const [type, Sheet] of [
+        ["lieutenant",SCRPGLieutenantSheet], ["singleMinion",SCRPGMinionSheet],
+        ["sidekick",SCRPGSidekickSheet], ["summon",SCRPGSummonSheet]
+    ]) {
+        const patches = [];
+        const actor = fixtureActor(type, {update:async patch=>{patches.push(patch);}});
+        actor.system.dieType = "d8";
+        const sheet = new Sheet(actor);
+        let focus = 0;
+        const picker = {open:true, querySelector:()=>({focus:()=>focus++})};
+        const choice = rating => ({dataset:{npcRating:rating}, closest:()=>picker});
+        await sheet.handleNPCAction("set-current-die",choice("d8"));
+        assert.equal(picker.open,false,type);
+        assert.equal(focus,1,type);
+        assert.deepEqual(patches,[],type);
+        picker.open = true;
+        await sheet.handleNPCAction("set-current-die",choice("d10"));
+        assert.equal(picker.open,false,type);
+        assert.deepEqual(patches,[{"system.dieType":"d10"}],type);
+    }
+});
+
 test("portrait preview is local, and portrait/token writes stay independent", async () => {
     seen.length = 0;
     const group = fixtureActor("minionGroup", {async update(patch) { seen.push(["patch", patch]); }});
@@ -425,7 +449,7 @@ test("nested combat uses the clicked roster member rather than selected or sourc
     assert.equal(actor.system.defeatedCount,1);
 });
 
-test("compact sheet names and tab positions render consistently with Foundry styling", {
+test("compact sheet headers, tabs, and die pickers work with Foundry styling", {
     skip: !root || !process.env.SCRPG_CHROMIUM_PATH || !process.env.SCRPG_FOUNDRY_CSS
 }, async () => {
     const hb = createRequire(join(root, "package.json"))("handlebars").create();
@@ -459,7 +483,9 @@ test("compact sheet names and tab positions render consistently with Foundry sty
             '<section data-type="'+type+'"><template>'+front+'</template><template>'+back+'</template></section>').join("");
         await writeFile(file,'<!doctype html><meta charset="utf-8">'+css+
             '<main id="sheet" class="scrpg-npc sheet actor app window-app"><div class="window-content"></div></main>'+
-            fixtures+'<output id="proof">FAIL</output><script>('+String(verifyCompactHeaders)+')()</script>');
+            fixtures+'<output id="proof">FAIL</output><script type="module">import {bindCurrentDieDismissal, dismissCurrentDieChoice} from '+
+            JSON.stringify(href("module/npcs/current-die-picker.js").href)+'; ('+String(verifyCompactHeaders)+
+            ')(bindCurrentDieDismissal, dismissCurrentDieChoice)</script>');
         const stdout = execFileSync(process.env.SCRPG_CHROMIUM_PATH, [
             "--headless","--disable-gpu","--allow-file-access-from-files","--virtual-time-budget=4500",
             "--user-data-dir="+join(dir,"profile"),"--dump-dom",pathToFileURL(file).href
@@ -470,7 +496,7 @@ test("compact sheet names and tab positions render consistently with Foundry sty
     }
 });
 
-async function verifyCompactHeaders() {
+async function verifyCompactHeaders(bindCurrentDieDismissal, dismissCurrentDieChoice) {
     const failures = [];
     const sheet = document.getElementById("sheet");
     const content = sheet.querySelector(".window-content");
@@ -517,6 +543,27 @@ async function verifyCompactHeaders() {
                     input.focus();
                     if (getComputedStyle(display).visibility!=="hidden" ||
                         getComputedStyle(input).color==="rgba(0, 0, 0, 0)") failures.push(key+":edit");
+                    if (index===1) {
+                        const picker = content.querySelector(".npc-current-die-picker");
+                        if (!picker) { failures.push(key+":no-die-picker"); continue; }
+                        bindCurrentDieDismissal(content);
+                        const summary = picker.querySelector("summary");
+                        const option = picker.querySelector('[aria-pressed="true"]');
+                        summary.click();
+                        if (!picker.open) failures.push(key+":no-open");
+                        option.focus();
+                        option.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
+                        if (picker.open || document.activeElement!==summary) failures.push(key+":escape");
+                        summary.click();
+                        banner.click();
+                        if (picker.open) failures.push(key+":outside-click");
+                        summary.click();
+                        banner.dispatchEvent(new MouseEvent("contextmenu",{button:2,bubbles:true,cancelable:true}));
+                        if (picker.open) failures.push(key+":outside-contextmenu");
+                        summary.click();
+                        dismissCurrentDieChoice(option);
+                        if (picker.open || document.activeElement!==summary) failures.push(key+":selection");
+                    }
                 }
             }
         }
