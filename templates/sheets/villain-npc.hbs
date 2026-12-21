@@ -10,8 +10,8 @@
         <div class="villain-trait">
           {{#if @root.editable}}
             <button type="button" class="villain-entry" data-npc-action="select-trait" data-item-id="{{id}}" aria-pressed="{{#if selected}}true{{else}}false{{/if}}">{{name}}</button>
-            <button type="button" class="villain-edit" data-open-item="{{id}}" aria-label="Edit {{name}}" title="Edit {{name}}"><span aria-hidden="true">âœŽ</span></button>
-            <button type="button" class="villain-remove" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">Ã—</button>
+            <button type="button" class="villain-edit" data-open-item="{{id}}" aria-label="Edit {{name}}" title="Edit {{name}}"><span aria-hidden="true">&#9998;</span></button>
+            <button type="button" class="villain-remove" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">&times;</button>
           {{else}}
             <span class="villain-entry">{{name}}</span>
           {{/if}}
@@ -74,7 +74,7 @@
         {{#if @root.editable}}{{#if @root.canRollPool}}{{#if (eq kind "A")}}<button type="button" class="villain-roll" data-npc-action="ability-pool" data-item-id="{{id}}" aria-label="Roll {{name}}">Roll dice</button>{{/if}}{{/if}}{{/if}}
       </div>
       <div class="npc-rules SCRPG" data-scrpg-inline-dice>{{{enrichedEffect}}}</div>
-      {{#if ../editable}}<button class="villain-remove" type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">×</button>{{/if}}
+      {{#if ../editable}}<button class="villain-remove" type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">&times;</button>{{/if}}
     </td>
   </tr>
   {{/each}}
@@ -130,7 +130,7 @@
         {{else if (eq statusSource "health")}}
           {{#each healthStatusRows}}
           <div class="villain-status-description" data-zone="{{zone}}" {{#if active}}data-active="true" aria-current="true"{{/if}}>
-            <strong>{{name}}{{#if active}} Â· Current{{/if}}</strong>
+            <strong>{{name}}{{#if active}} &middot; Current{{/if}}</strong>
           </div>
           <div class="villain-status-rating" {{#if active}}data-active="true"{{/if}}>
             {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=dieType label=name zone=zone allowEdit=@root.editable npcAction="health-die"}}
@@ -146,8 +146,8 @@
                   <span data-status-line>{{name}}</span>{{#if description}}<small data-status-line>{{description}}</small>{{/if}}
                 </button>
                 <div class="villain-status-peek" data-villain-status-peek popover="auto"><strong>{{name}}</strong>{{#if description}}<p>{{description}}</p>{{/if}}</div>
-                <button class="villain-edit" type="button" data-npc-action="edit-status" data-item-id="{{id}}" aria-label="Edit {{name}}" title="Edit {{name}}"><span aria-hidden="true">âœŽ</span></button>
-                <button type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">Ã—</button>
+                <button class="villain-edit" type="button" data-npc-action="edit-status" data-item-id="{{id}}" aria-label="Edit {{name}}" title="Edit {{name}}"><span aria-hidden="true">&#9998;</span></button>
+                <button type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove {{name}}">&times;</button>
               {{else}}
                 <button class="villain-entry" type="button" data-npc-action="add-status">Describe when this die applies</button>
               {{/if}}
@@ -182,7 +182,7 @@
         </header>
         <ul>
           {{#each pool}}
-          <li><b>{{role}}</b><span>{{name}}</span><span aria-label="{{die}}">{{#if die}}{{scrpgDieLabel die true}}{{else}}â€“{{/if}}</span></li>
+          <li><b>{{role}}</b><span>{{name}}</span><span aria-label="{{die}}">{{#if die}}{{scrpgDieLabel die true}}{{else}}&ndash;{{/if}}</span></li>
           {{/each}}
         </ul>
         {{#if editable}}<button type="button" class="villain-roll" data-npc-action="pool" {{#unless canRollPool}}disabled{{/unless}}>Roll</button>{{/if}}
@@ -243,11 +243,11 @@
   {{else if (eq villainPage "setup")}}
     <h2>{{npcName}}</h2>
     <details class="npc-section">
-    <summary>Health calculator Â· p. 239 Â· total {{healthCalculation}}</summary>
+    <summary>Health calculator &middot; p. 239 &middot; total {{healthCalculation}}</summary>
     <div class="npc-grid npc-calc">
       <label>Approach HP <input name="system.villainBuild.approachHealth" type="number" min="0" value="{{system.villainBuild.approachHealth}}" /></label>
       <label>Archetype adjustment <input name="system.villainBuild.archetypeHealth" type="number" value="{{system.villainBuild.archetypeHealth}}" /></label>
-      <label>Number of heroes Ã— 5 <input name="system.villainBuild.heroCount" type="number" min="0" value="{{system.villainBuild.heroCount}}" /></label>
+      <label>Number of heroes &times; 5 <input name="system.villainBuild.heroCount" type="number" min="0" value="{{system.villainBuild.heroCount}}" /></label>
       <label>Upgrade HP <input name="system.villainBuild.upgradeHealth" type="number" min="0" value="{{system.villainBuild.upgradeHealth}}" /></label>
     </div>
     {{#if editable}}<button type="button" data-npc-action="recalculate">Apply to maximum only</button> <button type="button" data-npc-action="fill-health">Set current to maximum</button>{{/if}}
