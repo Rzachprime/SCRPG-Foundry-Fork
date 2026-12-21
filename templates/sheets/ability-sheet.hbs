@@ -70,7 +70,7 @@
                 <small>Open the rich text editor to insert at the cursor.</small>
             </div>
             {{/if}}
-            <prose-mirror name="system.gameText" toggled data-document-uuid="{{item.uuid}}" {{#if editable}}value="{{item.system.gameText}}"{{else}}disabled{{/if}}>{{{enrichedAbilityGameText}}}</prose-mirror>
+            <prose-mirror name="system.gameText" aria-labelledby="ability-game-text-{{item.id}}" toggled data-document-uuid="{{item.uuid}}" {{#if editable}}value="{{item.system.gameText}}"{{else}}disabled{{/if}}>{{{enrichedAbilityGameText}}}</prose-mirror>
         </section>
         {{#if inherentBoostEditor}}
         <details class="scrpg-ability-automation" data-inherent-boost-editor>

@@ -108,21 +108,53 @@
 .SCRPG.sheet.item .scrpg-ability-item-tags button,
 .SCRPG.sheet.item .scrpg-ability-item-bindings button {width:auto; min-height:1.65rem; padding:.13rem .36rem}
 .SCRPG.sheet.item .scrpg-ability-item-tags small {display:block;flex-basis:100%;color:var(--ability-muted)}
-.SCRPG.sheet.item .scrpg-ability-item-rules prose-mirror {
-    display:block;
-    min-height:8rem;
+/* Keep Foundry's toolbar and editable canvas in separate vertical tracks. */
+.SCRPG.sheet.item .scrpg-ability-item-rules prose-mirror[name="system.gameText"] {
+    display:flex;
+    flex-direction:column;
+    height:auto;
+    min-block-size:9rem;
     color:var(--ability-ink);
     background:var(--ability-field);
     border:1px solid #bca68e;
     border-radius:3px;
     --input-text-color:var(--ability-ink);
     --editor-text-color:var(--ability-ink);
+    --menu-background:#f1e7d8;
 }
-.SCRPG.sheet.item .scrpg-ability-item-rules prose-mirror :is(.editor-content,.ProseMirror,.editor-container) {
-    color:var(--ability-ink); background:var(--ability-field); caret-color:var(--ability-ink);
+.SCRPG.sheet.item .scrpg-ability-item-rules :is(.editor-content,.ProseMirror,.editor-container) {
+    color:var(--ability-ink);
+    background:var(--ability-field);
+    caret-color:var(--ability-ink);
 }
-.SCRPG.sheet.item .scrpg-ability-item-rules prose-mirror .editor-content {padding:.2rem .43rem}
-.SCRPG.sheet.item .scrpg-ability-item-rules prose-mirror a {color:#643556}
+.SCRPG.sheet.item .scrpg-ability-item-rules .editor-content {
+    padding:.38rem .5rem;
+    overflow-wrap:anywhere;
+}
+.SCRPG.sheet.item .scrpg-ability-item-rules prose-mirror:not(.editing-source) .editor-container {
+    flex:1 0 auto;
+    min-block-size:9rem;
+}
+.SCRPG.sheet.item .scrpg-ability-item-rules .menu-container { flex:0 0 auto; }
+.SCRPG.sheet.item .scrpg-ability-item-rules .menu-container menu {
+    position:relative;
+    inset:auto;
+    min-block-size:var(--menu-height,2.25rem);
+}
+.SCRPG.sheet.item .scrpg-ability-item-rules prose-mirror.inactive:not([disabled]) > button.toggle {
+    display:grid;
+    place-items:center;
+    inset-block-start:.22rem;
+    inset-inline-end:.22rem;
+}
+.SCRPG.sheet.item .scrpg-ability-item-rules prose-mirror.inactive:not([disabled]) > .editor-content {
+    padding-inline-end:2.6rem;
+}
+.SCRPG.sheet.item .scrpg-ability-item-rules .editor-content:focus-visible {
+    outline:2px solid #633678;
+    outline-offset:-2px;
+}
+.SCRPG.sheet.item .scrpg-ability-item-rules .editor-content a {color:#643556}
 .SCRPG.sheet.item .scrpg-ability-item .scrpg-ability-automation button:enabled:hover,
 .SCRPG.sheet.item .scrpg-ability-item-panel button:enabled:hover {box-shadow:inset 0 0 0 1px var(--ability-ink)}
 .SCRPG.sheet.item .scrpg-ability-item :is(button,select,input,summary):focus-visible {

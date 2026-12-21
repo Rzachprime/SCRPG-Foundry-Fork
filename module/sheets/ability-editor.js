@@ -24,7 +24,12 @@ export function wireAbilityEditor(editor, toolbar, canEdit, Plugin = globalThis.
             }
         });
     });
-    editor.addEventListener("open", updateToolbar);
+    editor.addEventListener("open", event => {
+        if (event.target !== editor) return;
+        updateToolbar();
+        const focused = editor.ownerDocument?.activeElement;
+        if (ready() && (!focused || focused === editor.ownerDocument.body || editor.contains(focused))) view.focus();
+    });
     editor.addEventListener("close", () => { view = undefined; updateToolbar(); });
     for (const button of buttons) {
         button.addEventListener("pointerdown", event => event.preventDefault());
