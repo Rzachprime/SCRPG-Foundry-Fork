@@ -27,11 +27,12 @@ test("each supported quick die makes a bare native roll with one message and sna
     const specs=[["public",12,[],false],["gm",10,["gm"],false],["blind",8,["gm"],true],["self",6,["player"],false],["ic",4,[],false]];
     for (const [mode,faces,whisper,blind] of specs) {
         const fixture=nativeBoundary(mode);
-        assert.deepEqual(await rollChatDie(faces,fixture),{speaker:{actor:"Hero"},blind,whisper});
+        const data={speaker:{actor:"Hero"},flags:{scrpg:{comicChat:true}}};
+        assert.deepEqual(await rollChatDie(faces,fixture),{...data,blind,whisper});
         assert.deepEqual(fixture.calls,[
             ["formula","1d"+faces],
-            ["prepare",{speaker:{actor:"Hero"}},{messageMode:mode,create:false}],
-            ["create",{speaker:{actor:"Hero"},blind,whisper}]
+            ["prepare",data,{messageMode:mode,create:false}],
+            ["create",{...data,blind,whisper}]
         ]);
     }
 });

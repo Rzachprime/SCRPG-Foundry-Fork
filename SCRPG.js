@@ -1,3 +1,4 @@
+import {styleComicChatMessage} from "./module/chat-message-shell.js";
 import {bindHeroOutChat} from "./module/hero-out.js";
 import {registerEnvironmentSceneSetup} from "./module/environment-scene-setup.js";
 import { SCRPGTwistSheet } from "./module/sheets/SCRPGTwistSheet.js";
@@ -168,6 +169,7 @@ Hooks.once("init", function () {
     registerChatQuickDice();
     Hooks.on("renderChatMessageHTML",bindHeroCreationDiceCard);
     Hooks.on("renderChatMessageHTML",bindHeroOutChat);
+    Hooks.on("renderChatMessageHTML",(message,html)=>styleComicChatMessage(message,html));
     registerActorAutoSort({ hooks: Hooks, world: game, Folder: foundry.documents.Folder.implementation });
 
     void preloadHandlebarsTemplates().catch(error => console.error("SCRPG | Template preload failed", error));

@@ -1,3 +1,5 @@
+import {comicChatFlags} from "./chat-message-shell.js";
+
 const diceFaces = Object.freeze([12,10,8,6,4]);
 const standardModes = new Set(["public","ic","ooc","gm","blind","self"]);
 const mounted = new WeakMap();
@@ -23,7 +25,7 @@ export async function rollChatDie(faces,{session=game,api=foundry,config=CONFIG}
     const roll=api.dice.Roll.create("1d"+faces);
     // Let v14 evaluate with the correct interactivity (blind rolls must not reveal results)
     // and prepare native recipients. Check the result before creating a single document.
-    const message=await roll.toMessage({speaker:ChatMessage.getSpeaker()},{messageMode:mode,create:false});
+    const message=await roll.toMessage({speaker:ChatMessage.getSpeaker(),flags:comicChatFlags()},{messageMode:mode,create:false});
     if (!verifiedDelivery(message,mode,session)) {
         throw Error("Quick dice could not verify who can see this roll. No chat message was posted.");
     }

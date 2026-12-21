@@ -38,6 +38,7 @@
         "dist/compendium-content-installer.css",
         "dist/encounter-planning.css",
         "dist/chat-quick-dice.css",
+        "dist/chat-message-shell.css",
         "dist/scene-tracker-comic.css",
         "dist/environment-sheet.css",
         "dist/challenge-sheet.css",

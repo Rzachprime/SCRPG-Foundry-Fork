@@ -1,3 +1,4 @@
+import {comicChatFlags} from "../chat-message-shell.js";
 import {openVillainCreation} from "../villain-creation.js";
 import { BASIC_ACTIONS, DIE_SIDES, dieSides, VALID_NPC_ITEMS, villainHealth, villainHealthRanges, villainHealthZone, villainHealthEdit,
     villainRollFormula, lieutenantSave, lowerLieutenantDie, minionSave, summonDieFromEffect, minionAllowedActions,
@@ -685,7 +686,7 @@ class SingleDieNPCSheet extends NPCSheet {
             const patch=spentNpcChipPatch(this.actor,"self",chips,["action"]);
             if (modifiers?.bonus || modifiers?.penalty) patch["system.combatModifiers"]=consumeNpcCombatModifiers(modifiers);
             if (Object.keys(patch).length) await this.actor.update(patch);
-            return roll.toMessage({ speaker: this.speaker(), flavor: foundry.utils.escapeHTML(name) });
+            return roll.toMessage({ speaker: this.speaker(), flags:comicChatFlags(), flavor: foundry.utils.escapeHTML(name) });
         }
         if (action === "save") {
             const field=this.form.querySelector("[data-npc-combat-damage], [data-lieutenant-damage], [data-single-die-damage]");
@@ -722,8 +723,8 @@ class SingleDieNPCSheet extends NPCSheet {
             resetNpcDamageScratch(this);
             const flavor = "Damage save (" + raw + " incoming → " + damage + "): " + result.outcome.replaceAll("-", " ")
                 + (result.changes.die ? " to " + result.changes.die : "");
-            if (roll) await roll.toMessage({ speaker: this.speaker(), flavor });
-            else await foundry.documents.ChatMessage.create({ speaker: this.speaker(), content: flavor });
+            if (roll) await roll.toMessage({ speaker: this.speaker(), flags:comicChatFlags(), flavor });
+            else await foundry.documents.ChatMessage.create({ speaker: this.speaker(), flags:comicChatFlags(), content: flavor });
             return true;
         } finally { this._compactSaving=false; }
     }
@@ -1161,7 +1162,7 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
                     slot.card.id, consumeNpcCombatModifiers(modifiers));
             }
             if (Object.keys(patch).length) await this.actor.update(patch);
-            return roll.toMessage({speaker:this.speaker(),
+            return roll.toMessage({speaker:this.speaker(), flags:comicChatFlags(),
                 flavor:foundry.utils.escapeHTML(slot.name + ": " + (ability?.name ?? payload.actionName))});
         });
     }
@@ -1194,8 +1195,8 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         const flavor = foundry.utils.escapeHTML(slot.name + ": damage save (" + adjusted.raw + " incoming → " + adjusted.damage + "): "
             + next.result.outcome.replaceAll("-", " "));
         resetNpcDamageScratch(this,slot.key);
-        if (roll) await roll.toMessage({speaker:this.speaker(),flavor});
-        else await foundry.documents.ChatMessage.create({speaker:this.speaker(),content:flavor});
+        if (roll) await roll.toMessage({speaker:this.speaker(),flags:comicChatFlags(),flavor});
+        else await foundry.documents.ChatMessage.create({speaker:this.speaker(),flags:comicChatFlags(),content:flavor});
         return true;
     }
 
@@ -1238,6 +1239,6 @@ export class SCRPGMinionGroupSheet extends NPCSheet {
         // Present each minion's result, not an aggregate damage total.
         const content = "<p><strong>" + foundry.utils.escapeHTML(title) + "</strong></p><p>"
             + results.join(", ") + "</p>";
-        return foundry.documents.ChatMessage.create({ speaker: this.speaker(), content, rolls });
+        return foundry.documents.ChatMessage.create({ speaker: this.speaker(), flags:comicChatFlags(), content, rolls });
     }
 }
