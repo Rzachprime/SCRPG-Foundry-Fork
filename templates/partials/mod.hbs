@@ -1,7 +1,7 @@
 {{#*inline "scrpgModChip"}}
-<button type="button" class="mod-item item mod-select box-border {{color}}-abilities{{#if item.system.selected}} {{color}}-border{{/if}}"
+<button type="button" class="mod-item item mod-select box-border {{./color}}-abilities{{#if item.system.selected}} {{./color}}-border{{/if}}"
     data-item-id="{{item._id}}" aria-pressed="{{#if item.system.selected}}true{{else}}false{{/if}}">
-    {{#if item.system.named}}{{item.name}} {{/if}}{{item.system.value}}
+    {{#if item.system.named}}<span class="scrpg-mod-chip-name">{{item.name}}</span> {{/if}}<span class="scrpg-mod-chip-value">{{item.system.value}}</span>
     {{#if item.system.persistent}}<i title='{{localize "SCRPG.mod.persistent"}}' class="fas fa-hourglass"></i>{{/if}}
     {{#if item.system.exclusive}}<i title='{{localize "SCRPG.mod.exclusive"}}' class="fas fa-lock"></i>{{/if}}
 </button>

@@ -280,3 +280,124 @@
         margin: 0;
     }
 }
+
+/* Hero combat printing: a shared ink/paper fade for vitals, abilities and modifiers.
+   Explicit dark text on pale paper keeps the inset panels legible on either Foundry theme. */
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) {
+    --scrpg-comic-display: "SCRPG Bangers", Impact, sans-serif;
+    --scrpg-comic-paper: #fffdf7;
+    --scrpg-comic-ink: #27232a;
+    --scrpg-comic-accent: #a75432;
+    --scrpg-comic-tint: #ffdba0;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) :is(
+    .scrpg-health-range,.status-dice,.scrpg-aux-status-line,.ability-table,.scrpg-aux-abilities,.scrpg-combat-mods
+) :is(.scrpg-book-die-trigger,.scrpg-book-die-readonly,.status-die-update,.health-box,.ability-title,.ability-item,h4,.section-name-mod,th,.mod-link,.mod-item),
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) .scrpg-health-range {
+    --scrpg-comic-halftone:
+        linear-gradient(110deg, transparent 6%, var(--scrpg-comic-paper) 94%),
+        radial-gradient(circle, color-mix(in srgb, var(--scrpg-comic-accent) 40%, transparent) .8px, transparent 1.24px) 0 0 / 5px 5px,
+        var(--scrpg-comic-tint);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
+    :is(.green-abilities,.green-status-background,.scrpg-book-die-green,.scrpg-aux-mode-green),
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) .scrpg-combat-mods .mods th:nth-child(2) {
+    --scrpg-comic-accent: var(--hero-green);
+    --scrpg-comic-tint: #cbe8cc;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) :is(
+    .yellow-abilities,.yellow-status-background,.scrpg-book-die-yellow,.scrpg-aux-mode-yellow
+) {
+    --scrpg-comic-accent: #906100;
+    --scrpg-comic-tint: #ffe598;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
+    :is(.red-abilities,.red-status-background,.scrpg-book-die-red,.scrpg-aux-mode-red),
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) .scrpg-combat-mods .mods th:nth-child(3) {
+    --scrpg-comic-accent: var(--hero-red);
+    --scrpg-comic-tint: #f5c9cc;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
+    :is(.status-dice,.scrpg-aux-status-line) :is(.scrpg-book-die-trigger,.scrpg-book-die-readonly,.status-die-update,.health-box:not(.scrpg-health-range)) {
+    background: var(--scrpg-comic-halftone);
+    color: var(--scrpg-comic-ink);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) select.status-die-update option {
+    background: var(--scrpg-comic-paper);
+    color: var(--scrpg-comic-ink);
+}
+/* Paint only the fill of the masked burst, not its outline or editable maximum. */
+@supports (clip-path: polygon(0 0, 100% 0, 50% 100%)) {
+    .SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) .scrpg-health-range::after {
+        background: var(--scrpg-comic-halftone);
+    }
+}
+@supports (mask-image: url("")) {
+    .SCRPG.sheet.actor .scrpg-hero-layout.scrpg-hero-book :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) .scrpg-health-range::before {
+        background: var(--scrpg-comic-halftone);
+    }
+    .SCRPG.sheet.actor .scrpg-hero-layout.scrpg-hero-book :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) .scrpg-health-range::after {
+        background: var(--scrpg-burst-ink, #292c35);
+    }
+}
+
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) :is(
+    .ability-table .ability-title,.ability-table .ability-item,.scrpg-aux-abilities > h4,
+    .scrpg-combat-mods .section-name-mod,.scrpg-combat-mods .mods th,
+    .scrpg-combat-mods .mods :is(.mod-link,.mod-item)
+) {
+    background: var(--scrpg-comic-halftone);
+    color: var(--scrpg-comic-ink);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
+    .ability-table :is(.ability-title,.ability-item) {
+    /* Quiet the print dots underneath the long rules text without obscuring icons. */
+    --scrpg-comic-paper: #fffdf9;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
+    .ability-table > .ability-item {
+    background: linear-gradient(100deg, transparent, var(--scrpg-comic-paper) 55%), var(--scrpg-comic-halftone);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
+    .ability-item [data-scrpg-inline-dice] {
+    font: 500 .82rem/1.4 system-ui, sans-serif;
+}
+
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) .scrpg-combat-mods {
+    color: var(--scrpg-comic-ink);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) .scrpg-combat-mods .mods {
+    background: var(--scrpg-comic-paper);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat) :is(
+    .scrpg-combat-mods .section-name-mod > h3,.scrpg-combat-mods .mods th,
+    .scrpg-combat-mods .mods small,.scrpg-combat-mods .mod-link > h3,.scrpg-combat-mods .scrpg-mod-chip-value,
+    .ability-table .ability-title-child
+) {
+    font-family: var(--scrpg-comic-display);
+    font-style: normal;
+    font-weight: 400;
+    letter-spacing: .045em;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
+    .scrpg-combat-mods :is(.mod-link > h3,.scrpg-mod-chip-value) {
+    font-size: .98rem;
+    line-height: 1;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
+    .scrpg-combat-mods .mods .mod-item[aria-pressed="true"] {
+    outline: 2px solid var(--scrpg-comic-ink);
+    outline-offset: -2px;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
+    .scrpg-combat-mods .mods .mod-item[aria-pressed]:focus-visible {
+    outline: 2px solid var(--hero-accent);
+    outline-offset: 1px;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(.tab.powerabilities,.tab.auxiliary,.scrpg-hero-aux-combat)
+    .scrpg-combat-mods [data-mod-add-all] {
+    background: var(--scrpg-comic-paper);
+    color: var(--scrpg-comic-ink);
+    border-color: var(--scrpg-comic-accent);
+}
