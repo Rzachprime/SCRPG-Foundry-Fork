@@ -46,7 +46,15 @@
 .scrpg-npc .villain-sheet .villain-name input { font: 400 clamp(1.25rem,3.6cqi,2.3rem)/1.08 var(--villain-lettering); color: var(--villain-ink); height: auto; }
 .scrpg-npc .villain-sheet .villain-name input[name="name"] { padding-inline: .35rem; }
 .villain-sheet .villain-lines label { display: grid; grid-template-columns: 4.5em minmax(0,1fr); align-items:center; border-bottom: 1px dotted var(--villain-rule); font: 1rem var(--villain-lettering); }
-.villain-sheet .villain-lines label:last-child { border-bottom: 0; }
+.villain-sheet .villain-dossier-creation-field {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.32rem; align-items:center; min-width:0;
+    border-bottom:1px dotted var(--villain-rule);
+}
+.villain-sheet .villain-dossier-creation-field > label { border-bottom:0; min-width:0; }
+.scrpg-npc .villain-sheet .villain-dossier-creation-field > button {
+    width:auto; min-height:1.45rem; height:auto; padding:.1rem .32rem;
+    color:#3f2240; background:#ebd6ea; font:400 .94rem/1.1 var(--villain-lettering);
+}
 .villain-sheet .villain-lines input { font: .9rem sans-serif; height: auto; }
 .villain-sheet .villain-portrait { min-width:0; align-self:stretch; }
 .villain-sheet .villain-portrait img { display:block; width:100%; height:100%; max-height:10.5rem; object-fit: contain; background: #f4e8d5; border: 2px solid #231d20; }

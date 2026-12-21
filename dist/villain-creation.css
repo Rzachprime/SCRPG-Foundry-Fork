@@ -1,0 +1,110 @@
+
+/* Shared Hero Creation layout, with the Villain dossier's gray and burgundy ink. */
+.scrpg-villain-creation .window-content { min-block-size:0; overflow:auto; }
+.scrpg-villain-creation .villain-create-wizard {
+    --hero-create-paper:#eeebed;
+    --hero-create-ink:#241d26;
+    --hero-create-edge:#826876;
+    --hero-create-red:#792638;
+    --hero-create-blue:#584666;
+    --villain-control:#f9eef0;
+    box-sizing:border-box;
+    block-size:100%;
+    min-block-size:min(100%,26rem);
+    grid-template-rows:auto auto auto auto minmax(12rem,1fr);
+    align-content:start;
+}
+.scrpg-villain-creation .hero-create-banner {
+    background:radial-gradient(circle,#432238aa 1px,transparent 1.5px) left top/6px 6px,
+        linear-gradient(105deg,#ad3a49,var(--hero-create-red) 78%);
+}
+.scrpg-villain-creation .hero-create-spread {
+    grid-row:5;
+    align-items:stretch;
+    min-block-size:0;
+}
+.scrpg-villain-creation .hero-create-source-list {
+    display:flex;
+    flex-direction:column;
+    min-block-size:0;
+    max-height:none;
+    background:#e2dce5;
+}
+.scrpg-villain-creation .villain-create-options {
+    min-block-size:0;
+    overflow:auto;
+    scrollbar-gutter:stable;
+    padding-block-end:.2rem;
+}
+.scrpg-villain-creation .hero-create-detail {
+    min-block-size:0;
+    max-height:none;
+    align-content:start;
+    overflow:auto;
+    scrollbar-gutter:stable;
+    padding-inline:.22rem .4rem;
+}
+.scrpg-villain-creation .hero-create-panel { background:#fbf7fa; }
+.scrpg-villain-creation .hero-create-profile,.scrpg-villain-creation .hero-create-feedback { background:#eadddf; }
+.scrpg-villain-creation .hero-create-wizard button {
+    --button-text-color:var(--hero-create-ink);
+    --button-hover-text-color:var(--hero-create-ink);
+    color:var(--hero-create-ink);
+}
+.scrpg-villain-creation .hero-create-wizard button:not([aria-pressed="true"]) { background:var(--villain-control); }
+.scrpg-villain-creation .hero-create-tabs button[aria-pressed="true"] {
+    --button-hover-text-color:#fff;
+    background:var(--hero-create-red);
+    color:#fff;
+}
+.scrpg-villain-creation .hero-create-source-list button[aria-pressed="true"] { background:#e5d7ed; }
+.scrpg-villain-creation .villain-create-reference {
+    padding:.32rem .44rem;
+    background:#fbf7fa;
+    border-inline-start:.2rem solid var(--hero-create-blue);
+}
+.scrpg-villain-creation .villain-create-actions { display:flex; flex-wrap:wrap; gap:.35rem; }
+.scrpg-villain-creation .villain-create-fields {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr));
+    gap:.42rem;
+}
+.scrpg-villain-creation .hero-create-panel label:not(.villain-create-check) { display:grid; gap:.16rem; min-width:0; }
+.scrpg-villain-creation .hero-create-panel :is(input:not([type="checkbox"]),textarea,select) {
+    width:100%;
+    min-width:0;
+    color:var(--hero-create-ink);
+    background:#fff;
+    border:1px solid var(--hero-create-edge);
+}
+.scrpg-villain-creation .villain-create-check { display:flex; gap:.35rem; align-items:center; }
+.scrpg-villain-creation .villain-create-assignment {
+    display:grid;
+    grid-template-columns:minmax(6rem,max-content) minmax(0,1fr);
+    justify-items:start;
+    align-items:center;
+    gap:.42rem;
+}
+.scrpg-villain-creation .hero-create-die { background:#fff8fb; --scrpg-die-ink:#493455; }
+.scrpg-villain-creation .hero-create-die .scrpg-polymath-die { font-size:1.55rem; }
+.scrpg-villain-creation :is(.villain-create-ability-list,.villain-create-status) { list-style:none; padding:0; }
+.scrpg-villain-creation :is(.villain-create-ability-list,.villain-create-status) li {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:.5rem;
+    padding:.22rem .12rem;
+    border-bottom:1px solid #ddd2dc;
+}
+.scrpg-villain-creation .villain-create-ability-list button { white-space:normal; height:auto; text-align:start; }
+.scrpg-villain-creation [draggable="true"] { cursor:grab; }
+@media (max-width:620px) {
+    .scrpg-villain-creation .villain-create-wizard { block-size:auto; }
+}
+@container hero-create (max-width:570px) {
+    .scrpg-villain-creation .hero-create-spread { overflow:auto; }
+    .scrpg-villain-creation .hero-create-spread { grid-template-rows:auto auto; }
+    .scrpg-villain-creation .hero-create-source-list { max-height:none; }
+    .scrpg-villain-creation .villain-create-options { max-block-size:12rem; }
+    .scrpg-villain-creation .hero-create-detail { overflow:visible; scrollbar-gutter:auto; }
+}

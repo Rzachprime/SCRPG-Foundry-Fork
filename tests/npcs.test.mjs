@@ -522,7 +522,7 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.match(setup, /name="system\.notes"/);
     for (const page of [villain,combat,setup]) {
         assert.match(page, /<nav class="villain-nav"[^>]*>(?:(?!<\/nav>)[\s\S])*class="villain-creation-launcher"/);
-        assert.equal((page.match(/data-npc-action="villain-creation"/g)??[]).length,1);
+        assert.equal((page.match(/data-npc-action="villain-creation"/g)??[]).length,page===villain ? 5 : 1);
     }
     assert.match(villain, /class="villain-intro">[\s\S]*?name="name"[\s\S]*?name="system\.dossier\.biography"/);
     assert.doesNotMatch(villain, /data-edit="img"|data-villain-art-tools|data-npc-action="choose-portrait"/);

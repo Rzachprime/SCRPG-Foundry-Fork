@@ -1,0 +1,127 @@
+
+<section class="hero-create-wizard villain-create-wizard" aria-label="Villain Creation">
+  {{#if unavailable}}
+  <p>This Villain is no longer available to edit.</p>
+  {{else}}
+  <header class="hero-create-banner">
+    <div><p>Sentinel Comics RPG</p><h1>Villain Creation</h1></div>
+    <div><strong>{{actorName}}</strong><button type="button" data-action="villainRefresh">Refresh Library</button></div>
+  </header>
+  <nav class="hero-create-tabs" aria-label="Villain creation steps">
+    {{#each tabs}}<button type="button" data-action="villainStep" data-step="{{id}}" aria-pressed="{{active}}">{{title}}</button>{{/each}}
+  </nav>
+  <p class="villain-create-reference">Use the <strong>Core Rulebook ({{step.ref}})</strong> for the full rules, including how many options to choose. For supplemental entries, check the listed source.</p>
+  {{#if feedback}}<p class="hero-create-feedback" role="status">{{feedback}}</p>{{/if}}
+  <div class="hero-create-spread{{#unless step.kind}} hero-create-red-only{{/unless}}">
+    {{#if step.kind}}
+    <aside class="hero-create-source-list">
+      <label>Find {{step.title}} <input type="search" data-villain-search value="{{search}}" placeholder="Search by name, group, or source"></label>
+      {{#if current}}<p>On sheet: <strong>{{current}}</strong></p>{{/if}}
+      <ul class="villain-create-options" data-villain-options aria-label="{{step.title}} choices">
+        {{#each options}}
+        <li data-villain-row>
+          <button type="button" data-action="villainSource" data-uuid="{{uuid}}" aria-pressed="{{active}}"
+            draggable="true" data-villain-drag-item="{{uuid}}" title="Preview or drag {{name}} to the Villain sheet">
+            <span class="hero-create-source-label">{{name}}{{#if category}} · {{category}}{{/if}} · {{reference}}</span>
+          </button>
+        </li>
+        {{else}}<li>No visible {{step.title}} Items. Enable a library module or add Items to a visible compendium.</li>{{/each}}
+      </ul>
+    </aside>
+    {{/if}}
+    <main class="hero-create-detail" aria-label="{{step.title}} details">
+      <p class="hero-create-detail-note">{{step.note}}</p>
+      {{#if profile}}
+      <section class="hero-create-panel">
+        <header class="hero-create-profile">
+          <div><h2>{{profile.name}}</h2><small>{{profile.reference}}</small></div>
+          <div class="villain-create-actions">
+            <button type="button" data-action="villainOpen" data-uuid="{{profile.uuid}}">Open Item</button>
+            <button type="button" data-action="villainApply" data-uuid="{{profile.uuid}}">{{#if profile.isTemplate}}Apply {{step.title}}{{else}}Add to Villain{{/if}}</button>
+          </div>
+        </header>
+        {{#if profile.isTemplate}}<p><strong>Health contribution:</strong> {{profile.health}}</p>{{/if}}
+        {{#if (eq step.id "upgrades")}}
+        {{#if (eq profile.upgradeHealth null)}}<p>Check the source for this upgrade’s Health contribution.</p>
+        {{else}}<p><strong>Upgrade Health:</strong> +{{profile.upgradeHealth}}. Enter it once per upgrade in the Health step, not once per ability.</p>{{/if}}
+        {{/if}}
+        {{#if profile.assignment}}
+        <div class="villain-create-assignment SCRPG">
+          <strong>Power dice</strong><div class="hero-create-dice">{{#each profile.powers}}<span class="hero-create-die" draggable="true" data-villain-die-drag="{{this}}" title="Drag {{this}}">{{scrpgDieLabel this true}}</span>{{/each}}</div>
+          <strong>Quality dice</strong><div class="hero-create-dice">{{#each profile.qualities}}<span class="hero-create-die" draggable="true" data-villain-die-drag="{{this}}" title="Drag {{this}}">{{scrpgDieLabel this true}}</span>{{/each}}</div>
+          <strong>Roleplaying Quality</strong><span class="hero-create-die" draggable="true" data-villain-die-drag="d8" title="Drag d8">{{scrpgDieLabel "d8" true}}</span>
+        </div>
+        {{/if}}
+        {{#if profile.statusBasis}}<p><strong>Status Basis:</strong> {{profile.statusBasis}}</p>{{/if}}
+        {{#if profile.statuses.length}}
+        <p>For condition-based Status, choose Archetype on the Combat page and select the row that applies. Health-based Archetypes can use the Health bands.</p>
+        <ul class="villain-create-status SCRPG">
+          {{#each profile.statuses}}<li><span>{{name}}</span>{{scrpgDieLabel die true}}</li>{{/each}}
+        </ul>
+        {{/if}}
+        <p>{{#if profile.isTemplate}}Applying the build updates its sheet fields but does not add abilities or set maximum Health.{{else}}Open the Item or check the cited page for its full game text.{{/if}}</p>
+      </section>
+      {{else if step.kind}}<p>Select an entry to preview it, or drag it onto the Villain sheet.</p>{{/if}}
+      {{#if offers.length}}
+      <section class="hero-create-panel">
+        <h2>{{step.title}} Abilities</h2>
+        <p>Refer to the source for how many to choose. Open an Item to read it, or drag its name onto the sheet.</p>
+        <ul class="villain-create-ability-list">
+          {{#each offers}}
+          <li>
+            <button type="button" draggable="true" data-villain-drag-item="{{uuid}}" data-action="villainOpen" data-uuid="{{uuid}}" title="{{reference}}">{{name}}</button>
+            <button type="button" data-action="villainApply" data-uuid="{{uuid}}" aria-label="Add {{name}} to Villain">Add</button>
+          </li>
+          {{/each}}
+        </ul>
+      </section>
+      {{/if}}
+      {{#if traits}}
+      <section class="hero-create-panel">
+        <h2>Powers, Qualities &amp; Dice</h2>
+        <p>Drop Powers and Qualities from your compendiums, or make a named trait here. Drag a die onto a trait’s rating on the Villain’s Combat page.</p>
+        <div class="villain-create-fields">
+          <label>Trait type <select data-villain-trait-type><option value="power">Power</option><option value="quality">Quality</option></select></label>
+          <label>Trait name <input data-villain-trait-name type="text" maxlength="180"></label>
+        </div>
+        <div class="villain-create-actions"><button type="button" data-villain-drag-trait draggable="true">Drag Trait</button><button type="button" data-villain-create-trait>Add Trait</button></div>
+        <strong>Manual Dice</strong>
+        <div class="hero-create-dice SCRPG">
+          {{#each dice}}<span class="hero-create-die" draggable="true" data-villain-die-drag="{{this}}" title="Drag {{this}}">{{scrpgDieLabel this true}}</span>{{/each}}
+        </div>
+      </section>
+      {{/if}}
+      {{#if concept}}
+      <section class="hero-create-panel">
+        <h2>Identity &amp; Motivation</h2>
+        <label>Alias <input type="text" data-note="alias" value="{{system.alias}}"></label>
+        <label>Motivation <textarea data-note="motivation" rows="3">{{system.dossier.motivations}}</textarea></label>
+        <div class="villain-create-actions"><button type="button" data-action="villainNotes">Save to Dossier</button></div>
+      </section>
+      {{/if}}
+      {{#if health}}
+      <section class="hero-create-panel">
+        <h2>Calculate Villain Health</h2>
+        <div class="villain-create-fields">
+          <label>Approach Health <input type="number" min="0" step="1" data-health="approachHealth" value="{{build.approachHealth}}"></label>
+          <label>Archetype adjustment <input type="number" step="1" data-health="archetypeHealth" value="{{build.archetypeHealth}}"></label>
+          <label>Number of heroes <input type="number" min="0" step="1" data-health="heroCount" value="{{build.heroCount}}"></label>
+          <label>Total Upgrade Health <input type="number" min="0" step="1" data-health="upgradeHealth" value="{{build.upgradeHealth}}"></label>
+        </div>
+        <p>On sheet: {{system.wounds.value}} / {{system.wounds.max}} Health.</p>
+        <label class="villain-create-check"><input type="checkbox" data-health-fill> Set current Health to the new maximum</label>
+        <div class="villain-create-actions"><button type="button" data-action="villainHealth">Calculate &amp; Apply Health</button></div>
+      </section>
+      {{/if}}
+      {{#if finish}}
+      <section class="hero-create-panel">
+        <h2>Dossier Details</h2>
+        <label>Appearance <textarea data-note="appearance" rows="3">{{system.dossier.appearance}}</textarea></label>
+        <label>Biography <textarea data-note="biography" rows="5">{{system.dossier.biography}}</textarea></label>
+        <div class="villain-create-actions"><button type="button" data-action="villainNotes">Save to Dossier</button></div>
+      </section>
+      {{/if}}
+    </main>
+  </div>
+  {{/if}}
+</section>

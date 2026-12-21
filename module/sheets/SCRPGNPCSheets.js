@@ -269,7 +269,7 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
     }
 
     async handleNPCAction(action, button) {
-        if (action === "villain-creation") return openVillainCreation(this);
+        if (action === "villain-creation") return openVillainCreation(this, [], button?.dataset.villainCreationStep);
         if (action === "choose-portrait") {
             return this.chooseArtwork(this.actor.img, img => ({ img }));
         }

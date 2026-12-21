@@ -1,54 +1,38 @@
-// Live documents only: no sourcebook text or private catalog is bundled.
-const dice=["d4","d6","d8","d10","d12"];
-const observe=(doc,user=game.user)=>doc?.visible===true && (!doc.testUserPermission || doc.testUserPermission(user,"OBSERVER"));
-const writable=sheet=>sheet.isEditable && sheet.actor.isOwner && sheet.actor.type==="villain" && !sheet.actor.pack && !sheet.actor.isToken;
-export function villainCreationKind(item) {
-    if (["villainApproach", "villainArchetype"].includes(item?.type)) return item.type;
-    if (item?.type !== "ability") return null;
-    const flags = item.flags?.scrpg ?? {};
-    if (flags.audience && flags.audience !== "villain") return null;
-    if (item.system?.aux !== "villain" && flags.audience !== "villain" && !flags.villainGroup) return null;
-    return flags.villainGroup || "Ability";
-}
 
-export async function villainCreationCatalog() {
-    const entries = [];
-    for (const pack of game.packs ?? []) {
-        if (!observe(pack) || pack.documentName !== "Item") continue;
-        let index;
-        try { index=await pack.getIndex({fields:["flags.scrpg", "system.aux"]}); }
-        catch { continue; }
-        if (!observe(pack)) continue;
-        for (const item of index) {
-            const kind = villainCreationKind(item);
-            if (kind) entries.push({uuid:pack.getUuid?.(item._id) ?? ["Compendium",pack.collection,"Item",item._id].join("."), name:item.name, kind, pack:pack.metadata.label});
-        }
-    }
-    for (const item of game.items ?? []) {
-        const kind=villainCreationKind(item);
-        if (kind && observe(item) && item.uuid) entries.push({uuid:item.uuid,name:item.name,kind,pack:"World Items"});
-    }
-    return entries.sort((a,b) => a.name.localeCompare(b.name));
-}
+import { normalizeSearch } from "./compendium-browser-index.js";
+import { villainHealth } from "./npcs/rules.js";
+import { prepareDroppedAbility } from "./ability-bindings.js";
+import { VILLAIN_STEPS, CORE_APPROACH_DICE, CORE_UPGRADE_HEALTH } from "./villain-creation-steps.js";
+import { distinctVillainEntries, observesVillainDocument, villainAbilitiesFor, villainCreationCatalog,
+    villainCreationKind, villainCreationRow, VILLAIN_DICE } from "./villain-creation-catalog.js";
+export { villainCreationCatalog, villainCreationKind };
+
+const DEFAULT_BUILD = {approachHealth:0,archetypeHealth:0,heroCount:4,upgradeHealth:0};
+const writable = sheet => sheet.isEditable && sheet.actor.isOwner && sheet.actor.type==="villain"
+    && !sheet.actor.pack && !sheet.actor.isToken;
+const active = new WeakMap();
+let Wizard;
 
 export async function applyVillainSelection(sheet, documents) {
     if (!writable(sheet)) return false;
-    // Validate the whole selection before making any change. Names are not unique keys.
     for (const doc of documents) {
-        if (!observe(doc) || !villainCreationKind(doc)) throw new Error("Choose visible Villain creation Items only.");
+        if (!observesVillainDocument(doc) || !villainCreationKind(doc)) throw new Error("Choose visible Villain creation Items only.");
     }
     for (const type of ["villainApproach", "villainArchetype"]) {
         if (documents.filter(doc => doc.type === type).length > 1) throw new Error("Choose only one Approach and one Archetype per application.");
     }
-    for (const doc of documents.filter(doc => doc.type !== "ability")) await sheet.applyVillainBuild(doc.toObject());
-    const copies = documents.filter(doc => doc.type === "ability").map(doc => {
+
+    const copies = [];
+    for (const doc of documents.filter(doc=>doc.type==="ability")) {
         const copy = doc.toObject();
         delete copy._id;
-        copy.system = {...copy.system, aux:"villain",traitBindings:[]};
-        return copy;
-    });
-    if (copies.length) await sheet.actor.createEmbeddedDocuments("Item", copies);
-    return true;
+        copy.system = {...copy.system,aux:"villain",traitBindings:[]};
+        const prepared = await prepareDroppedAbility(sheet.actor,copy);
+        if (prepared) copies.push(prepared);
+    }
+    for (const doc of documents.filter(doc=>doc.type!=="ability")) await sheet.applyVillainBuild(doc.toObject());
+    if (copies.length) await sheet.actor.createEmbeddedDocuments("Item",copies);
+    return copies.length>0 || documents.some(doc=>doc.type!=="ability");
 }
 
 function setDrag(event,data) {
@@ -57,13 +41,22 @@ function setDrag(event,data) {
     event.dataTransfer.effectAllowed="copy";
 }
 
-export function bindVillainCreationDialog(root,sheet) {
+export function bindVillainCreationPanel(root,sheet,saveSearch) {
     const list=root.querySelector("[data-villain-options]");
-    root.querySelector("[data-villain-search]")?.addEventListener("input",event=>{
-        const query=event.target.value.toLowerCase();
-        list?.querySelectorAll("[data-villain-row]").forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(query);});
+    const search=root.querySelector("[data-villain-search]");
+    const filter=value=>{
+        const query=normalizeSearch(value);
+        list?.querySelectorAll("[data-villain-row]").forEach(row=>{
+            row.hidden=!normalizeSearch(row.textContent).includes(query);
+        });
+    };
+    if (search?.value) filter(search.value);
+    search?.addEventListener("input",event=>{
+        filter(event.target.value);
+        saveSearch?.(event.target.value);
+        if (list) list.scrollTop=0;
     });
-    list?.querySelectorAll("[data-villain-drag-item]").forEach(control=>control.addEventListener("dragstart",event=>{
+    root.querySelectorAll("[data-villain-drag-item]").forEach(control=>control.addEventListener("dragstart",event=>{
         setDrag(event,{type:"Item",uuid:control.dataset.villainDragItem});
     }));
     root.querySelectorAll("[data-villain-die-drag]").forEach(control=>control.addEventListener("dragstart",event=>{
@@ -91,43 +84,196 @@ export function bindVillainCreationDialog(root,sheet) {
     });
 }
 
-export async function openVillainCreation(sheet, dropped = []) {
-    if (!writable(sheet)) return;
-    const entries = await villainCreationCatalog();
-    for (const doc of dropped) {
-        if (observe(doc) && doc.uuid && villainCreationKind(doc) && !entries.some(entry => entry.uuid === doc.uuid)) {
-            entries.unshift({uuid:doc.uuid, name:doc.name, kind:villainCreationKind(doc), pack:"Dropped document"});
-        }
+export function villainBuildProfile(row,doc) {
+    if (!row || !doc) return null;
+    const flags=doc.flags?.scrpg ?? {};
+    const core=row.originalSource==="Core Rulebook";
+    const name=normalizeSearch(row.name);
+    const assignment=core && row.kind==="villainApproach" && Object.hasOwn(CORE_APPROACH_DICE,name)
+        ? CORE_APPROACH_DICE[name].map(dice=>dice.map(d=>"d"+d)) : null;
+    const upgrade=normalizeSearch(row.category);
+    return {...row,
+        isTemplate:["villainApproach","villainArchetype"].includes(row.kind),
+        health:Number.isSafeInteger(doc.system?.health) ? doc.system.health : null,
+        statusBasis:typeof flags.statusBasis==="string" ? flags.statusBasis : "",
+        statuses:(Array.isArray(flags.statusRows) ? flags.statusRows : [])
+            .filter(r=>typeof r?.name==="string" && VILLAIN_DICE.includes(r.die)),
+        assignment, powers:assignment?.[0], qualities:assignment?.[1],
+        upgradeHealth:core && row.kind==="Upgrade" && Object.hasOwn(CORE_UPGRADE_HEALTH,upgrade)
+            ? CORE_UPGRADE_HEALTH[upgrade] : null
+    };
+}
+
+export function villainHealthPatch(build,wounds,fill=false) {
+    // Keep incomplete/bad input from changing any Health field.
+    const max=villainHealth(build);
+    if (!Number.isSafeInteger(max) || max<1) throw new RangeError("Maximum Health must be at least 1.");
+    const fields=Object.fromEntries(Object.keys(DEFAULT_BUILD).map(key=>["system.villainBuild."+key,Number(build[key])]));
+    return {...fields,"system.wounds.max":max,"system.wounds.value":fill ? max : Math.min(wounds.value,max)};
+}
+
+export function openVillainCreation(sheet,dropped=[],initialStep) {
+    if (!writable(sheet)) {
+        ui.notifications.warn("Open a Villain you own from the Actors sidebar to use Villain Creation.");
+        return null;
     }
-    const escape = value => foundry.utils.escapeHTML(String(value ?? ""));
-    const selected = new Set(dropped.map(doc => doc.uuid).filter(Boolean));
-    const options=entries.map(entry=>[
-        '<div data-villain-row><label><input type="checkbox" name="choice" value="',escape(entry.uuid),'" ',
-        selected.has(entry.uuid)?"checked":"",'> ',escape(entry.name),' <small>',escape(entry.kind),' · ',
-        escape(entry.pack),'</small></label> <button type="button" draggable="true" data-villain-drag-item="',
-        escape(entry.uuid),'">Drag</button></div>'
-    ].join("")).join("");
-    const content='<p>Choose an Approach, Archetype, and any abilities, Upgrades or Masteries you want to add. Existing abilities stay in place. Use the sheet’s Health calculation after changing the build.</p>'+
-        '<label>Search <input type="search" data-villain-search placeholder="Name, category, or pack"></label>'+
-        '<div style="max-height:300px;overflow:auto" data-villain-options>'+options+'</div>'+
-        '<p>If no choices appear, check which creation Items you can see in Foundry. The helper does not enforce character creation limits.</p>'+
-        '<fieldset><legend>Powers, Qualities & Dice</legend>'+
-        '<label>Trait Type <select data-villain-trait-type><option value="power">Power</option><option value="quality">Quality</option></select></label>'+
-        '<label>Trait Name <input data-villain-trait-name maxlength="180" placeholder="Name the trait"></label>'+
-        '<button type="button" data-villain-drag-trait draggable="true">Drag Trait</button> <button type="button" data-villain-create-trait>Add Trait</button>'+
-        '<p>Drop these dice onto a Power or Quality rating on the Villain’s Combat page.</p>'+
-        dice.map(die=>'<button type="button" draggable="true" data-villain-die-drag="'+die+'">'+die+'</button>').join(" ")+'</fieldset>';
-    return foundry.applications.api.DialogV2.wait({
-        window:{title:"Villain Creation: "+sheet.actor.name,resizable:true},position:{width:680},content,rejectClose:false,
-        render:(_event,dialog)=>bindVillainCreationDialog(dialog.element,sheet),
-        buttons:[{action:"apply", label:"Apply selected", callback:async (_event, button) => {
-            const uuids = [...button.form.querySelectorAll('input[name="choice"]:checked')].map(input => input.value);
-            if (!uuids.length) return false;
-            try {
-                const docs=await Promise.all(uuids.map(uuid=>fromUuid(uuid)));
-                return await applyVillainSelection(sheet,docs);
+    Wizard ??= buildWizard(foundry.applications.api);
+    let app=active.get(sheet.actor);
+    if (!app) {
+        app=new Wizard(sheet);
+        active.set(sheet.actor,app);
+    }
+    app.focus(sheet,dropped[0],initialStep);
+    return app.render({force:true});
+}
+
+function buildWizard({ApplicationV2,HandlebarsApplicationMixin}) {
+    return class VillainCreationWizard extends HandlebarsApplicationMixin(ApplicationV2) {
+        static DEFAULT_OPTIONS={
+            classes:["scrpg-hero-creation","scrpg-villain-creation"],
+            window:{title:"Villain Creation",icon:"fa-solid fa-book-open",resizable:true},
+            position:{width:890,height:695},
+            actions:{
+                villainStep(_event,target){return this.switchStep(target.dataset.step);},
+                villainSource(_event,target){return this.select(target.dataset.uuid);},
+                villainApply(_event,target){return this.apply(target.dataset.uuid);},
+                villainOpen(_event,target){return this.openItem(target.dataset.uuid);},
+                villainNotes(){return this.saveNotes();},
+                villainHealth(){return this.saveHealth();},
+                villainRefresh(){if(!this.busy){this.catalog=null;return this.render();}}
             }
-            catch (error) { ui.notifications.error(error.message); return false; }
-        }}, {action:"cancel", label:"Cancel"}]
-    });
+        };
+        static PARTS={body:{template:"systems/scrpg/templates/apps/villain-creation.hbs",
+            scrollable:[".villain-create-options",".hero-create-detail"]}};
+
+        constructor(sheet) {
+            super({id:"scrpg-villain-creation-"+sheet.actor.id});
+            this.sheet=sheet;
+            this.step="concept";
+            this.selections=new Map();
+            this.searches=new Map();
+            this.extra=new Map();
+        }
+
+        focus(sheet,source,initialStep) {
+            this.sheet=sheet;
+            const previous=this.step;
+            if (VILLAIN_STEPS.some(step=>step.id===initialStep)) this.step=initialStep;
+            if (source && observesVillainDocument(source)) {
+                const row=villainCreationRow(source);
+                const stage=VILLAIN_STEPS.find(step=>step.kind===row?.kind);
+                if (stage) {
+                    this.step=stage.id;
+                    this.extra.set(row.uuid,row);
+                    this.selections.set(stage.id,row.uuid);
+                    this.searches.delete(stage.id);
+                }
+            }
+            if (this.step!==previous) this.resetScroll=true;
+        }
+
+        async resolve(uuid) {
+            if (!this.rows?.has(uuid)) return null;
+            const doc=await fromUuid(uuid);
+            return observesVillainDocument(doc) && villainCreationKind(doc)===this.rows.get(uuid).kind ? doc : null;
+        }
+
+        async _prepareContext(options) {
+            const parent=await super._prepareContext(options);
+            const {actor}=this.sheet;
+            if (!writable(this.sheet)) return {...parent,unavailable:true};
+            this.catalog ??= await villainCreationCatalog();
+            const step=VILLAIN_STEPS.find(step=>step.id===this.step);
+            const system=actor.system;
+            const current=this.step==="approach" ? system.approach : this.step==="archetype" ? system.archetype : "";
+            let selected=this.selections.get(this.step);
+            const unique=distinctVillainEntries([...this.extra.values(),...this.catalog],selected);
+            const sources=step.kind ? unique.filter(row=>row.kind===step.kind) : [];
+            if (!selected && current) selected=sources.find(row=>row.name===current)?.uuid;
+            this.rows=new Map(unique.map(row=>[row.uuid,row]));
+            const row=sources.find(row=>row.uuid===selected);
+            const profile=row ? villainBuildProfile(row,await this.resolve(row.uuid)) : null;
+            const offers=villainAbilitiesFor(unique,profile,this.step);
+            return {...parent,actorName:actor.name,step, current,profile, offers,
+                tabs:VILLAIN_STEPS.map(entry=>({...entry,active:entry===step})),
+                options:sources.map(entry=>({...entry,active:entry.uuid===selected})), search:this.searches.get(this.step),
+                concept:this.step==="concept", traits:this.step==="approach", finish:this.step==="finish",
+                health:this.step==="health", dice:VILLAIN_DICE, system,
+                build:{...DEFAULT_BUILD,...system.villainBuild},feedback:this.feedback
+            };
+        }
+
+        _onRender(context,options) {
+            super._onRender(context,options);
+            bindVillainCreationPanel(this.element.querySelector(".villain-create-wizard"),this.sheet,
+                value=>this.searches.set(this.step,value));
+            if (this.resetScroll) {
+                for (const selector of [".villain-create-options",".hero-create-detail",".window-content"]) {
+                    const pane=this.element.querySelector(selector);
+                    if (pane) pane.scrollTop=0;
+                }
+                this.resetScroll=false;
+                this.element.querySelector("[data-action='villainStep'][aria-pressed='true']")?.focus({preventScroll:true});
+            }
+        }
+
+        switchStep(step) {
+            if (this.busy || !VILLAIN_STEPS.some(entry=>entry.id===step)) return;
+            this.step=step;
+            this.feedback="";
+            this.resetScroll=true;
+            return this.render();
+        }
+
+        select(uuid) {
+            const step=VILLAIN_STEPS.find(row=>row.id===this.step);
+            if (this.busy || !this.rows.has(uuid) || step.kind!==this.rows.get(uuid).kind) return;
+            this.selections.set(this.step,uuid);
+            this.feedback="";
+            return this.render();
+        }
+
+        async openItem(uuid) {
+            const doc=await this.resolve(uuid);
+            if (doc) return doc.sheet?.render(true);
+            ui.notifications.warn("That library Item is no longer accessible.");
+        }
+
+        async change(operation) {
+            if (this.busy || !writable(this.sheet)) return;
+            this.busy=true;
+            try {this.feedback=await operation();}
+            catch (error) {ui.notifications.warn(error.message);}
+            finally {this.busy=false;}
+            return this.render();
+        }
+
+        apply(uuid) {
+            return this.change(async ()=>{
+                const doc=await this.resolve(uuid);
+                if (!doc) throw new Error("That library Item is no longer accessible.");
+                return await applyVillainSelection(this.sheet,[doc]) ? "Added "+doc.name+" to the Villain sheet." : "";
+            });
+        }
+
+        saveNotes() {
+            const fields=this.step==="concept" ? ["alias","motivation"] : this.step==="finish" ? ["appearance","biography"] : [];
+            if (!fields.length) return;
+            const keys={alias:"system.alias",motivation:"system.dossier.motivations",appearance:"system.dossier.appearance",
+                biography:"system.dossier.biography"};
+            const patch=Object.fromEntries(fields.map(key=>[keys[key],this.element.querySelector("[data-note='"+key+"']").value]));
+            return this.change(async()=>{await this.sheet.actor.update(patch);return "Saved to the Dossier.";});
+        }
+
+        saveHealth() {
+            if (this.step!=="health") return;
+            const build=Object.fromEntries(Object.keys(DEFAULT_BUILD).map(key=>[key,
+                this.element.querySelector("[data-health='"+key+"']").value]));
+            const fill=this.element.querySelector("[data-health-fill]").checked;
+            return this.change(async()=>{
+                await this.sheet.actor.update(villainHealthPatch(build,this.sheet.actor.system.wounds,fill));
+                return "Saved Health to the Combat page.";
+            });
+        }
+    };
 }

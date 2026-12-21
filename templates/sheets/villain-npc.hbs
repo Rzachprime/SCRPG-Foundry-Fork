@@ -270,10 +270,22 @@
       </div>
       <div class="villain-portrait"><img src="{{actor.img}}" alt="Portrait of {{npcName}}" /></div>
       <div class="villain-identity-card villain-lines">
-        <label>Alias <input name="system.alias" value="{{system.alias}}" /></label>
-        <label>Approach <input name="system.approach" value="{{system.approach}}" /></label>
-        <label>Archetype <input name="system.archetype" value="{{system.archetype}}" /></label>
-        <label>Status Basis <textarea name="system.statusBasis" rows="2" placeholder="What changes their Status?">{{system.statusBasis}}</textarea></label>
+        <div class="villain-dossier-creation-field">
+          <label>Alias <input name="system.alias" value="{{system.alias}}" /></label>
+          {{#if editable}}<button type="button" data-npc-action="villain-creation" data-villain-creation-step="concept" title="Browse Alias" aria-label="Browse Alias">Browse</button>{{/if}}
+        </div>
+        <div class="villain-dossier-creation-field">
+          <label>Approach <input name="system.approach" value="{{system.approach}}" /></label>
+          {{#if editable}}<button type="button" data-npc-action="villain-creation" data-villain-creation-step="approach" title="Browse Approach" aria-label="Browse Approach">Browse</button>{{/if}}
+        </div>
+        <div class="villain-dossier-creation-field">
+          <label>Archetype <input name="system.archetype" value="{{system.archetype}}" /></label>
+          {{#if editable}}<button type="button" data-npc-action="villain-creation" data-villain-creation-step="archetype" title="Browse Archetype" aria-label="Browse Archetype">Browse</button>{{/if}}
+        </div>
+        <div class="villain-dossier-creation-field">
+          <label>Status Basis <textarea name="system.statusBasis" rows="2" placeholder="What changes their Status?">{{system.statusBasis}}</textarea></label>
+          {{#if editable}}<button type="button" data-npc-action="villain-creation" data-villain-creation-step="archetype" title="Browse Status Basis" aria-label="Browse Status Basis">Browse</button>{{/if}}
+        </div>
       </div>
     </header>
 
