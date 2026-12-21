@@ -26,24 +26,35 @@
   </section>
   {{/inline}}
 
+  {{#*inline "villainModFace"}}
+    {{#if named}}<span class="scrpg-mod-chip-name">{{name}}</span>{{/if}}
+    <span class="scrpg-mod-chip-stats">
+      <span class="scrpg-mod-chip-value">{{#if positive}}+{{/if}}{{value}}</span>
+      {{#if persistent}}<i class="fas fa-hourglass" title="Persistent" role="img" aria-label="Persistent"></i>{{/if}}
+      {{#if exclusive}}<i class="fas fa-lock" title="Exclusive" role="img" aria-label="Exclusive"></i>{{/if}}
+    </span>
+  {{/inline}}
+
   {{#*inline "villainModList"}}
     <div class="villain-mod-list">
       <h4>{{label}}</h4>
+      <div class="villain-mod-chips">
       {{#each entries}}
-      <div class="villain-mod-chip" data-kind="{{../kind}}" {{#if selected}}data-active="true"{{/if}}>
-        {{#if @root.editable}}
-        <button class="villain-mod-pick" type="button" data-npc-action="select-mod" data-item-id="{{id}}"
-          aria-pressed="{{#if selected}}true{{else}}false{{/if}}">{{#if named}}{{name}} {{/if}}{{#if ../positive}}+{{/if}}{{value}}
-          {{#if persistent}}<span title="Persistent" aria-label="Persistent">â§–</span>{{/if}}
-          {{#if exclusive}}<span title="Exclusive" aria-label="Exclusive">ðŸ”’ï¸Ž</span>{{/if}}
-        </button>
-        <button class="villain-edit" type="button" data-open-item="{{id}}" aria-label="Edit modifier {{name}}"><span aria-hidden="true">âœŽ</span></button>
-        <button class="villain-mod-remove" type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove modifier {{name}}">Ã—</button>
-        {{else}}
-        <span>{{#if named}}{{name}} {{/if}}{{#if ../positive}}+{{/if}}{{value}}</span>
-        {{/if}}
-      </div>
+        <div class="villain-mod-chip" data-kind="{{../kind}}" {{#if selected}}data-active="true"{{/if}}>
+          {{#if @root.editable}}
+          <button class="villain-mod-pick scrpg-mod-compact" type="button" data-npc-action="select-mod" data-item-id="{{id}}"
+            title="{{#if named}}{{name}}: {{/if}}{{#if ../positive}}+{{/if}}{{value}}{{#if persistent}}, Persistent{{/if}}{{#if exclusive}}, Exclusive{{/if}}"
+            aria-pressed="{{#if selected}}true{{else}}false{{/if}}">{{> villainModFace positive=../positive}}</button>
+          <div class="villain-mod-tools">
+            <button class="villain-edit" type="button" data-open-item="{{id}}" aria-label="Edit modifier {{name}}" title="Edit modifier {{name}}"><i class="fas fa-pen" aria-hidden="true"></i></button>
+            <button class="villain-mod-remove" type="button" data-npc-action="remove" data-item-id="{{id}}" aria-label="Remove modifier {{name}}" title="Remove modifier {{name}}"><i class="fas fa-times" aria-hidden="true"></i></button>
+          </div>
+          {{else}}
+          <span class="scrpg-mod-compact" title="{{name}}">{{> villainModFace positive=../positive}}</span>
+          {{/if}}
+        </div>
       {{else}}<p class="npc-empty">None</p>{{/each}}
+      </div>
     </div>
   {{/inline}}
 

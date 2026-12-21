@@ -461,7 +461,7 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
         statuses: [{ id: "mirrors", name: "Two mirrors active", dieType: "d8", selected: true },
             { id: "more", name: "Three or more mirrors active", dieType: "d12" },
             { id: "fewer", name: "Fewer than two mirrors active", dieType: "d6", description:"Use this when the heroes break the remaining mirrors or block their line of sight." }],
-        bonuses:[{id:"barrier",name:"Reflective Barrier",named:true,selected:true,persistent:true,value:2}],
+        bonuses:[{id:"barrier",name:"Reflective Barrier",named:true,selected:true,persistent:true,exclusive:true,value:2}],
         penalties:[{id:"broken",name:"Broken Mirror",named:true,value:-1}],
         modifierButtons:[1,2,3,4,-1,-2,-3,-4].map(value=>({value,label:value>0?"+"+value:String(value),positive:value>0})) ,
         standardAbilities: [{ id: "two", name: "Shatter the Floor", kind: "A", actions: [{key:"attack",label:"Attack"}], enrichedEffect: "<p>Test.</p><p>The Regent sends a wave of glass across the floor.</p>" },
@@ -516,13 +516,15 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.doesNotMatch(combat, /Health calculator|name="system\.notes"/);
     assert.doesNotMatch(setup, /data-npc-action="(?:pool|ability-pool)"/);
     assert.match(setup, /Health calculator/);
-    assert.match(combat, /Reflective Barrier \+2/);
+    assert.match(combat, /title="Reflective Barrier: \+2, Persistent, Exclusive"\s+aria-pressed="true"/);
+    assert.match(combat, /scrpg-mod-chip-name">Reflective Barrier<\/span>[\s\S]*?scrpg-mod-chip-value">\+2<\/span>[\s\S]*?fa-hourglass[\s\S]*?fa-lock/);
+    assert.match(combat, /class="villain-mod-remove"[^>]*data-item-id="barrier"[^>]*><i class="fas fa-times"/);
     assert.match(setup, /name="system\.notes"/);
     for (const villainPage of ["front","back","setup"]) {
         assert.doesNotMatch(renderVillain({...villainData, villainPage, editable: false}), /data-npc-action=/);
     }
     if (process.env.SCRPG_VILLAIN_PREVIEW_HTML) {
-        const css = await Promise.all(["hero-book-lettering.css","fonts/polymath/polymath.css","npc.css","villain-book.css","hero-layouts.css"].map(path =>
+        const css = await Promise.all(["hero-book-lettering.css","fonts/polymath/polymath.css","npc.css","villain-book.css","hero-layouts.css","compact-modifiers.css"].map(path =>
             '<link rel="stylesheet" href="' + new URL("../dist/" + path, import.meta.url).href + '">'));
         for (const [page, markup] of Object.entries({front:villain, combat, manual:manualCombat, health:healthCombat, setup})) {
           await writeFile(process.env.SCRPG_VILLAIN_PREVIEW_HTML.replace(".html", "-" + page + ".html"), `<!doctype html><meta charset="utf-8">

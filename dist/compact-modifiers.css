@@ -1,0 +1,103 @@
+/* One compact face for sheet and Post Effect modifiers. Action controls remain separate. */
+.SCRPG.sheet.actor .mods .mod-item.scrpg-mod-compact,
+.scrpg-npc .villain-sheet .villain-mod-pick.scrpg-mod-compact,
+.scrpg-mod-compact {
+    display:inline-flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    inline-size:max-content;
+    max-inline-size:100%;
+    min-inline-size:1.65rem;
+    min-block-size:1.5rem;
+    block-size:auto;
+    gap:.09rem;
+    padding:.15rem .24rem;
+    margin:0;
+    text-align:center;
+    line-height:1;
+    white-space:nowrap;
+}
+.scrpg-mod-compact .scrpg-mod-chip-name {
+    display:block;
+    max-inline-size:7ch;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font:600 .73rem/1.13 system-ui,sans-serif;
+}
+.scrpg-mod-compact .scrpg-mod-chip-stats {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:.17rem;
+    font-size:.76rem;
+    white-space:nowrap;
+}
+.scrpg-mod-compact .scrpg-mod-chip-value {
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+}
+.scrpg-mod-compact .scrpg-mod-chip-stats i {
+    color:inherit;
+    font-size:.68rem;
+}
+
+.SCRPG.sheet.actor .mods :is(.bonuses,.penalties) { gap:.22rem; align-items:start; }
+.SCRPG.sheet.actor .mods :is(.bonuses,.penalties) small { flex-basis:100%; }
+.SCRPG.sheet.actor .mods .mod-item.scrpg-mod-compact[aria-pressed="true"],
+.villain-sheet .villain-mod-chip[data-active="true"] {
+    outline:2px solid currentColor;
+    outline-offset:-2px;
+}
+.scrpg-mod-compact:focus-visible {
+    outline:2px solid #2e65a2;
+    outline-offset:1px;
+}
+
+.villain-sheet .villain-mod-chips,
+.scrpg-npc .npc-compact-tray ul { display:flex; flex-wrap:wrap; align-items:start; gap:.24rem; }
+.villain-sheet .villain-mod-chip,
+.scrpg-npc .npc-compact-tray .npc-compact-chip {
+    display:inline-flex;
+    flex-wrap:nowrap;
+    align-items:center;
+    inline-size:max-content;
+    max-inline-size:100%;
+    padding:.08rem;
+    margin:0;
+    gap:.1rem;
+    border-radius:.18rem;
+    color:#27232a;
+}
+.scrpg-npc .villain-sheet .villain-mod-chip .villain-mod-tools {
+    display:flex;
+    align-items:center;
+    border-inline-start:1px solid var(--villain-rule);
+}
+.scrpg-npc .villain-sheet .villain-mod-tools button {
+    display:grid;
+    place-items:center;
+    inline-size:1.15rem;
+    min-inline-size:1.15rem;
+    block-size:1.32rem;
+    min-block-size:1.32rem;
+    padding:0;
+    line-height:1;
+    color:inherit;
+    font-size:.62rem;
+}
+.scrpg-npc .npc-compact-chip-tools {
+    display:flex;
+    align-items:center;
+    gap:.12rem;
+    min-inline-size:0;
+}
+.scrpg-npc .npc-compact-chip-tools select { inline-size:3rem; }
+.scrpg-npc .npc-compact-chip [draggable],
+.scrpg-attack-chip [draggable] { cursor:grab; }
+.scrpg-attack-chip .scrpg-mod-compact { justify-self:center; }
+.scrpg-attack-chip [data-attack-assign] {
+    inline-size:6rem;
+    max-inline-size:100%;
+}

@@ -57,6 +57,7 @@
         "dist/hero-book-panels.css",
         "dist/book-hero-companions.css",
         "dist/book-hero-auxiliary.css",
+        "dist/compact-modifiers.css",
         "dist/fonts/polymath/polymath.css"
     ],
     "packs": [

@@ -25,15 +25,24 @@
         <ul>
           {{#each chips}}
           <li class="npc-compact-chip {{#if positive}}is-boost{{else}}is-hinder{{/if}}">
-            <span data-npc-chip-id="{{id}}" draggable="true" title="Drag {{label}} to another tray"><b>{{signed}}</b> {{label}}{{#if persistent}} <abbr title="Persistent">P</abbr>{{/if}}</span>
-            <select data-scrpg-local data-npc-chip-move="{{id}}" aria-label="Move {{label}}">
-              <option value="">Move…</option>
-              <option value="pool">Available Boosts / Hinders</option>
-              <option value="action">Action</option>
-              <option value="damage">Damage Adjustment</option>
-              <option value="save">Save Adjustment</option>
-            </select>
-            <button type="button" data-npc-chip-action="remove" data-npc-chip-id="{{id}}" aria-label="Remove {{label}}" title="Remove {{label}}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            <span data-npc-chip-id="{{id}}" draggable="true" class="scrpg-mod-compact"
+              title="{{label}}: {{signed}}{{#if persistent}}, Persistent{{/if}}">
+              {{#unless (eq label "Boost")}}{{#unless (eq label "Hinder")}}<span class="scrpg-mod-chip-name">{{label}}</span>{{/unless}}{{/unless}}
+              <span class="scrpg-mod-chip-stats">
+                <span class="scrpg-mod-chip-value">{{signed}}</span>
+                {{#if persistent}}<i class="fas fa-hourglass" title="Persistent" role="img" aria-label="Persistent"></i>{{/if}}
+              </span>
+            </span>
+            <div class="npc-compact-chip-tools">
+              <select data-scrpg-local data-npc-chip-move="{{id}}" aria-label="Move {{label}}" title="Move {{label}}">
+                <option value="">Move</option>
+                <option value="pool">Available Boosts / Hinders</option>
+                <option value="action">Action</option>
+                <option value="damage">Damage Adjustment</option>
+                <option value="save">Save Adjustment</option>
+              </select>
+              <button type="button" data-npc-chip-action="remove" data-npc-chip-id="{{id}}" aria-label="Remove {{label}}" title="Remove {{label}}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            </div>
           </li>
           {{else}}<li class="npc-compact-tray-empty">{{#if (eq id "pool")}}Create a modifier or drop a Boost or Hinder card here.{{else}}Move a modifier here.{{/if}}</li>{{/each}}
         </ul>

@@ -1,9 +1,13 @@
 {{#*inline "scrpgModChip"}}
-<button type="button" class="mod-item item mod-select box-border {{./color}}-abilities{{#if item.system.selected}} {{./color}}-border{{/if}}"
-    data-item-id="{{item._id}}" aria-pressed="{{#if item.system.selected}}true{{else}}false{{/if}}">
-    {{#if item.system.named}}<span class="scrpg-mod-chip-name">{{item.name}}</span> {{/if}}<span class="scrpg-mod-chip-value">{{item.system.value}}</span>
-    {{#if item.system.persistent}}<i title='{{localize "SCRPG.mod.persistent"}}' class="fas fa-hourglass"></i>{{/if}}
-    {{#if item.system.exclusive}}<i title='{{localize "SCRPG.mod.exclusive"}}' class="fas fa-lock"></i>{{/if}}
+<button type="button" class="mod-item item mod-select box-border scrpg-mod-compact {{./color}}-abilities{{#if item.system.selected}} {{./color}}-border{{/if}}"
+    data-item-id="{{item._id}}" aria-pressed="{{#if item.system.selected}}true{{else}}false{{/if}}"
+    title="{{#if item.system.named}}{{item.name}}: {{/if}}{{#if (gt item.system.value 0)}}+{{/if}}{{item.system.value}}{{#if item.system.persistent}}, {{localize "SCRPG.mod.persistent"}}{{/if}}{{#if item.system.exclusive}}, {{localize "SCRPG.mod.exclusive"}}{{/if}}">
+    {{#if item.system.named}}<span class="scrpg-mod-chip-name">{{item.name}}</span>{{/if}}
+    <span class="scrpg-mod-chip-stats">
+        <span class="scrpg-mod-chip-value">{{#if (gt item.system.value 0)}}+{{/if}}{{item.system.value}}</span>
+        {{#if item.system.persistent}}<i title="{{localize "SCRPG.mod.persistent"}}" class="fas fa-hourglass" role="img" aria-label="{{localize "SCRPG.mod.persistent"}}"></i>{{/if}}
+        {{#if item.system.exclusive}}<i title="{{localize "SCRPG.mod.exclusive"}}" class="fas fa-lock" role="img" aria-label="{{localize "SCRPG.mod.exclusive"}}"></i>{{/if}}
+    </span>
 </button>
 {{/inline}}
 {{!-- Available Mods --}}
@@ -77,22 +81,7 @@
                     </div>
                     {{else}}
                     <div class="bonuses">
-                        {{#each actor.mod as |mod id|}}
-                        {{#if (gte system.value 0)}}
-                        <div class="mod-item item mod-select box-border green-abilities {{#if (eq system.selected true)}}green-border{{/if}}"
-                            data-item-id="{{ mod._id}}">
-                            <h3>{{#if (eq system.named true)}}{{name}}{{/if}} {{system.value}}</h3>
-                            <div class="p-e-icon">
-                                {{#if (eq system.persistent true)}}
-                                <i title='{{localize "SCRPG.mod.persistent"}}' class="fas fa-hourglass"></i>
-                                {{/if}}
-                                {{#if (eq system.exclusive true)}}
-                                <i title='{{localize "SCRPG.mod.exclusive"}}' class="fas fa-lock"></i>
-                                {{/if}}
-                            </div>
-                        </div>
-                        {{/if}}
-                        {{/each}}
+                        {{#each actor.mod}}{{#if (gte system.value 0)}}{{> scrpgModChip item=this color="green"}}{{/if}}{{/each}}
                     </div>
                     {{/if}}
                 </td>
@@ -107,22 +96,7 @@
                     </div>
                     {{else}}
                     <div class="penalties">
-                        {{#each actor.mod as |mod id|}}
-                        {{#if (lte system.value 0)}}
-                        <div class="mod-item item mod-select box-border red-abilities  {{#if (eq system.selected true)}}red-border{{/if}}"
-                            data-item-id="{{ mod._id}}">
-                            <h3>{{#if (eq system.named true)}}{{name}}{{/if}} {{system.value}}</h3>
-                            <div class="p-e-icon">
-                                {{#if (eq system.persistent true)}}
-                                <i title='{{localize "SCRPG.mod.persistent"}}' class="fas fa-hourglass"></i>
-                                {{/if}}
-                                {{#if (eq system.exclusive true)}}
-                                <i title='{{localize "SCRPG.mod.exclusive"}}' class="fas fa-lock"></i>
-                                {{/if}}
-                            </div>
-                        </div>
-                        {{/if}}
-                        {{/each}}
+                        {{#each actor.mod}}{{#if (lte system.value 0)}}{{> scrpgModChip item=this color="red"}}{{/if}}{{/each}}
                     </div>
                     {{/if}}
                 </td>

@@ -78,7 +78,14 @@
             <div class="scrpg-attack-tray" data-attack-pool aria-label="Unassigned bonuses and penalties">
                 {{#each modifiers}}
                 <div class="scrpg-attack-chip" data-attack-chip="{{id}}" data-amount="{{value}}">
-                    <span draggable="true" data-attack-chip-handle title="Drag this modifier to an attack"><strong>{{display}}</strong> {{name}}{{#if persistent}} <i class="fas fa-hourglass" title="Persistent"></i>{{/if}}{{#if exclusive}} <i class="fas fa-lock" title="Exclusive"></i>{{/if}}</span>
+                    <span draggable="true" data-attack-chip-handle class="scrpg-mod-compact" title="{{name}}: {{display}}{{#if persistent}}, Persistent{{/if}}{{#if exclusive}}, Exclusive{{/if}}. Drag to an attack.">
+                        {{#if name}}<span class="scrpg-mod-chip-name">{{name}}</span>{{/if}}
+                        <span class="scrpg-mod-chip-stats">
+                            <strong class="scrpg-mod-chip-value">{{display}}</strong>
+                            {{#if persistent}}<i class="fas fa-hourglass" title="Persistent" role="img" aria-label="Persistent"></i>{{/if}}
+                            {{#if exclusive}}<i class="fas fa-lock" title="Exclusive" role="img" aria-label="Exclusive"></i>{{/if}}
+                        </span>
+                    </span>
                     <select data-attack-assign aria-label="Assign {{name}}"></select>
                 </div>
                 {{/each}}
