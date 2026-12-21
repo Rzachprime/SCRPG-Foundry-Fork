@@ -77,6 +77,12 @@
 .scrpg-encounter-section li:last-child {border-bottom:0;}
 .scrpg-encounter-section li > :first-child {flex:1; min-width:0; overflow-wrap:anywhere;}
 .scrpg-encounter-section input {width:3rem;}
+.scrpg-encounter-challenge-name {display:flex;flex-wrap:wrap;align-items:center;gap:.14rem .28rem;}
+.scrpg-encounter-challenge-name .scrpg-plan-link {min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.scrpg-encounter-challenge-type {
+    color:var(--plan-ink);background:#efe7f2;border:1px solid #b09db8;border-radius:.2rem;
+    padding:.08rem .28rem;font-size:.74rem;line-height:1.15;
+}
 .scrpg-plan-sheet .scrpg-encounter-initiative {flex:none; width:1.65rem;min-height:1.55rem;padding-inline:.12rem;}
 .scrpg-plan-sheet .scrpg-plan-link {text-align:start; background:transparent; border:0; box-shadow:none; padding:.15rem;}
 .scrpg-plan-link:hover {text-decoration:underline;}

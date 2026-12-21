@@ -114,7 +114,7 @@ async function exercise() {
 test("rendered Environment setup notices Scene links and runs normal and Twist spawns",{
     skip:!process.env.SCRPG_CHROMIUM_PATH,timeout:19000
 },async()=>{
-    const names=["environment-scene-setup.js","environment-minion-panel.js","sheets/environment-sheet.js","environment-spawns.js","twist-logs.js","adventure-gm-notes.js","campaign-journal.js","linked-foundry-scenes.js","encounter-planning.js","doomsday-initiative.js","scene-initiative.js"];
+    const names=["environment-scene-setup.js","environment-minion-panel.js","sheets/environment-sheet.js","environment-spawns.js","twist-logs.js","adventure-gm-notes.js","campaign-journal.js","linked-foundry-scenes.js","encounter-planning.js","doomsday-initiative.js","scene-initiative.js","challenge-resolution.js"];
     const scripts=Object.fromEntries(await Promise.all(names.map(async name=>["/"+name,await readFile(new URL("../module/"+name,import.meta.url),"utf8")])));
     const driver="("+exercise.toString()+")().then(()=>document.querySelector('output').textContent='OK',error=>document.querySelector('output').textContent=error.message);";
     const server=createServer((req,res)=>{

@@ -7,8 +7,10 @@
       <ol>
       {{#each entries}}
         <li {{#if foundryScene}}class="scrpg-encounter-foundry-scene"{{/if}}>
+          {{#if challengeTypeLabel}}<div class="scrpg-encounter-challenge-name">{{/if}}
           {{#if canOpen}}<button class="scrpg-plan-link" type="button" data-encounter-command="open" data-uuid="{{uuid}}"{{#if foundryScene}} title="Preview {{name}}"{{/if}}>{{name}}</button>
           {{else}}<span>{{name}}</span>{{/if}}
+          {{#if challengeTypeLabel}}<small class="scrpg-encounter-challenge-type">{{challengeTypeLabel}}</small></div>{{/if}}
           {{#if ../counted}}{{#if @root.editable}}
             <input type="number" min="1" max="99" step="1" data-encounter-count="{{uuid}}" value="{{count}}" aria-label="Count for {{name}}" />
           {{else}}<span>×{{count}}</span>{{/if}}{{/if}}
@@ -16,8 +18,8 @@
             data-foundry-scene-activate="{{uuid}}" title="Activate {{name}} for all players" {{#if active}}disabled{{/if}}>{{#if active}}Active{{else}}Activate{{/if}}</button>{{/if}}
           {{#if @root.editable}}{{#if canAddInitiative}}
             <button class="scrpg-encounter-initiative" type="button" data-encounter-command="initiative" data-uuid="{{uuid}}"
-              {{#if inInitiative}}title="Already in Initiative: {{name}}" aria-label="Already in Initiative: {{name}}" disabled{{else}}title="Add {{name}} to Initiative (does not place a token)" aria-label="Add {{name}} to Initiative"{{/if}}>
-              <i class="fa-solid {{#if inInitiative}}fa-check{{else}}fa-list-ol{{/if}}" aria-hidden="true"></i>
+              {{#if inInitiative}}title="Already in Initiative: {{name}}" aria-label="Already in Initiative: {{name}}" disabled{{else}}title="Add {{name}} to Initiative Tracker (does not place a token)" aria-label="Add {{name}} to Initiative Tracker"{{/if}}>
+              <i class="fa-solid {{#if inInitiative}}fa-check{{else}}{{#if challengeTypeLabel}}fa-plus{{else}}fa-list-ol{{/if}}{{/if}}" aria-hidden="true"></i>
             </button>
           {{/if}}{{/if}}
           {{#if @root.editable}}<button type="button" data-encounter-command="remove" data-uuid="{{uuid}}" aria-label="Unlink {{name}}">×</button>{{/if}}

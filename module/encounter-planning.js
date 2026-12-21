@@ -1,4 +1,5 @@
 import {canActivateFoundryScene} from "./linked-foundry-scenes.js";
+import {CHALLENGE_TYPES,effectiveChallengeType} from "./challenge-resolution.js";
 import {isDoomsdayDevice} from "./doomsday-initiative.js";
 import {rosterInitiativeActorUuids} from "./scene-initiative.js";
 export const DIFFICULTY = Object.freeze(["easy","moderate","difficult"]);
@@ -66,6 +67,7 @@ export async function encounterGroups(actor, resolve, user) {
         return {...row,group:canOpen ? label : "Unavailable",name:canOpen ? target.name : "Missing or unavailable link",canOpen,
             canAddInitiative:Boolean(canOpen && canAddRosterInitiative(actor,target,user)),
             inInitiative:inInitiative.has(row.uuid),
+            challengeTypeLabel:canOpen && label==="Challenges" ? CHALLENGE_TYPES[effectiveChallengeType(target.system ?? {})] : "",
             foundryScene:canOpen && label==="Foundry Scenes",
             activatable:Boolean(canOpen && user.isGM && actor.type==="adventure" && canActivateFoundryScene(target)),
             active:Boolean(target?.documentName==="Scene" && target.active)};

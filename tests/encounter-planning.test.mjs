@@ -234,6 +234,10 @@ test("Scene and Adventure templates render linked sections and the selected diff
         activeInitiativeId:"hero",encounterLinks:docs.map(actor=>({uuid:actor.uuid,count:actor.type==="singleMinion"?5:1}))};
     arena.isOwner=true;
     docs[0].system={challengeType:"easy"};
+    let device={...mock("challenge","Collapse Ray"),system:{challengeType:"doomsday"}};
+    docs.push(device);
+    arena.system.encounterLinks.push({uuid:device.uuid,count:1});
+    arena.isOwner=true;
     const hero=mock("hero","Beacon");
     arena.items=[{id:"hero",type:"initiativeActor",name:"Old Name",system:{acted:false,actorUuid:hero.uuid}},
         {id:"villain",type:"initiativeActor",name:"Glass Regent",system:{acted:false,actorUuid:docs[3].uuid}},
@@ -265,6 +269,10 @@ test("Scene and Adventure templates render linked sections and the selected diff
     assert.match(scene,/Current character: Beacon/);
     assert.match(scene,/Choose who goes next/);
     assert.match(scene,/Add Scene to Tracker/);
+    assert.match(scene,/Open the floodgate<\/button>[\s\S]*?class="scrpg-encounter-challenge-type">Easy<\/small>/);
+    assert.match(scene,/Collapse Ray<\/button>[\s\S]*?class="scrpg-encounter-challenge-type">Doomsday Device<\/small>/);
+    assert.match(scene,/title="Add Collapse Ray to Initiative Tracker[^"]*"[^>]*>[\s\S]*?fa-plus/);
+    assert.doesNotMatch(scene,/Add Open the floodgate to Initiative Tracker/);
     assert.equal(scene.match(/Current Scene and Environment/g)?.length,1);
     assert.match(scene,/data-scene-initiative-id="self"[^>]*>[\s\S]*?Current Scene and Environment/);
     assert.match(scene,/data-scene-initiative-command="active"[^>]+aria-label="Make Glass Regent active"/);
@@ -381,7 +389,9 @@ test("Scene roster control adds a linked minion to Initiative without placing to
     const row=async doc=>(await encounterGroups(scene,fromUuid,game.user)).flatMap(group=>group.entries).find(e=>e.uuid===doc.uuid);
     assert.equal((await row(minion)).canAddInitiative,true);
     assert.equal((await row(existing)).inInitiative,true);
+    assert.equal((await row(device)).challengeTypeLabel,"Doomsday Device");
     assert.equal((await row(device)).canAddInitiative,true);
+    assert.equal((await row(challenge)).challengeTypeLabel,"Easy");
     assert.equal((await row(challenge)).canAddInitiative,false);
     assert.equal((await row(environment)).canAddInitiative,false);
     const click=async (doc)=>{
@@ -403,6 +413,10 @@ test("Scene roster control adds a linked minion to Initiative without placing to
     assert.equal(items[1].system.actorUuid,minion.uuid);
     assert.equal(items[1].system.acted,false);
     assert.equal((await row(minion)).inInitiative,true);
+    await click(device);
+    await click(device);
+    assert.equal(items.length,3);
+    assert.equal(items[2].system.actorUuid,device.uuid);
     assert.equal(system.encounterLinks[0].count,3);
     assert.deepEqual(warnings,[]);
 });
