@@ -40,7 +40,7 @@ async function verifyRedContrast(markup) {
     try {
         for(const theme of ["theme-light","theme-dark"]) {
             const file=join(dir,theme+".html");
-            await writeFile(file,'<!doctype html><meta charset="utf-8">'+styles+'<body class="'+theme+'">'+
+            await writeFile(file,'<!doctype html><meta charset="utf-8">'+styles+'<style>*{transition:none!important;animation:none!important}</style><body class="'+theme+'">'+
                 '<div class="application scrpg-hero-creation" style="width:450px">'+markup+'</div><output id="result">waiting</output>'+
                 '<script>addEventListener("load",()=>{const q=s=>getComputedStyle(document.querySelector(s));'+
                 'const headers=[".hero-create-red-group h3",".hero-create-red-options button[aria-expanded=true]",".hero-create-red-options button[aria-expanded=false]",".hero-create-red-preview h4"];'+
