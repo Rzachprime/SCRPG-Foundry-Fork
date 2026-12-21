@@ -82,7 +82,7 @@ test("installed Handlebars renders comic Overview and Combat with independent in
 },async ()=>{
     const hb=createRequire(join(process.env.FOUNDRY_APP_ROOT,"package.json"))("handlebars").create();
     const load=f=>readFile(new URL("../"+f,import.meta.url),"utf8");
-    for(const base of ["npc-abilities","summon-creation-chart","npc-compact-combat","npc-current-die"]) {
+    for(const base of ["npc-abilities","summon-creation-chart","npc-compact-combat","npc-current-die","npc-product-name","npc-product-pages"]) {
         const path="templates/partials/"+base+".hbs";
         hb.registerPartial("systems/scrpg/"+path,await load(path));
     }

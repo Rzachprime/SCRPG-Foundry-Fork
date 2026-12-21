@@ -1,9 +1,7 @@
 <form class="npc-sheet npc-product-sheet scrpg-summon-product" autocomplete="off">
-  <header class="npc-product-banner{{#if productBack}} npc-combat-banner{{/if}}{{#unless villainSummon}} npc-heroic-banner{{/unless}}">
+  <header class="npc-product-banner npc-paged-banner{{#unless villainSummon}} npc-heroic-banner{{/unless}}">
     {{#if productBack}}{{#if npcPortrait}}<img class="npc-combat-portrait" src="{{npcPortrait}}" alt="" />{{/if}}{{/if}}
-    <label class="npc-product-name">
-      <input name="name" value="{{npcName}}" title="{{npcName}}" aria-label="Summon name" />
-    </label>
+    {{> "systems/scrpg/templates/partials/npc-product-name.hbs" nameLabel="Summon"}}
     <div class="npc-product-statline SCRPG">
       <strong class="npc-product-count">1</strong>
       <span class="npc-product-rating">{{scrpgDieLabel system.dieType true}}</span>
@@ -13,10 +11,7 @@
       </span>
     </div>
   </header>
-  {{#if productBack}}<div class="npc-page-toggle npc-combat-pages" role="group" aria-label="Sheet page">
-    <button type="button" data-npc-page="front" aria-pressed="false">Overview</button>
-    <button type="button" data-npc-page="back" aria-pressed="true">Combat</button>
-  </div>{{/if}}
+  {{> "systems/scrpg/templates/partials/npc-product-pages.hbs"}}
   <div class="npc-product-spread scrpg-summon-spread{{#if productBack}} npc-product-spread-combat{{/if}}">
     {{#unless productBack}}<aside class="npc-product-art">
       {{#if npcPortrait}}
@@ -35,10 +30,6 @@
           </div>
           {{/if}}
         </div>
-      </div>
-      <div class="npc-page-toggle" role="group" aria-label="Summon sheet page">
-        <button type="button" data-npc-page="front" aria-pressed="{{#if productBack}}false{{else}}true{{/if}}">Overview</button>
-        <button type="button" data-npc-page="back" aria-pressed="{{#if productBack}}true{{else}}false{{/if}}">Combat</button>
       </div>
     </aside>{{/unless}}
     <div class="npc-product-copy">

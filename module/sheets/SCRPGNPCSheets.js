@@ -166,6 +166,11 @@ class NPCSheet extends foundry.appv1.sheets.ActorSheet {
             openItem(this.actor.items.get(event.currentTarget.dataset.openItem));
         });
         html.find("[data-preview-npc-portrait]").on("click", () => this.previewPortrait());
+        html.find(".npc-product-name > input").on("input", event => {
+            const input = event.currentTarget;
+            const display = input.nextElementSibling;
+            if (display?.matches(".npc-product-name-display")) display.textContent = input.value;
+        });
         html.find("[data-npc-page]").on("click", event => {
             const page = event.currentTarget.dataset.npcPage;
             const slot = event.currentTarget.closest("[data-roster-member-key]")?.dataset.rosterMemberKey;

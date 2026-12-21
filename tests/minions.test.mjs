@@ -95,7 +95,7 @@ test("minion, summon, horde and hero roster templates render with shared art and
     hb.registerHelper("eq", (a, b) => a === b);
     hb.registerHelper("scrpgDieLabel", x => x);
     const source = path => readFile(new URL("../templates/" + path, import.meta.url), "utf8");
-    for (const name of ["npc-portrait", "npc-abilities", "npc-product-overview", "summon-creation-chart"]) {
+    for (const name of ["npc-portrait", "npc-abilities", "npc-product-overview", "npc-product-name", "npc-product-pages", "summon-creation-chart"]) {
         hb.registerPartial("systems/scrpg/templates/partials/" + name + ".hbs", await source("partials/" + name + ".hbs"));
     }
     const single = hb.compile(await source("sheets/minion-npc.hbs"));

@@ -425,7 +425,7 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
         ? new handlebars.SafeString(`<span class="scrpg-polymath-die" data-die="${die}">${die}</span>`)
         : die);
     const source = path => readFile(new URL("../templates/" + path, import.meta.url), "utf8");
-    for (const name of ["npc-abilities", "npc-portrait", "npc-product-overview", "book-die-picker", "npc-compact-combat", "npc-current-die"]) {
+    for (const name of ["npc-abilities", "npc-portrait", "npc-product-overview", "npc-product-name", "npc-product-pages", "book-die-picker", "npc-compact-combat", "npc-current-die"]) {
         handlebars.registerPartial("systems/scrpg/templates/partials/" + name + ".hbs", await source("partials/" + name + ".hbs"));
     }
     const renderVillain = handlebars.compile(await source("sheets/villain-npc.hbs"));

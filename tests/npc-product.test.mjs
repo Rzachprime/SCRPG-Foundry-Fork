@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
@@ -39,7 +41,7 @@ globalThis.foundry = {
 };
 globalThis.ui = {notifications:{info(){},warn(){}}};
 globalThis.CONFIG = {SCRPG};
-const {SCRPGLieutenantSheet,SCRPGMinionSheet,SCRPGMinionGroupSheet,SCRPGSummonSheet} =
+const {SCRPGLieutenantSheet,SCRPGMinionSheet,SCRPGMinionGroupSheet,SCRPGSummonSheet,SCRPGSidekickSheet} =
     await import(href("module/sheets/SCRPGNPCSheets.js"));
 
 const fixtureActor = (type, details = {}) => ({
@@ -410,3 +412,102 @@ test("nested combat uses the clicked roster member rather than selected or sourc
     assert.equal(actor.system.counts.d8,1);
     assert.equal(actor.system.defeatedCount,1);
 });
+
+test("compact sheet names and tab positions render consistently with Foundry styling", {
+    skip: !root || !process.env.SCRPG_CHROMIUM_PATH || !process.env.SCRPG_FOUNDRY_CSS
+}, async () => {
+    const hb = createRequire(join(root, "package.json"))("handlebars").create();
+    hb.registerHelper("eq", (a,b) => a===b);
+    hb.registerHelper("scrpgDieLabel", d => d);
+    hb.registerHelper("checked", value => value ? "checked" : "");
+    globalThis.game = {user:{}, actors:[]};
+    for (const name of await readdir(href("templates/partials/"))) {
+        hb.registerPartial("systems/scrpg/templates/partials/"+name, await readFile(href("templates/partials/"+name),"utf8"));
+    }
+
+    const views = [];
+    for (const [type, template, Sheet] of [
+        ["lieutenant","lieutenant-npc", SCRPGLieutenantSheet],
+        ["singleMinion","minion-npc", SCRPGMinionSheet],
+        ["sidekick","minion-npc", SCRPGSidekickSheet],
+        ["summon","summon-npc", SCRPGSummonSheet]
+    ]) {
+        const data = await new Sheet(fixtureActor(type, {name:"T-LT"})).getData({});
+        const render = hb.compile(await readFile(href("templates/sheets/"+template+".hbs"),"utf8"));
+        views.push([type, render({...data,productBack:false}), render({...data,productBack:true})]);
+    }
+
+    const dir = await mkdtemp(join(tmpdir(),"scrpg-compact-header-"));
+    try {
+        const manifest = JSON.parse(await readFile(href("system.json"),"utf8"));
+        const css = [pathToFileURL(process.env.SCRPG_FOUNDRY_CSS), ...manifest.styles.map(href)]
+            .map(url=>'<link rel="stylesheet" href="'+url.href+'">').join("");
+        const file = join(dir,"sheets.html");
+        const fixtures = views.map(([type, front, back]) =>
+            '<section data-type="'+type+'"><template>'+front+'</template><template>'+back+'</template></section>').join("");
+        await writeFile(file,'<!doctype html><meta charset="utf-8">'+css+
+            '<main id="sheet" class="scrpg-npc sheet actor app window-app"><div class="window-content"></div></main>'+
+            fixtures+'<output id="proof">FAIL</output><script>('+String(verifyCompactHeaders)+')()</script>');
+        const stdout = execFileSync(process.env.SCRPG_CHROMIUM_PATH, [
+            "--headless","--disable-gpu","--allow-file-access-from-files","--virtual-time-budget=4500",
+            "--user-data-dir="+join(dir,"profile"),"--dump-dom",pathToFileURL(file).href
+        ],{encoding:"utf8",timeout:18000,maxBuffer:2**22,windowsHide:true});
+        assert.equal(stdout.match(/<output id="proof">([^<]*)<\/output>/)?.[1],"PASS");
+    } finally {
+        await rm(dir,{recursive:true,force:true,maxRetries:4,retryDelay:150});
+    }
+});
+
+async function verifyCompactHeaders() {
+    const failures = [];
+    const sheet = document.getElementById("sheet");
+    const content = sheet.querySelector(".window-content");
+    const shape = (el, origin) => {
+        const r = el.getBoundingClientRect(), a = origin.getBoundingClientRect();
+        return [r.left-a.left,r.top-a.top,r.width,r.height];
+    };
+    const ctx = document.createElement("canvas").getContext("2d");
+    await document.fonts.load('28px "SCRPG Bangers"');
+    const close = (a,b) => a.every((x,i) => Math.abs(x-b[i]) < 1);
+    for (const theme of ["light","dark"]) {
+        document.body.className = "theme-"+theme;
+        for (const width of [365,650]) {
+            sheet.style.width = width+"px";
+            for (const fixture of document.querySelectorAll("[data-type]")) {
+                const key = [theme,width,fixture.dataset.type].join("/");
+                let first;
+                for (const [index,template] of [...fixture.querySelectorAll("template")].entries()) {
+                    content.replaceChildren(template.content.cloneNode(true));
+                    const banner = content.querySelector(".npc-product-banner");
+                    const tabs = [...content.querySelectorAll("[data-npc-page]")];
+                    const bar = banner.nextElementSibling;
+                    if (!bar.matches(".npc-product-pages") || tabs.length!==2 ||
+                        tabs[index].getAttribute("aria-pressed")!=="true") {
+                        failures.push(key+":tabs"); continue;
+                    }
+                    const spots = tabs.flatMap(el=>shape(el,content));
+                    if (index===0) first=spots;
+                    else if (first && !close(first,spots)) failures.push(key+":shift "+first+" vs "+spots);
+                    const input = banner.querySelector('input[name="name"]');
+                    const display = banner.querySelector(".npc-product-name-display");
+                    const style = getComputedStyle(display);
+                    ctx.font = style.fontSize+' "SCRPG Bangers"';
+                    const last = ctx.measureText("T");
+                    if (display.textContent!=="T-LT" || style.visibility!=="visible" ||
+                        !document.fonts.check('28px "SCRPG Bangers"') ||
+                        parseFloat(style.paddingRight) < Math.max(0, last.actualBoundingBoxRight-last.width)+2 ||
+                        display.scrollWidth > display.clientWidth ||
+                        getComputedStyle(input).color!=="rgba(0, 0, 0, 0)") failures.push(key+":display");
+                    display.textContent = "Lieutenant With A Very Long Unbroken Surname".repeat(5);
+                    if (getComputedStyle(display).textOverflow!=="ellipsis" || display.scrollWidth<=display.clientWidth) {
+                        failures.push(key+":long-name");
+                    }
+                    input.focus();
+                    if (getComputedStyle(display).visibility!=="hidden" ||
+                        getComputedStyle(input).color==="rgba(0, 0, 0, 0)") failures.push(key+":edit");
+                }
+            }
+        }
+    }
+    document.getElementById("proof").textContent = failures.join("; ") || "PASS";
+}

@@ -1,11 +1,9 @@
-<header class="npc-product-banner{{#if productBack}} npc-combat-banner{{/if}}{{#if productSidekick}} npc-heroic-banner{{/if}}">
+<header class="npc-product-banner{{#if productPageToggle}} npc-paged-banner{{/if}}{{#if productSidekick}} npc-heroic-banner{{/if}}">
   {{#if productBack}}{{#if npcPortrait}}<img class="npc-combat-portrait" src="{{npcPortrait}}" alt="" />{{/if}}{{/if}}
   {{#if inlineMember}}
   <h3 class="npc-product-inline-name" data-roster-detail-focus tabindex="-1">{{npcName}}</h3>
   {{else}}
-  <label class="npc-product-name">
-    <input name="name" value="{{npcName}}" title="{{npcName}}" aria-label="{{productLabel}} name" />
-  </label>
+  {{> "systems/scrpg/templates/partials/npc-product-name.hbs" nameLabel=productLabel}}
   {{/if}}
   <div class="npc-product-statline SCRPG">
     {{#if productCanEditCount}}
@@ -23,6 +21,7 @@
     {{#if productSidekick}}<span class="npc-product-type">{{sidekickStatus}}</span>{{/if}}
   </div>
 </header>
+{{#if productPageToggle}}{{> "systems/scrpg/templates/partials/npc-product-pages.hbs"}}{{/if}}
 {{#if productGroup}}
 <section class="npc-section npc-horde-roster">
     <h3 data-roster-heading tabindex="-1">Minion Control roster</h3>
@@ -64,10 +63,6 @@
   <summary>Group artwork, description, powers and abilities</summary>
 {{/if}}
 {{#if inlineMember}}{{#unless sourceAvailable}}<p class="npc-rules npc-member-fallback">{{fallback}}</p>{{/unless}}{{/if}}
-{{#if productBack}}<div class="npc-page-toggle npc-combat-pages" role="group" aria-label="Sheet page">
-    <button type="button" data-npc-page="front" aria-pressed="false">Overview</button>
-    <button type="button" data-npc-page="back" aria-pressed="true">Combat</button>
-  </div>{{/if}}
 <div class="npc-product-spread{{#if productLargeArt}} npc-product-spread-large{{/if}}{{#if productBack}} npc-product-spread-combat{{/if}}">
   {{#unless productBack}}<aside class="npc-product-art">
     {{#if npcPortrait}}
@@ -91,12 +86,6 @@
         </div>
         {{/if}}
       </div>
-    </div>
-    {{/if}}
-    {{#if productPageToggle}}
-    <div class="npc-page-toggle" role="group" aria-label="Sheet page">
-      <button type="button" data-npc-page="front" aria-pressed="{{#if productBack}}false{{else}}true{{/if}}">Overview</button>
-      <button type="button" data-npc-page="back" aria-pressed="{{#if productBack}}true{{else}}false{{/if}}">Combat</button>
     </div>
     {{/if}}
   </aside>{{/unless}}

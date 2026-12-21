@@ -53,6 +53,8 @@ async function preloadHandlebarsTemplates() {
         "systems/scrpg/templates/partials/scene-tracker-splash.hbs",
         "systems/scrpg/templates/partials/npc-portrait.hbs",
         "systems/scrpg/templates/partials/npc-product-overview.hbs",
+        "systems/scrpg/templates/partials/npc-product-name.hbs",
+        "systems/scrpg/templates/partials/npc-product-pages.hbs",
         "systems/scrpg/templates/partials/npc-compact-combat.hbs",
         "systems/scrpg/templates/partials/npc-current-die.hbs",
         "systems/scrpg/templates/partials/summon-creation-chart.hbs",
