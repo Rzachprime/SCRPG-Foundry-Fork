@@ -1,3 +1,4 @@
+import {bindSceneMods,sceneModsView,syncSceneModsToMaps} from "../scene-mods.js";
 import {sceneTrackerBands,sceneTrackerSelection,sceneTrackerSettings} from "../scene-tracker.js";
 import {heroAddAllModifierUpdates} from "../hero-roll-modifiers.js";
 import {bindPowerlessControls,isPowerlessMode,POWERLESS_NOTICE,powerlessAbilityAllowed,powerlessSelectedPower,powerlessView,preserveDefaultPowerSelection} from "../hero-powerless.js";
@@ -72,6 +73,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             data.sceneGuide=sceneQuickReference(system.difficulty,system.heroCount);
             data.roster=await planningRoster(this.actor);
             data.initiative=await readSceneInitiative(this.actor,fromUuid,game.user);
+            data.sceneMods=await sceneModsView(this);
             data.gm=game.user.isGM;
         }
 
@@ -449,6 +451,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         html.find("[data-collection-nav]").on("click", this._onCollectionPage.bind(this));
         if (this.actor.type==="scene") {
             bindEncounterRoster(this,html);
+            bindSceneMods(this,html);
             if (this.isEditable) {
                 html.find("[data-scene-initiative-command]").on("click",event=>{
                     event.preventDefault();
@@ -1824,7 +1827,9 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             if (this.actor.items.some(item=>item.type==="initiativeActor" && initiativeActorUuid(item)===actor.uuid)) {
                 throw Error("This Actor is already on the Initiative tracker.");
             }
-            return await this.actor.createEmbeddedDocuments("Item",[initiativeEntry(actor)]);
+            const entries=await this.actor.createEmbeddedDocuments("Item",[initiativeEntry(actor)]);
+            await syncSceneModsToMaps(this);
+            return entries;
         } finally { this._addingSceneParticipant=false; }
     }
 
@@ -1844,6 +1849,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             content:"<p>Remove this entry from Initiative? The Actor will not be deleted.</p>",rejectClose:false})) return;
         if (!this.canEditSceneInitiative || this.actor.items.get(id)!==item) return;
         await this.actor.deleteEmbeddedDocuments("Item",[id]);
+        await syncSceneModsToMaps(this);
         if (this.actor.system.activeInitiativeId===id) await this.actor.update({
             "system.activeInitiativeId":"","system.initiativeStarted":true
         });
