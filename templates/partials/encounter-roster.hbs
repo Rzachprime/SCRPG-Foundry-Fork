@@ -14,6 +14,12 @@
           {{else}}<span>×{{count}}</span>{{/if}}{{/if}}
           {{#if activatable}}<button class="scrpg-encounter-activate" type="button" data-encounter-command="activate" data-uuid="{{uuid}}"
             data-foundry-scene-activate="{{uuid}}" title="Activate {{name}} for all players" {{#if active}}disabled{{/if}}>{{#if active}}Active{{else}}Activate{{/if}}</button>{{/if}}
+          {{#if @root.editable}}{{#if canAddInitiative}}
+            <button class="scrpg-encounter-initiative" type="button" data-encounter-command="initiative" data-uuid="{{uuid}}"
+              {{#if inInitiative}}title="Already in Initiative: {{name}}" aria-label="Already in Initiative: {{name}}" disabled{{else}}title="Add {{name}} to Initiative (does not place a token)" aria-label="Add {{name}} to Initiative"{{/if}}>
+              <i class="fa-solid {{#if inInitiative}}fa-check{{else}}fa-list-ol{{/if}}" aria-hidden="true"></i>
+            </button>
+          {{/if}}{{/if}}
           {{#if @root.editable}}<button type="button" data-encounter-command="remove" data-uuid="{{uuid}}" aria-label="Unlink {{name}}">×</button>{{/if}}
         </li>
       {{else}}<li class="scrpg-plan-empty">{{#if @root.editable}}Drop {{title}} here{{else}}None linked{{/if}}</li>{{/each}}

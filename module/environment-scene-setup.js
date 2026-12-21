@@ -1,5 +1,7 @@
 import {attachPrivatePlanningNotes} from "./twist-logs.js";
 import {canUseEnvironmentSpawnMinion,spawnEnvironmentMinion} from "./environment-spawns.js";
+import {openEnvironmentMinionPanel} from "./environment-minion-panel.js";
+import {environmentThemeName} from "./sheets/environment-sheet.js";
 
 const envSelected=new WeakMap();
 const live=new Set();
@@ -134,8 +136,8 @@ export function bindEnvironmentSceneSetup(sheet,html) {
             finally{busy.delete(env);}
         };
     }
-    async function spawn(recipe) {
-        const scene=destinations().find(doc=>doc.uuid===scenes.value);
+    async function spawn(recipe,sceneUuid=scenes.value) {
+        const scene=destinations().find(doc=>doc.uuid===sceneUuid);
         if (!scene) throw Error("Choose a linked Scene on the GM Notes tab before adding Minions.");
         const minion=minionTemplates(env).find(doc=>doc.uuid===recipe.minion);
         const result=await spawnEnvironmentMinion(scene,minion,recipe);
@@ -143,6 +145,7 @@ export function bindEnvironmentSceneSetup(sheet,html) {
         const summary="Added "+result.amount+" × "+minion.name+" to "+scene.name+".";
         state.textContent=summary;
         ui.notifications.info(summary);
+        return summary;
     }
     function rebuildTemplates() {
         const rows=minionTemplates(env);
@@ -184,27 +187,22 @@ export function bindEnvironmentSceneSetup(sheet,html) {
     for (const mount of root.querySelectorAll("[data-environment-twist-spawn]")) {
         const twist=env.items.get(mount.dataset.environmentTwistSpawn);
         if (twist?.type!=="environmentTwist") continue;
-        const apply=button("Add Minions",run(async()=>{
-            const recipe=environmentSpawnRecipe(twist.flags?.scrpg?.environmentSpawn);
-            if (recipe && env.items.get(twist.id)===twist) await spawn(recipe);
+        const control=button("Minions",()=>openEnvironmentMinionPanel(twist,{
+            title:twist.name || "Environment Twist",
+            theme:environmentThemeName(env.flags?.scrpg?.environmentTheme),
+            options:()=>minionTemplates(env),
+            scenes:destinations,
+            selectedScene:()=>envSelected.get(sheet) ?? scenes.value,
+            selectScene:uuid=>{envSelected.set(sheet,uuid);refresh();},
+            getRecipe:()=>environmentSpawnRecipe(twist.flags?.scrpg?.environmentSpawn),
+            validate:environmentSpawnRecipe,
+            canEdit:()=>allowed(sheet) && env.items.get(twist.id)===twist,
+            setRecipe:recipe=>twist.update(recipe ? {[twistPath]:recipe} : {"flags.scrpg.-=environmentSpawn":null}),
+            spawn
         }));
-        const remove=button("Clear Spawn",run(async()=>{
-            if (env.items.get(twist.id)!==twist) return;
-            await twist.update({"flags.scrpg.-=environmentSpawn":null});
-            refreshRule();
-        }));
-        function refreshRule() {
-            const recipe=environmentSpawnRecipe(twist.flags?.scrpg?.environmentSpawn);
-            apply.hidden=remove.hidden=!recipe;
-            if (recipe) apply.title=recipe.count+(recipe.mode==="perHero" ? " per Hero" : "")+" · "+(minionTemplates(env).find(doc=>doc.uuid===recipe.minion)?.name ?? "Unlinked Minion");
-        }
-        mount.append(button("Set Minion Spawn…",run(async()=>{
-            const recipe=await spawnDialog("Save Spawn",minionTemplates(env),environmentSpawnRecipe(twist.flags?.scrpg?.environmentSpawn));
-            if (!recipe || !allowed(sheet) || env.items.get(twist.id)!==twist) return;
-            await twist.update({[twistPath]:recipe});
-            refreshRule();
-        })),apply,remove);
-        refreshRule();
+        control.title="Minion Control";
+        control.setAttribute("aria-label","Minion Control for "+(twist.name || "Environment Twist"));
+        mount.append(control);
     }
     refresh();
     rebuildTemplates();

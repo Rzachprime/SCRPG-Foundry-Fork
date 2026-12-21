@@ -120,13 +120,13 @@
 }
 .SCRPG .scrpg-env-severity h4 {margin:0;color:var(--env-ink);font-weight:700;}
 /* The legacy actor stylesheet assigns Environment Twists a 50px action column. */
-.SCRPG .scrpg-environment-plan .scrpg-env-twist {
-    display:flex;flex-wrap:wrap;align-items:start;gap:.42rem;
+.SCRPG .scrpg-environment-plan .environmentTwist-item.scrpg-env-twist {
+    display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:.34rem;
     margin:0;padding:.32rem .08rem;border-bottom:1px solid #39283e38;
 }
-.SCRPG .scrpg-env-twist-copy {flex:1 1 7rem;min-width:0;text-align:start;}
+.SCRPG .scrpg-env-twist-copy {min-width:0;text-align:start;}
 .SCRPG .scrpg-env-twist-copy p {margin:.14rem 0;}
-.SCRPG .scrpg-env-twist-buttons {display:flex;flex-wrap:wrap;max-width:100%;justify-content:flex-end;align-items:center;gap:.18rem;}
+.SCRPG .scrpg-env-twist-buttons {display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:.28rem;}
 .SCRPG :is(.scrpg-env-severity,.scrpg-env-twist-buttons) button {
     width:max-content;max-width:none;padding:.1rem .32rem;min-height:1.5rem;
     white-space:nowrap;overflow-wrap:normal;word-break:normal;
@@ -151,7 +151,13 @@
     }
     .SCRPG .scrpg-env-artwork {min-block-size:12rem;aspect-ratio:3/2;}
 }
-@container environment-sheet (max-width:355px) {
-    .SCRPG .scrpg-environment-plan .scrpg-env-twist-copy {flex-basis:100%;}
-    .SCRPG .scrpg-env-twist-buttons {justify-content:flex-start;flex-wrap:wrap;}
-}
+.scrpg-env-minion-window .window-content {padding:.45rem;}
+.SCRPG .scrpg-environment-plan.scrpg-env-minion-layout {padding:.55rem;gap:.5rem;}
+.SCRPG .scrpg-env-minion-layout .scrpg-env-panel {display:grid;gap:.42rem;}
+.SCRPG .scrpg-env-minion-layout .scrpg-env-panel label {display:grid;gap:.18rem;min-width:0;}
+.SCRPG .scrpg-env-minion-layout .scrpg-env-panel :is(input,select) {width:100%;background:var(--env-control);color:var(--env-ink);}
+.SCRPG .scrpg-env-minion-fields {display:grid;gap:.45rem;grid-template-columns:minmax(0,1fr) 5.4rem;}
+.SCRPG .scrpg-env-minion-actions {display:flex;align-items:center;flex-wrap:wrap;gap:.3rem;}
+.SCRPG .scrpg-env-minion-actions button {width:auto;padding-inline:.48rem;background:var(--env-active);color:var(--env-ink);}
+.SCRPG .scrpg-env-minion-actions button:disabled {opacity:.55;}
+.SCRPG .scrpg-env-minion-status {min-block-size:1.2em;font-weight:650;}

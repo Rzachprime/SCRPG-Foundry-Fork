@@ -32,6 +32,19 @@ export function readInitiativeParticipant(entry,resolve,user) {
     return resolveInitiativeActor(initiativeActorUuid(entry),resolve,user);
 }
 
+/** World Actor references represented by existing Initiative rows, including map tokens. */
+export async function rosterInitiativeActorUuids(scene,resolve,user) {
+    const refs=(scene.items ?? []).filter(item=>item.type==="initiativeActor").map(initiativeActorUuid);
+    const actors=new Set(refs.filter(uuid=>uuid.startsWith("Actor.") || uuid.startsWith("Compendium.")));
+    const tokens=await Promise.all(refs.filter(uuid=>uuid.startsWith("Scene."))
+        .map(uuid=>resolveInitiativeDocument(uuid,resolve,user)));
+    for (const entry of tokens) {
+        if (entry?.token?.actorId) actors.add("Actor."+entry.token.actorId);
+        else if (entry?.actor && !entry.actor.isToken) actors.add(entry.actor.uuid);
+    }
+    return actors;
+}
+
 export async function readSceneInitiative(scene,resolve,user) {
     const sceneSystem=scene.system;
     const activeId=sceneSystem.activeInitiativeId;

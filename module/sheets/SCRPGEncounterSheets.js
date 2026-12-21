@@ -1,5 +1,6 @@
 import {activateLinkedFoundryScene} from "../linked-foundry-scenes.js";
-import {addEncounterLink,encounterGroups,planningLinks} from "../encounter-planning.js";
+import {addEncounterLink,canAddRosterInitiative,encounterGroups,planningLinks} from "../encounter-planning.js";
+import {rosterInitiativeActorUuids} from "../scene-initiative.js";
 import {createPrivateCampaignJournal} from "./SCRPGCampaignJournalSheet.js";
 import {withChallengeSheet} from "./challenge-sheet.js";
 
@@ -74,6 +75,7 @@ async function useRosterControl(sheet,control) {
         if (target.documentName==="JournalEntryPage") return target.parent.sheet.render({force:true,pageId:target.id});
         return render(target);
     }
+    if (encounterCommand==="initiative") return addRosterParticipant(sheet,uuid);
     if (encounterCommand==="activate") return activateLinkedFoundryScene(uuid,control,()=>
         sheet.actor.type==="adventure" && planningLinks(sheet.actor.system.encounterLinks).some(link=>link.uuid===uuid));
     if (encounterCommand==="remove") return modifyLinks(sheet,links=>links.filter(row=>row.uuid!==uuid));
@@ -93,6 +95,19 @@ async function useRosterControl(sheet,control) {
             return next;
         });
     }
+}
+
+async function addRosterParticipant(sheet,uuid) {
+    if (!sheet.canEditSceneInitiative || !game.user.isGM || sheet._addingRosterInitiative) return;
+    const linked=()=>planningLinks(sheet.actor.system.encounterLinks).some(link=>link.uuid===uuid);
+    if (!linked()) return;
+    sheet._addingRosterInitiative=true;
+    try {
+        const target=await fromUuid(uuid);
+        if (!canAddRosterInitiative(sheet.actor,target,game.user)) return;
+        const existing=await rosterInitiativeActorUuids(sheet.actor,fromUuid,game.user);
+        if (linked() && !existing.has(uuid)) await sheet.addSceneParticipant(uuid);
+    } finally {sheet._addingRosterInitiative=false;}
 }
 
 class PlanningSheetBase extends foundry.appv1.sheets.ActorSheet {

@@ -1,4 +1,6 @@
 import {canActivateFoundryScene} from "./linked-foundry-scenes.js";
+import {isDoomsdayDevice} from "./doomsday-initiative.js";
+import {rosterInitiativeActorUuids} from "./scene-initiative.js";
 export const DIFFICULTY = Object.freeze(["easy","moderate","difficult"]);
 
 // Core Rulebook p. 186. These are recommendations, not mandatory encounter budgets.
@@ -45,14 +47,25 @@ export function planningLinks(links) {
     return Array.from(links ?? []).map(({uuid,count})=>({uuid,count}));
 }
 
+export function canAddRosterInitiative(scene,target,user) {
+    if (scene.type!=="scene" || !scene.isOwner || !user?.isGM || !target?.testUserPermission(user,"LIMITED")) return false;
+    const group=encounterGroup("scene",target);
+    // An Environment takes its turn with the Scene, not as a second roster turn.
+    return ["Minions","Lieutenants","Villains"].includes(group) || isDoomsdayDevice(target,user);
+}
+
 export async function encounterGroups(actor, resolve, user) {
     const order=actor.type==="scene" ? sceneOrder : adventureOrder;
+    const inInitiative=actor.type==="scene" && actor.isOwner && user?.isGM
+        ? await rosterInitiativeActorUuids(actor,resolve,user) : new Set();
     const rows=await Promise.all(planningLinks(actor.system.encounterLinks).map(async row=>{
         let target;
         try { target=await resolve(row.uuid); } catch { /* A linked entity was deleted or is unavailable. */ }
         const label=encounterGroup(actor.type,target);
         const canOpen=label && target.testUserPermission(user,"LIMITED");
         return {...row,group:canOpen ? label : "Unavailable",name:canOpen ? target.name : "Missing or unavailable link",canOpen,
+            canAddInitiative:Boolean(canOpen && canAddRosterInitiative(actor,target,user)),
+            inInitiative:inInitiative.has(row.uuid),
             foundryScene:canOpen && label==="Foundry Scenes",
             activatable:Boolean(canOpen && user.isGM && actor.type==="adventure" && canActivateFoundryScene(target)),
             active:Boolean(target?.documentName==="Scene" && target.active)};

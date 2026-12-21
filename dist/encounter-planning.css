@@ -77,6 +77,7 @@
 .scrpg-encounter-section li:last-child {border-bottom:0;}
 .scrpg-encounter-section li > :first-child {flex:1; min-width:0; overflow-wrap:anywhere;}
 .scrpg-encounter-section input {width:3rem;}
+.scrpg-plan-sheet .scrpg-encounter-initiative {flex:none; width:1.65rem;min-height:1.55rem;padding-inline:.12rem;}
 .scrpg-plan-sheet .scrpg-plan-link {text-align:start; background:transparent; border:0; box-shadow:none; padding:.15rem;}
 .scrpg-plan-link:hover {text-decoration:underline;}
 .scrpg-plan-roster-wrap h2 {font:1.6rem/1 var(--plan-font);}

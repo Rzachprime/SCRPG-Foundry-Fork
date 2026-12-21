@@ -232,6 +232,8 @@ test("Scene and Adventure templates render linked sections and the selected diff
     arena.system={difficulty:"moderate",heroCount:5,description:"The heroes reach the viaduct as the floodwater rises. One route remains open.",
         options:false,greenSpace:{setting:2,current:2},yellowSpace:{setting:4,current:1},redSpace:{setting:2,current:0},
         activeInitiativeId:"hero",encounterLinks:docs.map(actor=>({uuid:actor.uuid,count:actor.type==="singleMinion"?5:1}))};
+    arena.isOwner=true;
+    docs[0].system={challengeType:"easy"};
     const hero=mock("hero","Beacon");
     arena.items=[{id:"hero",type:"initiativeActor",name:"Old Name",system:{acted:false,actorUuid:hero.uuid}},
         {id:"villain",type:"initiativeActor",name:"Glass Regent",system:{acted:false,actorUuid:docs[3].uuid}},
@@ -239,7 +241,7 @@ test("Scene and Adventure templates render linked sections and the selected diff
         {id:"environment",type:"initiativeActor",name:"Rising Water",system:{acted:true,actorUuid:docs[4].uuid}}];
     const resolve=async uuid=>[...docs,arena,hero].find(actor=>actor.uuid===uuid);
     const scene=renderScene({actor:arena,sceneTracker:sceneTrackerBands(arena.system),sceneDifficulty:"moderate",sceneGuide:sceneQuickReference("moderate",5),
-        roster:await encounterGroups(arena,resolve,{}),initiative:await readSceneInitiative(arena,resolve,{}),
+        roster:await encounterGroups(arena,resolve,{isGM:true}),initiative:await readSceneInitiative(arena,resolve,{}),
         sceneTrackerScope:{linked:true,mapName:"Viaduct Map",canImport:true,canUnlink:true},editable:true,gm:true});
     assert.match(scene,/Initiative Heroes on Viaduct Map/);
     assert.match(scene,/data-scene-status-map="unlink">Unlink Map/);
@@ -270,6 +272,10 @@ test("Scene and Adventure templates render linked sections and the selected diff
     assert.doesNotMatch(scene,/Old Name|inline-edit|Doomsday Device Challenge here/);
     assert.match(scene,/Challenges[\s\S]*Open the floodgate[\s\S]*Minions[\s\S]*Mirror Construct[\s\S]*Environments[\s\S]*Rising Water/);
     assert.match(scene,/data-die="d8"/);
+    assert.match(scene,/data-encounter-command="initiative" data-uuid="Actor.MirrorConstruct"/);
+    assert.match(scene,/aria-label="Already in Initiative: Glass Regent" disabled/);
+    assert.doesNotMatch(scene,/data-encounter-command="initiative" data-uuid="Actor.RisingWater"/);
+    assert.doesNotMatch(scene,/data-encounter-command="initiative" data-uuid="Actor.Openthefloodgate"/);
     const adventure=mock("adventure","The Glass War");
     adventure.system={summary:"Find out who opened the floodgate.",journalUuid:"JournalEntry.test",
         encounterLinks:[{uuid:arena.uuid,count:1},{uuid:docs[0].uuid,count:1},{uuid:docs[3].uuid,count:1}]};
@@ -342,4 +348,61 @@ test("Scene sheet splash and number use the same atomic click handler and author
         assert.equal(writes.length,5);
         assert.equal(messages.length,4);
     } finally {globalThis.game=before;globalThis.foundry=old;globalThis.fromUuid=oldResolve;}
+});
+test("Scene roster control adds a linked minion to Initiative without placing tokens or duplicating token rows",async()=>{
+    globalThis.foundry={appv1:{sheets:{ActorSheet:class{}}}};
+    const [{default:Sheet},{bindEncounterRoster}]=await Promise.all([
+        import("../module/sheets/SCRPGCharacterSheet.js"),import("../module/sheets/SCRPGEncounterSheets.js")
+    ]);
+    const minion=mock("singleMinion","Created by the Environment");
+    const existing={...mock("singleMinion","Already on map"),id:"Alreadyonmap"};
+    const device={...mock("challenge","Doomsday"),system:{challengeType:"doomsday"}};
+    const challenge={...mock("challenge","Normal Challenge"),system:{challengeType:"easy"}};
+    const environment=mock("environment","Scene environment");
+    const unlinked=mock("villain","Unlinked villain");
+    const token={documentName:"Token",uuid:"Scene.A.Token.T",actorId:existing.id,actor:existing};
+    const system={encounterLinks:[minion,existing,device,challenge,environment].map(actor=>({uuid:actor.uuid,count:3}))};
+    const items=[{id:"token-row",...initiativeEntry(existing,token)}];
+    const scene={...mock("scene","Active Scene"),isOwner:true,system,items,
+        async createEmbeddedDocuments(type,entries){
+            assert.equal(type,"Item");
+            assert.equal(entries.length,1,"an encounter count never creates extra Initiative entries");
+            items.push({id:"new-row",...entries[0]});
+        }};
+    const sheet=Object.assign(Object.create(Sheet.prototype),{actor:scene,isEditable:true});
+    const hooks={};
+    bindEncounterRoster(sheet,{addEventListener:(name,fn)=>hooks[name]=fn});
+    const warnings=[];
+    globalThis.ui={notifications:{warn:message=>warnings.push(message)}};
+    globalThis.game={user:{isGM:true},scenes:[{
+        createEmbeddedDocuments:()=>assert.fail("Roster controls must not place tokens")
+    }]};
+    globalThis.fromUuid=async uuid=>[minion,existing,token,device,challenge,environment,unlinked].find(actor=>actor.uuid===uuid);
+    const row=async doc=>(await encounterGroups(scene,fromUuid,game.user)).flatMap(group=>group.entries).find(e=>e.uuid===doc.uuid);
+    assert.equal((await row(minion)).canAddInitiative,true);
+    assert.equal((await row(existing)).inInitiative,true);
+    assert.equal((await row(device)).canAddInitiative,true);
+    assert.equal((await row(challenge)).canAddInitiative,false);
+    assert.equal((await row(environment)).canAddInitiative,false);
+    const click=async (doc)=>{
+        hooks.click({target:{closest:()=>({dataset:{encounterCommand:"initiative",uuid:doc.uuid}})},
+            preventDefault(){},stopImmediatePropagation(){}});
+        await new Promise(resolve=>setImmediate(resolve));
+    };
+    await click(existing);
+    await click(challenge);
+    await click(environment);
+    await click(unlinked);
+    game.user.isGM=false;
+    await click(minion);
+    assert.equal(items.length,1);
+    game.user.isGM=true;
+    await Promise.all([click(minion),click(minion)]);
+    await click(minion);
+    assert.equal(items.length,2);
+    assert.equal(items[1].system.actorUuid,minion.uuid);
+    assert.equal(items[1].system.acted,false);
+    assert.equal((await row(minion)).inInitiative,true);
+    assert.equal(system.encounterLinks[0].count,3);
+    assert.deepEqual(warnings,[]);
 });

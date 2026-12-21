@@ -141,7 +141,7 @@ async function checkLayout(render, data) {
         .map(url=>'<link rel="stylesheet" href="'+url.href+'">').join("");
     const renderWithSpawn=data=>render(data).replace(
         /(<span data-environment-twist-spawn="[^"]+">)(<\/span>)/g,
-        '$1<button type="button">Set Minion Spawn…</button><button type="button">Add Minions</button><button type="button">Clear Spawn</button>$2');
+        '$1<button type="button">Minions</button>$2');
     try {
         const path=join(work,"environment.html");
         const root=renderWithSpawn(data).replaceAll("systems/scrpg/dist/",href("dist/").href);
@@ -205,10 +205,13 @@ function checkEnvironmentBrowser() {
                 if (minContrast(heading)<4.5) failures.push(environment+zone+" contrast");
                 const row=panel.querySelector(".scrpg-env-twist");
                 const buttons=[...row.querySelectorAll(".scrpg-env-twist-buttons button")];
+                const copy=row.querySelector(".scrpg-env-twist-copy").getBoundingClientRect();
+                if(buttons.length!==3 || buttons.some(b=>b.getBoundingClientRect().top<copy.bottom+2))
+                    failures.push(environment+width+zone+" actions not below text");
                 const spawn=buttons[2], bounds=row.getBoundingClientRect();
                 if(getComputedStyle(spawn).whiteSpace!=="nowrap"||spawn.getBoundingClientRect().height>45||
                     buttons.some(b=>b.getBoundingClientRect().right>bounds.right+1)) failures.push(environment+width+zone+" twist controls");
-                if (width===800 && !near(buttons[0].getBoundingClientRect().top,buttons[1].getBoundingClientRect().top))
+                if (!buttons.every(b=>near(b.getBoundingClientRect().top,buttons[0].getBoundingClientRect().top)))
                     failures.push(environment+zone+" action alignment");
             }
         }

@@ -23,21 +23,36 @@ async function exercise() {
     const mk=(id,type,system={})=>({id,type,uuid:"Actor."+id,documentName:"Actor",name:id,system,isOwner:true,
         testUserPermission:()=>true,canUserModify:()=>true});
     const env=mk("Fog","environment");
-    env.flags={scrpg:{}};
+    env.flags={scrpg:{environmentTheme:"fire"}};
     env.update=async patch=>{env.flags.scrpg.environmentMinionTemplates=patch["flags.scrpg.environmentMinionTemplates"];return env;};
     const scene=mk("Docks","scene",{heroCount:3,encounterLinks:[]});
     scene.update=async patch=>{scene.system.encounterLinks=patch["system.encounterLinks"];return scene;};
     const minion=mk("Drone","singleMinion");
-    const item={id:"twist",type:"environmentTwist",flags:{scrpg:{}},update:async patch=>{item.flags.scrpg.environmentSpawn=patch["flags.scrpg.environmentSpawn"];return item;}};
+    const item={id:"twist",name:"Something Wicked",type:"environmentTwist",flags:{scrpg:{}},update:async patch=>{item.flags.scrpg.environmentSpawn=patch["flags.scrpg.environmentSpawn"];return item;}};
     env.items=new Map([[item.id,item]]);
     const actors=[env,scene,minion];
     actors.get=id=>actors.find(actor=>actor.id===id);
     globalThis.game={actors,journal:[],users:[],user:{isGM:true}};
     globalThis.ui={notifications:{warn:e=>{globalThis.warning=e;},info:()=>{}}};
     globalThis.fromUuid=async uuid=>actors.find(actor=>actor.uuid===uuid);
+    let dialog, closeDialog, opens=0;
     globalThis.foundry={utils:{randomID:()=>Math.random().toString(36).slice(2)},
         documents:{Actor:{implementation:{canUserCreate:()=>true}}},
-        applications:{api:{DialogV2:{input:async()=>({minion:minion.uuid,mode:"perHero",count:"2"})}},
+        applications:{api:{DialogV2:{input:async()=>({minion:minion.uuid,mode:"perHero",count:"2"}),
+            wait:async opts=>{
+                opens++;
+                dialog=document.createElement("div");
+                dialog.innerHTML=opts.content;
+                for(const action of opts.buttons){
+                    const close=document.createElement("button");
+                    close.textContent=action.label;
+                    close.addEventListener("click",()=>{dialog.remove();closeDialog();});
+                    dialog.append(close);
+                }
+                document.body.append(dialog);
+                opts.render(null,{element:dialog});
+                await new Promise(resolve=>closeDialog=resolve);
+            }}},
             ux:{TextEditor:{implementation:{getDragEventData:()=>({type:"Actor",uuid:minion.uuid})}}}}};
     registerEnvironmentSceneSetup();
     const root=document.querySelector("main"), sheet={actor:env,isEditable:true};
@@ -57,12 +72,40 @@ async function exercise() {
     await tick();
     assert(scene.system.encounterLinks.find(link=>link.uuid===minion.uuid)?.count===6,"Per-Hero spawn did not reach the Scene roster");
     const twist=root.querySelector("[data-environment-twist-spawn]");
-    click(twist,"Set Minion Spawn…");
+    assert(twist.querySelectorAll("button").length===1,"Twist row must have only one Minions button");
+    click(twist,"Minions");
+    await tick();
+    assert(dialog.querySelector('[data-environment-theme="fire"]'),"The panel did not use its Environment theme");
+    assert(dialog.querySelector("[data-key=scene]").value===scene.uuid,"Single linked Scene was not selected");
+    click(twist,"Minions");
+    assert(opens===1,"Duplicate Minion Control panels");
+    assert(dialog.querySelector("[data-minion-cmd=add]").disabled,"An unset recipe can spawn");
+    for(const [key,value] of [["minion",minion.uuid],["mode","perHero"],["count","2"]]){
+        const input=dialog.querySelector("[data-key="+key+"]");
+        input.value=value;
+        input.dispatchEvent(new Event("input"));
+    }
+    click(dialog,"Save");
     await tick();
     assert(item.flags.scrpg.environmentSpawn?.minion===minion.uuid,"Twist spawn config not saved");
-    click(twist,"Add Minions");
+    click(dialog,"Close");
+    await tick();
+    click(twist,"Minions");
+    await tick();
+    assert(dialog.querySelector("[data-key=count]").value==="2","The saved recipe was not restored");
+    click(dialog,"Add Minions");
     await tick();
     assert(scene.system.encounterLinks.find(link=>link.uuid===minion.uuid)?.count===12,"Twist spawn did not increment the Scene roster");
+    const countField=dialog.querySelector("[data-key=count]");
+    countField.value="3";
+    countField.dispatchEvent(new Event("input"));
+    assert(dialog.querySelector("[data-minion-cmd=add]").disabled,"Unsaved edits can spawn");
+    click(dialog,"Clear Recipe");
+    await tick();
+    assert(!item.flags.scrpg.environmentSpawn,"Clear did not remove the recipe");
+    assert(scene.system.encounterLinks.find(link=>link.uuid===minion.uuid)?.count===12,"Clear removed existing Scene Minions");
+    click(dialog,"Close");
+    await tick();
     globalThis.game.user.isGM=false;
     hooks.renderActorSheet(sheet,root.querySelector("aside"));
     assert(!root.querySelector("aside button"),"Player got GM controls");
@@ -71,7 +114,7 @@ async function exercise() {
 test("rendered Environment setup notices Scene links and runs normal and Twist spawns",{
     skip:!process.env.SCRPG_CHROMIUM_PATH,timeout:19000
 },async()=>{
-    const names=["environment-scene-setup.js","environment-spawns.js","twist-logs.js","adventure-gm-notes.js","campaign-journal.js","linked-foundry-scenes.js","encounter-planning.js"];
+    const names=["environment-scene-setup.js","environment-minion-panel.js","sheets/environment-sheet.js","environment-spawns.js","twist-logs.js","adventure-gm-notes.js","campaign-journal.js","linked-foundry-scenes.js","encounter-planning.js","doomsday-initiative.js","scene-initiative.js"];
     const scripts=Object.fromEntries(await Promise.all(names.map(async name=>["/"+name,await readFile(new URL("../module/"+name,import.meta.url),"utf8")])));
     const driver="("+exercise.toString()+")().then(()=>document.querySelector('output').textContent='OK',error=>document.querySelector('output').textContent=error.message);";
     const server=createServer((req,res)=>{
