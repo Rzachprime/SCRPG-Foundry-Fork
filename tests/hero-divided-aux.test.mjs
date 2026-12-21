@@ -66,6 +66,12 @@ test("installed Handlebars renders exclusive mechanics, Psyche selection lock an
     assert.equal(counts(both,/data-divided-slot[^>]+disabled/g),2);
     assert.match(both,/data-divided-identity="heroic" aria-pressed="true"/);
     assert.match(both,/data-divided-identity="civilian" aria-pressed="false"/);
+    const configured={...psyche,groups:psyche.groups.map(group=>({...group,configureIdentity:group.id}))};
+    const full=wrap({heroDivided:configured,sharedCombat:true});
+    assert.equal(counts(full,/data-divided-slot=/g),4);
+    assert.equal(counts(full,/data-divided-slot-identity="heroic"/g),4);
+    assert.equal(counts(full,/data-divided-slot-identity="civilian"/g),4);
+    assert.equal(counts(full,/data-divided-slot[^>]+disabled/g),0);
     const inactive=draw({...psyche,editable:false});
     assert.equal(counts(inactive,/data-divided-trait-drop=/g),0);
     assert.equal(counts(inactive,/data-divided-slot[^>]+disabled/g),4);
@@ -86,6 +92,6 @@ test("installed Handlebars renders exclusive mechanics, Psyche selection lock an
     }
     if (process.env.SCRPG_DIVIDED_PREVIEW) {
         const css=await load("dist/hero-divided-combat.css");
-        await writeFile(process.env.SCRPG_DIVIDED_PREVIEW,`<!doctype html><meta charset="utf-8"><style>body{background:#3b2c46;font:15px system-ui}main{margin:auto;max-width:780px}button,input,select{font:inherit}${css}</style><main>${visible}${both}</main>`);
+        await writeFile(process.env.SCRPG_DIVIDED_PREVIEW,`<!doctype html><meta charset="utf-8"><style>body{background:#3b2c46;font:15px system-ui}main{margin:auto;max-width:780px}button,input,select{font:inherit}${css}</style><main>${visible}${full}</main>`);
     }
 });

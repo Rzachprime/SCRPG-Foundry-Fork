@@ -1,8 +1,8 @@
 {{#*inline "dividedTraitSlots"}}
 {{#each slots}}
-<label class="scrpg-divided-slot" {{#if ../canSelect}}data-divided-trait-drop="{{key}}"{{/if}}>
+<label class="scrpg-divided-slot" {{#if ../canSelect}}data-divided-trait-drop="{{key}}"{{#if ../identity}} data-divided-slot-identity="{{../identity}}"{{/if}}{{/if}}>
     <span>{{label}}</span>
-    <select data-divided-slot="{{key}}" data-scrpg-local aria-label="{{../groupLabel}}: {{label}}" {{#unless ../canSelect}}disabled{{/unless}}>
+    <select data-divided-slot="{{key}}"{{#if ../identity}} data-divided-slot-identity="{{../identity}}"{{/if}} data-scrpg-local aria-label="{{../groupLabel}}: {{label}}" {{#unless ../canSelect}}disabled{{/unless}}>
         <option value="">Choose a trait</option>
         {{#each options}}
         <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}{{#if die}} ({{die}}){{/if}}</option>
@@ -43,7 +43,7 @@
             </div>
         </div>
         {{#if (eq mode "psyche")}}
-        <p class="scrpg-divided-note">Heroic identity rolls two Powers. Civilian identity rolls two Qualities. Choose or drop traits in the active identity.</p>
+        <p class="scrpg-divided-note">Set two Powers for Heroic and two Qualities for Civilian. You can edit both pairs, but only the current identity rolls.</p>
         {{else}}
         <p class="scrpg-divided-note">Shared traits work in either identity. Only the active identity's additional traits are available for rolls.</p>
         {{/if}}
@@ -70,10 +70,16 @@
                     <span class="scrpg-divided-state">{{#if active}}Active{{else}}Inactive for Rolls{{/if}}</span>
                     {{/if}}
                 </header>
-                {{#if (and slots.length (not ../sharedCombat))}}
+                {{#if slots.length}}
+                {{#if configureIdentity}}
+                <div class="scrpg-divided-slots">
+                    {{> dividedTraitSlots slots=slots canSelect=@root.heroDivided.editable groupLabel=label identity=configureIdentity}}
+                </div>
+                {{else if (not ../sharedCombat)}}
                 <div class="scrpg-divided-slots">
                     {{> dividedTraitSlots slots=slots canSelect=(and active @root.heroDivided.editable) groupLabel=label}}
                 </div>
+                {{/if}}
                 {{/if}}
                 {{#if (eq @root.heroDivided.mode "split")}}
                 {{#if (eq id "shared")}}<p class="scrpg-divided-shared-hint">Two Powers and two Qualities</p>{{/if}}

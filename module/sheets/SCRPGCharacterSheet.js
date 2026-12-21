@@ -22,7 +22,7 @@ import { decorateAbilityText } from "./ability-text.js";
 import { heroMinionItemFromDrop } from "../npcs/hero-minion-drop.js";
 import { heroSidekickData, bindHeroSidekicks, linkDroppedSidekick, assignLinkedSidekickForm } from "../npcs/hero-sidekick-controls.js";
 import { bindHeroCreationSheet, heroCreationWritable } from "../hero-creation-drag.js";
-import { applyHeroMechanic, basicDividedPool, bindDividedControls, heroAuxFormView, heroCurrentFormPool,
+import { applyHeroMechanic, basicDividedPool, bindDividedControls, bindHeroAuxiliaryLink, heroAuxFormView, heroCurrentFormPool,
     validateHeroMechanicSources } from "./hero-form-controls.js";
 import { bindDividedAuxFilters } from "./divided-aux-ui.js";
 import { openHeroCreationWizard } from "./SCRPGHeroCreationWizard.js";
@@ -443,10 +443,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             bindDividedAuxFilters(html);
             bindDividedControls(this,html);
             bindPowerlessControls(this,html);
-            html.find("[data-hero-open-aux-combat]").on("click",event=>{
-                event.preventDefault();
-                this.activateTab("auxiliary",{group:"primary"});
-            });
+            bindHeroAuxiliaryLink(html);
         }
         html.find("[data-collection-field]").on("change", this._onCollectionChange.bind(this));
         html.find("[data-collection-nav]").on("click", this._onCollectionPage.bind(this));

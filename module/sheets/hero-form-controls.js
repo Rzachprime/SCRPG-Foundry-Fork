@@ -41,11 +41,12 @@ export function heroAuxFormView(sheet) {
     const picks=savedPicks(actor,roster);
     const liveSlots=roster.slots.map((slot,index)=>slotView(slot,index,picks));
     const grouped=mode==="split" ? heroFormTraitGroups(actor) : null;
-    const groups=mode==="psyche" ? Object.entries(IDENTITIES).map(([id,label])=>({
-        id,label,active:id===roster.form,
-        slots:id===roster.form ? liveSlots : [0,1].map(index=>slotView({type:id==="heroic" ? "power" : "quality",
-            traits:[]},index,{}))
-    })) : mode==="split" ? ["shared","heroic","civilian"].map(id=>({
+    const groups=mode==="psyche" ? Object.entries(IDENTITIES).map(([id,label])=>{
+        const identity=rosterForIdentity(actor,roster,id);
+        const choices=savedPicks(actor,identity);
+        return {id,label,active:id===roster.form,configureIdentity:id,
+            slots:identity.slots.map((slot,index)=>slotView(slot,index,choices))};
+    }) : mode==="split" ? ["shared","heroic","civilian"].map(id=>({
         id,label:GROUPS[id],active:id==="shared" || id===roster.form,editable:canEdit,traitRows:grouped[id].map(item=>option(item))
     })) : [];
     const assignmentRows=grouped ? [...grouped.shared,...grouped.heroic,...grouped.civilian,...grouped.unassigned]
@@ -164,10 +165,19 @@ async function chooseIdentity(sheet,id) {
     return actor.update(identityPatch(actor,id));
 }
 
-async function pickTrait(sheet,key,id) {
+function rosterForIdentity(actor,roster,identity) {
+    if (identity===roster.form) return roster;
+    const civilianMode=identity==="civilian";
+    return heroFormRollTraits({type:actor.type,items:actor.items,flags:actor.flags,
+        system:{...actor.system,civilianMode,poweredMode:!civilianMode}});
+}
+
+async function pickTrait(sheet,key,id,identity) {
     if (!editable(sheet) || !SLOT_KEYS.includes(key)) return;
     const actor=sheet.actor;
-    const roster=heroFormRollTraits(actor);
+    const live=heroFormRollTraits(actor);
+    if (identity && (live.mechanic!=="dividedPsyche" || !Object.hasOwn(IDENTITIES,identity))) return;
+    const roster=identity ? rosterForIdentity(actor,live,identity) : live;
     const index=SLOT_KEYS.indexOf(key);
     if (!roster.divided || !roster.slots[index] || id && !roster.slots[index].traits.some(item=>idOf(item)===id)) {
         return warn("This trait isn't available in the current identity.");
@@ -187,11 +197,27 @@ async function assignTrait(sheet,id,assignment) {
     return item.update(group ? {"flags.scrpg.heroForm":group} : {"flags.scrpg.-=heroForm":null});
 }
 
+/** Navigate through the real ActorSheetV1 tab control so Foundry stores the active tab. */
+export function bindHeroAuxiliaryLink(html) {
+    const root=html?.[0]??html;
+    const opener=root?.querySelector?.("[data-hero-open-aux-combat]");
+    if (!opener) return;
+    opener.addEventListener("click",event=>{
+        event.preventDefault();
+        root.querySelector('.sheet-tabs[data-group="primary"] [data-tab="auxiliary"]')?.click();
+    });
+}
+
 export function bindDividedControls(sheet,html) {
     const root=html?.[0]??html;
     if (!editable(sheet) || !root?.addEventListener || found.has(root)) return;
     found.add(root);
     const run=promise=>void Promise.resolve(promise).catch(warn).finally(()=>sheet.render(false));
+    let queuedPicks = Promise.resolve();
+    const enqueuePick = (key,id,identity) => {
+        queuedPicks=queuedPicks.then(()=>pickTrait(sheet,key,id,identity)).catch(warn);
+        run(queuedPicks);
+    };
     root.addEventListener("click",event=>{
         const button=event.target.closest("[data-divided-identity]");
         if (button) {
@@ -201,13 +227,15 @@ export function bindDividedControls(sheet,html) {
         const trait=event.target.closest("[data-divided-trait-select]");
         if (!trait) return;
         event.preventDefault();
-        run(pickTrait(sheet,trait.dataset.dividedTraitSelect,trait.getAttribute("aria-pressed")==="true" ? "" : trait.dataset.traitId));
+        enqueuePick(trait.dataset.dividedTraitSelect,trait.getAttribute("aria-pressed")==="true" ? "" : trait.dataset.traitId);
     });
     root.addEventListener("change",event=>{
         const {target}=event;
         if (target.matches("[data-aux-enable-divided]")) run(enableDivided(sheet,target.checked));
         if (target.matches("[data-divided-mechanic]")) run(chooseMechanic(sheet,target.dataset.dividedMechanic,target.checked));
-        if (target.matches("[data-divided-slot]")) run(pickTrait(sheet,target.dataset.dividedSlot,target.value));
+        if (target.matches("[data-divided-slot]")) {
+            enqueuePick(target.dataset.dividedSlot,target.value,target.dataset.dividedSlotIdentity);
+        }
         if (target.matches("[data-divided-assignment]")) run(assignTrait(sheet,target.dataset.dividedAssignment,target.value));
     });
     root.addEventListener("dragstart",event=>{
@@ -227,7 +255,7 @@ export function bindDividedControls(sheet,html) {
         run((async()=>{
             const item=await foundry.documents.Item.implementation.fromDropData(data);
             if (!item || sheet.actor.items.get(item.id)!==item) return warn("Drop a trait already on this Hero.");
-            return zone.dataset.dividedTraitDrop ? pickTrait(sheet,zone.dataset.dividedTraitDrop,item.id)
+            return zone.dataset.dividedTraitDrop ? pickTrait(sheet,zone.dataset.dividedTraitDrop,item.id,zone.dataset.dividedSlotIdentity)
                 : assignTrait(sheet,item.id,zone.dataset.dividedAssignmentDrop);
         })());
     },true);
