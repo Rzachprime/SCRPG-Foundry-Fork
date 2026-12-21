@@ -144,7 +144,7 @@ export async function produceEffect(message,draft) {
     if (!data) return;
     const content=await foundry.applications.handlebars.renderTemplate("systems/scrpg/templates/chat/combat-effect-editor.hbs",data);
     const result=await foundry.applications.api.DialogV2.input({
-        window:{title:"Post a combat effect"},content,rejectClose:false,
+        window:{title:"Post a combat effect",positioned:true,resizable:true},content,modal:false,rejectClose:false,
         position:{width:530},ok:{label:"Calculate & Post"},render:(_event,dialog)=>bindCombatEffectEditor(dialog.element)
     });
     if (!result || !canPost() || !data.kinds.some(option=>option.value===result.kind)) return;

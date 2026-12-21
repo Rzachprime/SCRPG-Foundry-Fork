@@ -35,6 +35,10 @@ test("editor uses native per-part exclusive rank controls and disables excluded 
     assert.doesNotMatch(single,/type="checkbox" name="single(?:Min|Max)"[^>]+checked/);
     assert.match(single,/name="singleAmount" value="5" data-effect-single-amount\s+required/);
     assert.match(single,/name="primaryAmount" value="5" data-effect-part-amount\s+disabled/);
+    const builder=render({...model,attackMode:"builder",modifiers:[{id:"boost-1",name:"Test bonus",value:2,display:"+2"}]});
+    assert.doesNotMatch(builder,/<template\b/);
+    assert.match(builder,/<div data-attack-row-template hidden>\s*<fieldset[^>]*data-attack-row/);
+    assert.match(builder,/<span draggable="true" data-attack-chip-handle[^>]+>[\s\S]*?<select data-attack-assign/);
     const boost=render({...model,kind:"boost"});
     assert.match(boost,/data-effect-damage hidden/);
     assert.match(boost,/name="amount" value="2"\s+required/);

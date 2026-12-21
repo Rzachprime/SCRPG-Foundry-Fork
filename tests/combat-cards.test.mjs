@@ -174,7 +174,13 @@ test("builder posts one private card, keeps inert zero rows, and protects separa
         assert.equal(ctx.attackMode,"builder");
         assert.deepEqual(ctx.modifiers.map(({value})=>value),[2,-2]);
         return "Rendered editor";
-    }},api:{DialogV2:{input:async()=>({kind:"damage",attackMode:"builder",attackRows})}}},
+    }},api:{DialogV2:{input:async(config)=>{
+        assert.equal(config.modal,false);
+        assert.equal(config.window.positioned,true);
+        assert.equal(config.window.resizable,true);
+        config.render(new Event("render"),{element:{querySelector:()=>null}});
+        return {kind:"damage",attackMode:"builder",attackRows};
+    }}}},
         documents:{ChatMessage:{create:async data=>{outputs.push(data);return data;}}}};
     try {
         const parent={...message("parent",null),isAuthor:true,whisper:["GM"],blind:true,speaker:{actor:"hero"}};

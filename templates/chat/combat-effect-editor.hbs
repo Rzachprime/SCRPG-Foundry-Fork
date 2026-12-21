@@ -73,16 +73,16 @@
             <p>This posts damage only. Track any modifiers not already spent by the roll on your sheet.</p>
             <div class="scrpg-attack-tray" data-attack-pool aria-label="Unassigned bonuses and penalties">
                 {{#each modifiers}}
-                <label class="scrpg-attack-chip" draggable="true" data-attack-chip="{{id}}" data-amount="{{value}}">
-                    <span><strong>{{display}}</strong> {{name}}</span>
+                <div class="scrpg-attack-chip" data-attack-chip="{{id}}" data-amount="{{value}}">
+                    <span draggable="true" data-attack-chip-handle title="Drag this modifier to an attack"><strong>{{display}}</strong> {{name}}</span>
                     <select data-attack-assign aria-label="Assign {{name}}"></select>
-                </label>
+                </div>
                 {{/each}}
             </div>
             <div data-attack-list tabindex="0" role="region" aria-label="Attack rows"></div>
             <button type="button" data-attack-add>Add Attack</button>
             <input type="hidden" name="attackRows" data-attack-payload>
-            <template>
+            <div data-attack-row-template hidden>
                 <fieldset class="scrpg-effect-part" data-attack-row>
                     <legend>Attack</legend>
                     <div class="scrpg-effect-ranks" role="group" aria-label="Dice included in this attack">
@@ -102,7 +102,7 @@
                         <button type="button" data-attack-remove>Remove</button>
                     </div>
                 </fieldset>
-            </template>
+            </div>
         </div>
     </div>
 

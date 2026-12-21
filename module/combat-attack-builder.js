@@ -46,9 +46,10 @@ export function bindAttackBuilder(root) {
     if (!builder) return;
     const list = builder.querySelector("[data-attack-list]");
     const payload = builder.querySelector("[data-attack-payload]");
-    const template = builder.querySelector("template");
+    const template = builder.querySelector("[data-attack-row-template] > [data-attack-row]");
     const add = builder.querySelector("[data-attack-add]");
     const pool = builder.querySelector("[data-attack-pool]");
+    if (!list || !payload || !template || !add || !pool) return;
     const choices = new Map([...pool.querySelectorAll("[data-attack-chip]")].map(chip => [chip.dataset.attackChip,chip]));
     let next = 0;
     const rows = () => [...list.children];
@@ -83,7 +84,7 @@ export function bindAttackBuilder(root) {
 
     function addRow() {
         if (rows().length >= maxAttacks) return;
-        const row = template.content.firstElementChild.cloneNode(true);
+        const row = template.cloneNode(true);
         row.dataset.attackRow = String(++next);
         list.append(row);
         sync();
@@ -110,8 +111,8 @@ export function bindAttackBuilder(root) {
         if (event.isTrusted) event.target.focus();
     });
     builder.addEventListener("dragstart",event=>{
-        const chip = event.target.closest("[data-attack-chip]");
-        if (!chip || !event.dataTransfer || event.target.matches("select,option")) return;
+        const chip = event.target.closest("[data-attack-chip-handle]")?.closest("[data-attack-chip]");
+        if (!chip || !event.dataTransfer) return;
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData(chipMime,chip.dataset.attackChip);
     });
