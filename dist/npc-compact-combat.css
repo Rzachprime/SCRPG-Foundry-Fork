@@ -110,6 +110,9 @@
     color:var(--npc-comic-ink);
     font:700 .76rem/1.14 var(--npc-comic-copy);
     letter-spacing:normal;
+    padding:.08rem .25rem;
+    border-radius:.15rem;
+    background:var(--npc-comic-tint);
 }
 .scrpg-npc .npc-product-sheet :is(.npc-product-abilities,.npc-compact-actions,.npc-compact-tray,.npc-compact-chip-builder) {
     border-color:var(--npc-comic-edge);
@@ -128,7 +131,7 @@
 .scrpg-npc .npc-product-sheet :is(.npc-compact-action-icons button,.npc-compact-chip-inputs button,
     .npc-compact-chip-inputs input[type="number"],.npc-compact-save .npc-buttons button,.npc-product-abilities .npc-buttons button) {
     border:1px solid var(--npc-comic-edge);
-    background:var(--npc-comic-fade);
+    background:var(--npc-comic-quiet-fade);
     color:var(--npc-comic-ink);
 }
 .scrpg-npc .npc-product-sheet :is([data-npc-chip-action="boost"],.npc-compact-chip.is-boost) {
@@ -149,6 +152,10 @@
     --npc-comic-strip: radial-gradient(circle at 1px 1px,var(--npc-comic-dot) .78px,transparent 1.03px) 0 0/5px 5px,
         linear-gradient(105deg,var(--npc-comic-a),var(--npc-comic-b));
     --npc-comic-fade: linear-gradient(105deg,transparent 20%,var(--npc-comic-b) 87%), var(--npc-comic-strip);
+    /* Fine print sits on a lower-contrast dot layer. Leave headlines on the original ink. */
+    --npc-comic-quiet-fade: linear-gradient(90deg,transparent,var(--npc-comic-b) 100%),
+        radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--npc-comic-dot) 38%,transparent) .64px,transparent .92px) 0 0/5px 5px,
+        linear-gradient(105deg,var(--npc-comic-a),var(--npc-comic-b));
 }
 .scrpg-npc .npc-product-sheet :is(.npc-page-toggle button,.npc-compact-chip-inputs button,
     .npc-compact-save .npc-buttons button,.npc-product-abilities .npc-buttons button) {
@@ -158,16 +165,8 @@
 }
 .scrpg-npc .npc-product-sheet .npc-compact-chip {
     border-color:var(--npc-comic-edge);
-    background:var(--npc-comic-fade);
+    background:var(--npc-comic-quiet-fade);
     color:var(--npc-comic-ink);
-}
-.scrpg-npc .npc-product-sheet .npc-compact-chip b {
-    display:inline-block;
-    background:var(--npc-comic-strip);
-    border:1px solid var(--npc-comic-edge);
-    padding:0 .18rem;
-    font:700 .8rem/1.18 var(--npc-comic-copy);
-    font-variant-numeric:tabular-nums;
 }
 .scrpg-npc .npc-product-sheet .npc-product-abilities .npc-entry > strong {
     display:inline-block;

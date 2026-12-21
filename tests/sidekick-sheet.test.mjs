@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import {readFile,readdir} from "node:fs/promises";
+import {readFile,readdir,mkdtemp,writeFile,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {pathToFileURL} from "node:url";
+import {promisify} from "node:util";
+import {execFile} from "node:child_process";
 import {createRequire} from "node:module";
 import {join} from "node:path";
 import {test} from "node:test";
@@ -115,4 +119,34 @@ test("v14 Handlebars renders Sidekick Overview and Combat through the real sheet
     assert.doesNotMatch(combat,/name="system.commandedAction"|name="system.knockedOut"/);
     sheet.actor.system.knockedOut=true;
     assert.doesNotMatch(template({...await sheet.getData({}),productBack:true}),/data-npc-action="roll-(action|ability)"/);
+});
+
+test("Sidekick combat keeps its bold headers but quiets halftone under small controls",
+    {skip:!appRoot||!process.env.SCRPG_CHROMIUM_PATH,timeout:10000},async()=>{
+    const hb=createRequire(join(appRoot,"package.json"))("handlebars").create();
+    hb.registerHelper({eq:(a,b)=>a===b,scrpgDieLabel:d=>d,checked:()=>""});
+    for(const name of await readdir(href("templates/partials/")))hb.registerPartial("systems/scrpg/templates/partials/"+name,await readFile(href("templates/partials/"+name),"utf8"));
+    const actor=actorFixture();
+    actor.system.active=true;
+    actor.getFlag=(_scope,key)=>key==="npcCombatChips" ? {self:[{id:"chip",tray:"action",label:"Cover the team",value:2,persistent:true}]} : undefined;
+    const sheet=new SCRPGSidekickSheet(actor);
+    const markup=hb.compile(await readFile(href(sheet.template.replace("systems/scrpg/","")),"utf8"))({...await sheet.getData({}),productBack:true});
+    const manifest=JSON.parse(await readFile(href("system.json"),"utf8"));
+    const styles=manifest.styles.map(p=>'<link rel="stylesheet" href="'+href(p).href+'">').join("");
+    const html='<!doctype html><meta charset="utf-8">'+styles+'<main class="scrpg-npc" style="width:440px">'+markup+'</main>'+
+        '<output id="results">waiting</output><script>addEventListener("load",()=>{'+
+        'const style=s=>getComputedStyle(document.querySelector(s));'+
+        'const heading=style(".npc-compact-tray h4"),chip=style(".npc-compact-chip"),small=style(".npc-compact-tray h4 small");'+
+        'const ok=heading.backgroundImage.includes("radial-gradient")&&heading.fontFamily.includes("Bangers")&&'+
+        'chip.backgroundImage.includes("0.64px")&&chip.backgroundImage.includes("radial-gradient")&&'+
+        'heading.backgroundImage.includes("0.78px")&&chip.color==="rgb(39, 35, 42)"&&small.backgroundColor!=="rgba(0, 0, 0, 0)";'+
+        'document.getElementById("results").textContent=ok?"OK":[heading.backgroundImage,chip.backgroundImage,chip.color,small.backgroundColor].join(";");});</script>';
+    const dir=await mkdtemp(join(tmpdir(),"scrpg-sidekick-print-"));
+    try{
+        const file=join(dir,"fixture.html");
+        await writeFile(file,html);
+        const {stdout}=await promisify(execFile)(process.env.SCRPG_CHROMIUM_PATH,["--headless","--disable-gpu","--no-first-run",
+            "--dump-dom","--virtual-time-budget=4000",pathToFileURL(file).href],{timeout:7500});
+        assert.equal(stdout.match(/<output id="results">([^<]*)<\/output>/)?.[1],"OK");
+    }finally{await rm(dir,{recursive:true,force:true});}
 });
