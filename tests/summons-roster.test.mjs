@@ -220,7 +220,7 @@ test("the real Summon sheet accepts inline commands without a separately open so
     Object.defineProperty(sheet,"form",{get(){throw Error("Source form is closed");}});
     assert.equal(await sheet.runRosterCombat("roll-action",{action:"Boost"}),false);
     await sheet.runRosterCombat("roll-action",{action:"Attack"});
-    assert.deepEqual(rollCalls,[{formula:"d8",speaker:{actor:source.id},flavor:"Attack"}]);
+    assert.deepEqual(rollCalls,[{formula:"d8",speaker:{actor:source.id},flags:{scrpg:{comicChat:true}},flavor:"Attack"}]);
     await sheet.runRosterCombat("save",{damage:"3",twice:true});
     assert.deepEqual(updates,[{"flags.scrpg.npcCombatChips.self":[],"system.dieType":"d6","system.knockedOut":false}]);
     assert.match(rollCalls[1].formula,/2d8kh \+ 2/);
