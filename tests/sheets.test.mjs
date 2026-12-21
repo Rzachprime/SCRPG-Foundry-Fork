@@ -364,6 +364,25 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     assert.match(split(standardBeta,"powerabilities"), /scrpg-combat-portrait[\s\S]+scrpg-health-summary/);
     assert.match(split(standardBeta,"powerabilities"), /scrpg-combat-principles[\s\S]+Protection/);
     assert.doesNotMatch(split(standardBeta,"auxiliary"), /scrpg-hero-aux-combat/);
+    const modularSystem={...standardSystem,modular:true,powerless:true,mode:"green2"};
+    const defaultFlight=fixtureItem("power","Gliding",{aux:"main",dieType:"d12"},"Gliding");
+    const defaultGuard=fixtureItem("power","Armor",{aux:"main",dieType:"d8"},"Armor");
+    const principle=fixtureItem("ability","Principle of Protection",{aux:"green",type:"A",gameText:"Overcome."},"Principle");
+    principle.flags={scrpg:{category:"Principle of Protection"}};
+    const modularActor={...actor,system:modularSystem,items:[...items,defaultFlight,defaultGuard,principle],
+        flags:{scrpg:{powerlessPowers:{d6:"Gliding",d10:"Armor"},powerlessSelectedPower:"Gliding"}}};
+    for (layout of ["book","beta","classic"]) {
+        const powerless=split(render(await new CharacterSheet(modularActor).getData({})),"auxiliary");
+        assert.match(powerless,/data-powerless-select="Gliding" aria-pressed="true"/);
+        assert.match(powerless,/data-powerless-assign="d6"[\s\S]+value="Gliding" selected/);
+        assert.match(powerless,/combined-roll[\s\S]+Gliding[\s\S]+d6/);
+        const guard=powerless.split('data-item-id="Principle"')[1]?.split('data-item-id=')[0];
+        assert.match(guard,/data-hero-effect-roll="ability"/);
+        const flare=powerless.split('data-item-id="GuidingFlare0001"')[1]?.split('data-item-id=')[0];
+        assert.doesNotMatch(flare,/data-hero-effect-roll="ability"/);
+        assert.match(flare,/Powerless[\s\S]+roll-item/);
+    }
+    layout="beta";
     const limited = render(await new CharacterSheet({...actor, limited:true, isOwner:false}).getData({}));
     assert.doesNotMatch(limited, /data-tab="(?:powerabilities|auxiliary|summons)"|scrpg-combat-portrait/);
     layout = "book";

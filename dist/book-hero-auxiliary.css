@@ -259,3 +259,18 @@
     .SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-settings-grid { grid-template-columns: minmax(0,1fr); }
     .SCRPG.sheet.actor .scrpg-book-aux .scrpg-aux-setting + .scrpg-aux-setting { border-inline-start: 0; border-top: 1px solid var(--aux-fine); }
 }
+
+.scrpg-powerless-setup {
+    padding:.55rem;
+    margin-block-end:.5rem;
+}
+.scrpg-powerless-choices {
+    display:flex;
+    flex-wrap:wrap;
+    gap:.6rem;
+}
+.scrpg-powerless-choices label {
+    display:grid;
+    flex:1 1 10rem;
+    gap:.2rem;
+}

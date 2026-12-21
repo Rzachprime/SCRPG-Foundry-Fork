@@ -54,10 +54,10 @@
                         <a title='{{localize "SCRPG.button.rollPower"}}' class="roll-power">
                             <i class="fas fa-dice"></i>
                         </a>
-                        <a title='{{localize "SCRPG.button.addNew"}}' class="item-create" data-type="power"
+                        {{#unless @root.heroPowerless.active}}<a title='{{localize "SCRPG.button.addNew"}}' class="item-create" data-type="power"
                             data-aux="{{actor.system.mode}}">
                             <i class="fas fa-plus"></i>
-                        </a>
+                        </a>{{/unless}}
                     </div>
                 </div>
             </td>
@@ -71,10 +71,10 @@
                         <a title='{{localize "SCRPG.button.rollPower"}}' class="roll-power">
                             <i class="fas fa-dice"></i>
                         </a>
-                        <a title='{{localize "SCRPG.button.addNew"}}' class="item-create" data-type="power"
+                        {{#unless @root.heroPowerless.active}}<a title='{{localize "SCRPG.button.addNew"}}' class="item-create" data-type="power"
                             data-aux="{{actor.system.mode}}">
                             <i class="fas fa-plus"></i>
-                        </a>
+                        </a>{{/unless}}
                     </div>
                 </div>
             </td>
@@ -92,10 +92,10 @@
                         <a title='{{localize "SCRPG.button.rollPower"}}' class="roll-quality">
                             <i class="fas fa-dice"></i>
                         </a>
-                        <a title='{{localize "SCRPG.button.addNew"}}' class="item-create" data-type="power"
+                        {{#unless @root.heroPowerless.active}}<a title='{{localize "SCRPG.button.addNew"}}' class="item-create" data-type="power"
                             data-aux="{{actor.system.mode}}">
                             <i class="fas fa-plus"></i>
-                        </a>
+                        </a>{{/unless}}
                     </div>
                 </div>
             </td>
@@ -183,6 +183,11 @@
             {{else}}
             <td class="top-align">
                 <div class="power-list item-list" data-hero-creation-trait-type="power">
+                    {{#if @root.heroPowerless.active}}
+                    {{#each @root.heroPowerless.powerRows}}
+                    <button type="button" data-powerless-select="{{id}}" aria-pressed="{{selected}}" {{#unless @root.heroPowerless.editable}}disabled{{/unless}}>{{name}} {{scrpgDieLabel die @root.heroSheetStyled}}</button>
+                    {{/each}}
+                    {{else}}
                     {{!-- Displays all powers --}}
                     {{!-- Powers can be clicked to set them to the main roll --}}
                     {{#each actor.power as |power id|}}
@@ -194,12 +199,18 @@
                     </a>
                     {{/if}}
                     {{/each}}
+                    {{/if}}
                 </div>
             </td>
             {{/if}}
             {{else}}
             <td class="top-align">
                 <div class="power-list item-list" data-hero-creation-trait-type="power">
+                    {{#if @root.heroPowerless.active}}
+                    {{#each @root.heroPowerless.powerRows}}
+                    <button type="button" data-powerless-select="{{id}}" aria-pressed="{{selected}}" {{#unless @root.heroPowerless.editable}}disabled{{/unless}}>{{name}} {{scrpgDieLabel die @root.heroSheetStyled}}</button>
+                    {{/each}}
+                    {{else}}
                     {{!-- Displays all powers --}}
                     {{!-- Powers can be clicked to set them to the main roll --}}
                     {{#each actor.power as |power id|}}
@@ -211,6 +222,7 @@
                     </a>
                     {{/if}}
                     {{/each}}
+                    {{/if}}
                 </div>
             </td>
             {{/if}}
@@ -221,6 +233,11 @@
             {{#if (eq actor.system.poweredMode true)}}
             <td class="top-align">
                 <div class="power-list item-list" data-hero-creation-trait-type="power">
+                    {{#if @root.heroPowerless.active}}
+                    {{#each @root.heroPowerless.powerRows}}
+                    <button type="button" data-powerless-select="{{id}}" aria-pressed="{{selected}}" {{#unless @root.heroPowerless.editable}}disabled{{/unless}}>{{name}} {{scrpgDieLabel die @root.heroSheetStyled}}</button>
+                    {{/each}}
+                    {{else}}
                     {{!-- Displays all powers --}}
                     {{!-- Powers can be clicked to set them to the main roll --}}
                     {{#each actor.power as |power id|}}
@@ -232,6 +249,7 @@
                     </a>
                     {{/if}}
                     {{/each}}
+                    {{/if}}
                 </div>
             </td>
             {{else}}
@@ -319,11 +337,14 @@
                 {{else}}
                 {{localize "SCRPG.powerquality.power"}}:
                 {{/if}}</b>
+            {{#if @root.heroPowerless.active}}
+            {{#if @root.heroPowerless.selected}}{{@root.heroPowerless.selected.name}} {{scrpgDieLabel @root.heroPowerless.selected.die @root.heroSheetStyled}}{{else}}Choose a Power{{/if}}
+            {{else}}
             {{#if (eq actor.system.firstDieName "N/A")}}{{localize "SCRPG.sheet.newItem"}}
             {{else}}
             {{actor.system.firstDieName}}
             {{/if}}
-            {{scrpgDieLabel actor.system.firstDie (eq heroSheetLayout "book")}}</p>
+            {{scrpgDieLabel actor.system.firstDie (eq heroSheetLayout "book")}}{{/if}}</p>
         {{!-- Current selected quality and die type --}}
         <p><b>{{#if (eq actor.system.dividedPsyche true)}}
                 {{#if (eq actor.system.civilianMode true)}}

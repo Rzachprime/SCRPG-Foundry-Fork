@@ -1,4 +1,5 @@
 import {heroAddAllModifierUpdates} from "../hero-roll-modifiers.js";
+import {bindPowerlessControls,isPowerlessMode,POWERLESS_NOTICE,powerlessAbilityAllowed,powerlessSelectedPower,powerlessView,preserveDefaultPowerSelection} from "../hero-powerless.js";
 import {createInherentBoost,inherentBoostSetup} from "../inherent-boost.js";
 import {bindOutTraits,heroOutView,postHeroOut,replaceHeroOut,rollHeroOut} from "../hero-out.js";
 import {bindEnvironmentSheet,prepareEnvironmentView} from "./environment-sheet.js";
@@ -76,6 +77,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             data.heroBasicActions = BASIC_ACTIONS.map(name=>({name,key:name.toLowerCase(),legacyIcon:legacyIcons[name]}));
             const layout = game.settings.get("scrpg", "heroSheetLayout");
             data.heroSheetLayout = ["book", "beta", "classic"].includes(layout) ? layout : "book";
+            data.heroPowerless=powerlessView(this);
             data.heroOut={...await heroOutView(this.actor),editable:this.isEditable && this.actor.isOwner};
             data.heroCanEditVital = this.isEditable && this.actor.isOwner;
             data.heroVital = this.actor.system.ascendingDamage
@@ -164,6 +166,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             else if (i.type === 'ability') {
                 if (this.actor.type === "hero") {
                     i.inherentBoost=inherentBoostSetup(i);
+                    i.powerlessBlocked=!powerlessAbilityAllowed(this.actor,i);
                     i.hasTraitBindings = traitBindingTags(i.system.gameText).length > 0;
                     i.isCustomHeroAbility = isCustomHeroAbility(this.actor.items.get?.(i._id ?? i.id) ?? i);
                 }
@@ -193,6 +196,10 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             column("power", dividedPsyche && civilianMode ? "quality" : "power"),
             column("quality", dividedPsyche && poweredMode ? "power" : "quality")
         ];
+        if (data.heroPowerless?.active) {
+            data.bookTraitColumns[0] = {...column("power","power"),powerlessColumn:true,
+                traits:data.heroPowerless.powerRows.map(({id,name,die,selected})=>({_id:id,name,selected,system:{dieType:die}}))};
+        }
         data.bookStatusDice = ["green", "yellow", "red"].map(zone => {
             const key = dividedStatus && !poweredMode ? "civilian" + zone[0].toUpperCase() + zone.slice(1) : zone;
             return {zone, label: "SCRPG.scene." + zone, rating: statusDie[key]};
@@ -432,6 +439,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         if (this.actor.type==="hero") {
             bindDividedAuxFilters(html);
             bindDividedControls(this,html);
+            bindPowerlessControls(this,html);
             html.find("[data-hero-open-aux-combat]").on("click",event=>{
                 event.preventDefault();
                 this.activateTab("auxiliary",{group:"primary"});
@@ -523,7 +531,8 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
                 const button=event.currentTarget;
                 const item=this.actor.items.get(button.closest(".item")?.dataset.itemId);
                 void createInherentBoost(this.actor,item).then(result=>{
-                    if (result.reason==="hasBonus") ui.notifications.info("This Ability only creates a Boost if you have no bonuses.");
+                    if (result.reason==="powerless") ui.notifications.warn(POWERLESS_NOTICE);
+                    else if (result.reason==="hasBonus") ui.notifications.info("This Ability only creates a Boost if you have no bonuses.");
                     else if (result.created) ui.notifications.info(item.name+" +"+result.amount+" added to Available Bonuses.");
                 }).catch(error=>ui.notifications.warn(error.message??error));
             });
@@ -737,6 +746,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         }
         const item = this.actor.items.get(button.closest(".item")?.dataset.itemId);
         if (item?.type!=="ability" || item.system.type !== "A") return;
+        if (!powerlessAbilityAllowed(this.actor,item)) return ui.notifications.warn(POWERLESS_NOTICE);
         const fingerprint=abilityAutomationFingerprint(item);
         const plan = abilityAutomationPlan(item,parseAbilityEffects);
         const effectKinds=[...new Set([...effectKindsForAbility(item),...(plan?.effects ?? []).map(effect=>effect.kind)])];
@@ -747,6 +757,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             const pool = plan && plan.die!=="pool" ? await singleAbilityPool(this.actor,item,plan,()=>heroCurrentFormPool(this.actor))
                 : form ? await boundHeroFormPool(this.actor,item,form,plan) : await boundAbilityPool(this.actor,item,null,plan);
             if (!pool || plan && !pool.abilityPlan) return;
+            if (!powerlessAbilityAllowed(this.actor,item)) return ui.notifications.warn(POWERLESS_NOTICE);
             if (this.actor.items.get(item.id)!==item || abilityAutomationFingerprint(item)!==fingerprint) {
                 return ui.notifications.warn("The Ability changed while you chose the dice. Try the roll again.");
             }
@@ -1002,6 +1013,11 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     //Rolls just the power die
     _onRollPower(event) {
         event.preventDefault();
+        if (isPowerlessMode(this.actor)) {
+            const power=powerlessSelectedPower(this.actor);
+            if (!power) return ui.notifications.warn("Choose a configured Powerless Mode Power before rolling.");
+            return dice.SingleCheck(power.die,"power",power.name,this.actor);
+        }
         //dice type and name of power
         let roll = this.actor.system.firstDie;
         let rollType = "power";
@@ -1236,7 +1252,9 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         event.preventDefault();
         let element = event.currentTarget;
         let powers = [];
+        const keepPower=preserveDefaultPowerSelection(this.actor,element.dataset.aux);
         this.actor.update({ "system.mode": element.dataset.aux });
+        if (keepPower) return;
         powers = this.actor.items.filter(it => it.type == "power");
         powers.forEach(oe => oe.update({ 'system.selected': false }));
         this.actor.update({ "system.firstDie": "d4" });
@@ -1244,6 +1262,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     }
 
     _onChangeMode(event) {
+        if (preserveDefaultPowerSelection(this.actor,event.target.value)) return;
         let powers = [];
         powers = this.actor.items.filter(it => it.type == "power");
         powers.forEach(oe => oe.update({ 'system.selected': false }));

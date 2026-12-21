@@ -1,3 +1,5 @@
+import {powerlessAbilityAllowed} from "./hero-powerless.js";
+
 const pending=new WeakSet();
 
 export function inherentBoostSetup(item) {
@@ -13,6 +15,7 @@ export function inherentBoostSetup(item) {
 export async function createInherentBoost(actor,item) {
     if (actor?.type!=="hero" || !actor.isOwner || actor.pack || !item?.id ||
         actor.items.get(item.id)!==item || item.isOwner===false) return {reason:"unavailable"};
+    if (!powerlessAbilityAllowed(actor,item)) return {reason:"powerless"};
     const setup=inherentBoostSetup(item);
     if (!setup) return {reason:"unavailable"};
     if (pending.has(actor)) return {reason:"busy"};

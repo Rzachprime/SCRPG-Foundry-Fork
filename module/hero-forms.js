@@ -1,3 +1,5 @@
+import {isPowerlessMode,powerlessPowerRows,powerlessTraitRating} from "./hero-powerless.js";
+
 export const SPLIT_FORM_GROUPS = Object.freeze(["shared","civilian","heroic"]);
 const DIVIDED = new Set(["dividedPsyche","splitForm"]);
 const LEGAL_DIE = /^d(?:4|6|8|10|12)$/;
@@ -50,7 +52,8 @@ export function heroFormMechanics(actor) {
         : modular ? "modular" : "standard";
     const slotTypes = !mechanic ? [] : mechanic==="dividedPsyche"
         ? (form==="civilian" ? ["quality","quality"] : ["power","power"]) : [...SLOT_KEYS];
-    return {mechanic,form,mode,divided,suppressedDivided,conflict,conflicts,configured:Boolean(mechanic),slotTypes,
+    const powerlessPowers=isPowerlessMode(actor) ? powerlessPowerRows(actor) : null;
+    return {mechanic,form,mode,divided,powerlessPowers,suppressedDivided,conflict,conflicts,configured:Boolean(mechanic),slotTypes,
         separateStatus:divided && system.dividedStatus===true};
 }
 
@@ -99,6 +102,7 @@ export function canAssignHeroFormTrait(actor,item,group) {
 
 function activeInForm(item,state) {
     if (!isTrait(item) || !state.configured) return false;
+    if (state.powerlessPowers && item.type==="power") return state.powerlessPowers.length===2 && state.powerlessPowers.some(row=>row.id===docId(item));
     if (state.mechanic==="dividedPsyche") return item.type===state.slotTypes[0];
     if (state.mechanic==="splitForm") {
         const group=heroFormTraitGroup(item);
@@ -118,7 +122,7 @@ export function heroFormRollTraits(actor) {
     const active=traits.filter(item=>activeInForm(item,state));
     const inactive=traits.filter(item=>!activeInForm(item,state));
     const slots=state.slotTypes.map((type,index)=>({
-        key:SLOT_KEYS[index],type,traits:active.filter(item=>item.type===type && LEGAL_DIE.test(item.system?.dieType))
+        key:SLOT_KEYS[index],type,traits:active.filter(item=>item.type===type && LEGAL_DIE.test(powerlessTraitRating(actor,item)))
     }));
     return {...state,slots,active,inactive,splitReady:state.mechanic==="splitForm" ? heroFormTraitGroups(actor).splitReady : null};
 }

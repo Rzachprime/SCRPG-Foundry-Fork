@@ -1,3 +1,21 @@
+{{#if heroPowerless.enabled}}
+<section class="box-border scrpg-powerless-setup" aria-label="Powerless Mode Powers">
+    <h3 class="section-name">Powerless Mode</h3>
+    <p>Choose two distinct Default Mode Powers to retain. Their assigned d6 and d10 apply only in Powerless Mode.</p>
+    {{#if heroPowerless.active}}<p role="status">{{heroPowerless.notice}}</p>{{/if}}
+    {{#unless heroPowerless.ready}}<p role="status">Assign both Powers before rolling in Powerless Mode.</p>{{/unless}}
+    <div class="scrpg-powerless-choices">
+        {{#each heroPowerless.slots}}
+        <label>Power at {{die}}
+            <select data-powerless-assign="{{die}}" data-scrpg-local {{#unless @root.heroPowerless.editable}}disabled{{/unless}}>
+                <option value="">Choose a Default Mode Power</option>
+                {{#each options}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+            </select>
+        </label>
+        {{/each}}
+    </div>
+</section>
+{{/if}}
 {{#if (eq heroSheetLayout "book")}}
 {{#*inline "bookAuxMode"}}
 <section class="scrpg-aux-mode scrpg-aux-mode-{{tier}}">
@@ -26,7 +44,9 @@
     </header>
     {{#if (lookup actor.system.modeDisplayed mode)}}
     <div class="scrpg-aux-mode-body">
+        {{#unless (and (eq mode "green2") @root.heroPowerless.enabled)}}
         {{> "systems/scrpg/templates/partials/auxiliarypowers.hbs" mode=mode}}
+        {{/unless}}
         <section class="scrpg-aux-mode-description">
             <h4>{{localize "SCRPG.abilities.description"}}</h4>
             {{editor description target=descriptionField button=true editable=editable}}

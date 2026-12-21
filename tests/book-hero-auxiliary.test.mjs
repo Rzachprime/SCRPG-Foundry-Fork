@@ -24,6 +24,7 @@ test("Book Auxiliary renders native archetype, mode, trait and divided-status ho
     await import(source("SCRPG.js"));
     hb.registerHelper("localize",localize);
     hb.registerHelper("eq",(left,right)=>left===right);
+    hb.registerHelper('and',(...values)=>values.slice(0,-1).every(Boolean));
     hb.registerHelper("or",(...options)=>options.slice(0,-1).some(Boolean));
     hb.registerHelper("checked",value=>value?"checked":"");
     hb.registerHelper("selectOptions",(choices,{hash:{selected}})=>new hb.SafeString(Object.entries(choices)

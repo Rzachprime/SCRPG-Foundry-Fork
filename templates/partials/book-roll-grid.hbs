@@ -13,9 +13,9 @@
                             <i class="fas fa-dice" aria-hidden="true"></i>
                         </button>
                         {{/unless}}
-                        <button type="button" class="item-create" data-type="{{type}}" data-aux="{{mode}}" aria-label="{{localize "SCRPG.button.addNew"}} {{localize title}}">
+                        {{#unless powerlessColumn}}<button type="button" class="item-create" data-type="{{type}}" data-aux="{{mode}}" aria-label="{{localize "SCRPG.button.addNew"}} {{localize title}}">
                             <i class="fas fa-plus" aria-hidden="true"></i>
-                        </button>
+                        </button>{{/unless}}
                     </div>
                     {{/if}}
                 </div>
@@ -28,12 +28,15 @@
                     {{#if @root.heroDivided.editable}}
                     <button type="button" class="scrpg-book-trait-name" data-divided-trait-select="{{../formSlot}}" data-trait-id="{{_id}}" aria-pressed="{{selected}}">{{name}}</button>
                     {{else}}<span class="scrpg-book-trait-name">{{name}}</span>{{/if}}
+                    {{else if ../powerlessColumn}}
+                    {{#if @root.heroPowerless.editable}}<button type="button" class="scrpg-book-trait-name" data-powerless-select="{{_id}}" aria-pressed="{{selected}}">{{name}}</button>
+                    {{else}}<span class="scrpg-book-trait-name">{{name}}</span>{{/if}}
                     {{else if @root.bookCanEdit}}
                     <button type="button" class="scrpg-book-trait-name set-{{../slot}}" title="{{localize "SCRPG.button.addToRoll"}}" aria-pressed="{{#if (eq system.selected ../slot)}}true{{else}}false{{/if}}">{{name}}</button>
                     {{else}}
                     <span class="scrpg-book-trait-name">{{name}}</span>
                     {{/if}}
-                    {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=system.dieType label=name itemId=_id allowEdit=@root.bookCanEdit}}
+                    {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=system.dieType label=name itemId=_id allowEdit=(and @root.bookCanEdit (not ../powerlessColumn))}}
                 </div>
                 {{/each}}
             </div>

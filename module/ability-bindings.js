@@ -1,3 +1,4 @@
+import {POWERLESS_NOTICE,powerlessAbilityAllowed,powerlessTraitRating} from "./hero-powerless.js";
 import {abilityChoiceFields,settleAbilityEffects} from "./ability-automation.js";
 const tags = {
     "power": ["power","power"],
@@ -190,6 +191,7 @@ export async function boundAbilityPool(actor, ability, fallback = null, plan = n
 
 /** Alternate forms supply the allowed trait type(s), live IDs and Status, never mutate shared selections. */
 export async function boundHeroFormPool(actor, ability, form, plan = null) {
+    if (!powerlessAbilityAllowed(actor,ability)) { ui.notifications.warn(POWERLESS_NOTICE); return null; }
     if (!canChange(actor,ability) || !form?.roster.configured || form.slots.length!==2) {
         ui.notifications.warn("Set a valid active identity or mode before rolling."); return null;
     }
@@ -247,7 +249,7 @@ export async function boundHeroFormPool(actor, ability, form, plan = null) {
     }
     const items=picks.map(id=>actor.items.get(id));
     const status={name:actor.system.thirdDieName,die:actor.system.thirdDie};
-    const dice=[...items.map(item=>item?.system.dieType),status.die];
+    const dice=[...items.map(item=>powerlessTraitRating(actor,item)),status.die];
     if (!dice.every(die=>diePattern.test(die))) {ui.notifications.warn("Set the current Status die before rolling."); return null;}
     if (repairs.length) await ability.update({"system.traitBindings":combined});
     return {formula:"{"+dice.join(",")+"}",names:[...items.map(item=>item.name),status.name],...(plan ? {abilityPlan:settleAbilityEffects(plan,result)} : {})};
@@ -255,6 +257,7 @@ export async function boundHeroFormPool(actor, ability, form, plan = null) {
 
 /** Explicit one-die exceptions never add the other two pool dice. */
 export async function singleAbilityPool(actor,ability,plan,currentForm,statusOverride) {
+    if (!powerlessAbilityAllowed(actor,ability)) { ui.notifications.warn(POWERLESS_NOTICE); return null; }
     if (!canChange(actor,ability) || !plan || plan.die==="pool") return null;
     const dieSource=plan.die;
     const beginForm=currentForm?.();
@@ -276,6 +279,7 @@ export async function singleAbilityPool(actor,ability,plan,currentForm,statusOve
         ui.notifications.warn("The bound trait is unavailable in this form."); return null;
     }
     const options=bound.length ? [...new Map(bound.map(item=>[item.id,item])).values()] : active;
+    if (!options.length && beginForm?.roster.powerlessPowers && dieSource==="power") { ui.notifications.warn("Configure both Powerless Mode Powers before rolling."); return null; }
     if (!options.length) return {formula:"d4",names:["Untrained "+itemTypeNames[dieSource]],abilityPlan:plan};
     let selected=options.length===1 ? options[0].id : null;
     if (!selected) {
@@ -288,5 +292,6 @@ export async function singleAbilityPool(actor,ability,plan,currentForm,statusOve
     const latest=currentForm?.();
     if (latest?.roster.mechanic!==beginForm?.roster.mechanic || latest?.roster.form!==beginForm?.roster.form || latest?.roster.mode!==beginForm?.roster.mode) return null;
     const item=available(latest).find(candidate=>candidate.id===selected);
-    return item ? {formula:item.system.dieType,names:[item.name],abilityPlan:plan} : null;
+    const die=powerlessTraitRating(actor,item);
+    return item && die ? {formula:die,names:[item.name],abilityPlan:plan} : null;
 }

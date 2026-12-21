@@ -1,3 +1,4 @@
+import {isPowerlessMode,powerlessSelectedPower} from "../hero-powerless.js";
 import {canAssignHeroFormTrait,heroFormAbilityKind,heroFormMechanics,heroFormRollTraits,
     heroFormSlotSelection,heroFormTraitGroup,heroFormTraitGroups} from "../hero-forms.js";
 import {sceneStatusUpdate} from "../scene.js";
@@ -15,7 +16,7 @@ const usesMechanic=item=>Object.hasOwn(FORM_CHOICES,item);
 function savedPicks(actor,roster) {
     if (roster.divided) return actor.flags?.scrpg?.dividedRollPicks?.[roster.form] ?? {};
     const items = Array.from(actor.items?.values?.() ?? actor.items ?? []);
-    return {first:items.find(item=>item.system?.selected==="power")?.id,
+    return {first:isPowerlessMode(actor) ? powerlessSelectedPower(actor)?.id : items.find(item=>item.system?.selected==="power")?.id,
         second:items.find(item=>item.system?.selected==="quality")?.id};
 }
 function option(item,selectedId) {
@@ -79,6 +80,13 @@ export function heroCurrentFormPool(actor) {
 
 export function basicDividedPool(actor) {
     const scope=heroCurrentFormPool(actor);
+    if (isPowerlessMode(actor)) {
+        const power=powerlessSelectedPower(actor);
+        if (!power) { warn("Configure two different Default Mode Powers and select one before rolling in Powerless Mode."); return null; }
+        const dice=[power.die,actor.system.secondDie,actor.system.thirdDie];
+        if (!dice.every(die=>/^(?:d4|d6|d8|d10|d12)$/.test(die ?? ""))) { warn("Set the Quality and Status dice before rolling."); return null; }
+        return {formula:"{"+dice.join(",")+"}",names:[power.name,actor.system.secondDieName,actor.system.thirdDieName]};
+    }
     if (!scope?.roster.divided) return {};
     const grade=heroFormSlotSelection(actor,savedPicks(actor,scope.roster));
     if (scope.roster.conflict || !grade.valid) {

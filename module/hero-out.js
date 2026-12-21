@@ -1,3 +1,4 @@
+import {isPowerlessMode,POWERLESS_NOTICE} from "./hero-powerless.js";
 import {traitBindingTags} from "./ability-bindings.js";
 import {decorateTraitText} from "./sheets/ability-text.js";
 
@@ -92,7 +93,7 @@ export async function heroOutView(actor) {
     template.innerHTML=renderText;
     decorateTraitText(template.content,new Map([...bound].map(([k,v])=>[k,v.name])));
     return {hasText:true,html:template.innerHTML,hasTags:Boolean(tags.length),
-        editable:editable(actor),canRoll:Boolean(instruction && (instruction.kind==="trait" || detail ||
+        editable:editable(actor),canRoll:!isPowerlessMode(actor) && Boolean(instruction && (instruction.kind==="trait" || detail ||
             instruction.kind==="named" && namedTraits(actor,instruction.name).length)),
         die:diePattern.test(detail?.die) ? detail.die.toLowerCase() : null};
 }
@@ -162,6 +163,7 @@ export async function postHeroOut(actor) {
 
 export async function rollHeroOut(actor,{message=null}={}) {
     if (!editable(actor)) return null;
+    if (isPowerlessMode(actor)) { ui.notifications.warn(POWERLESS_NOTICE); return null; }
     const source=textOf(actor);
     if (message && message.getFlag("scrpg","outAbilityCard")?.revision!==revision(source)) {
         ui.notifications.warn("This Out ability has changed. Post it again from the Hero sheet.");
@@ -190,7 +192,7 @@ export async function rollHeroOut(actor,{message=null}={}) {
             detail=itemDie(namedTraits(actor,instruction.name).find(item=>item.id===picked.trait));
         }
     }
-    if (!editable(actor) || textOf(actor)!==source) return null;
+    if (!editable(actor) || isPowerlessMode(actor) || textOf(actor)!==source) return null;
     if (!diePattern.test(detail?.die)) {
         ui.notifications.warn("The die for this Out ability isn’t available. Resolve it from the game text.");
         return null;
