@@ -36,9 +36,9 @@
                     <h3>{{localize "SCRPG.powerquality.qualities"}}</h3>
                     <div class="buttons">
                         {{!-- buttons for rolling just quality die and creating new quality --}}
-                        <a title='{{localize "SCRPG.button.rollQuality"}}' class="roll-power">
+                        <button type="button" title='{{localize "SCRPG.button.rollQuality"}}' class="roll-power" aria-label=\'{{localize "SCRPG.button.rollQuality"}}\'>
                             <i class="fas fa-dice"></i>
-                        </a>
+                        </button>
                         <a title='{{localize "SCRPG.button.addNew"}}' class="item-create" data-type="quality">
                             <i class="fas fa-plus"></i>
                         </a>
@@ -51,9 +51,9 @@
                     <h3>{{localize "SCRPG.powerquality.powers"}}</h3>
                     <div class="buttons">
                         {{!-- buttons for rolling just power die and creating new power --}}
-                        <a title='{{localize "SCRPG.button.rollPower"}}' class="roll-power">
+                        <button type="button" title='{{localize "SCRPG.button.rollPower"}}' class="roll-power" aria-label=\'{{localize "SCRPG.button.rollPower"}}\'>
                             <i class="fas fa-dice"></i>
-                        </a>
+                        </button>
                         {{#unless @root.heroPowerless.active}}<a title='{{localize "SCRPG.button.addNew"}}' class="item-create" data-type="power"
                             data-aux="{{actor.system.mode}}">
                             <i class="fas fa-plus"></i>
@@ -68,9 +68,9 @@
                     <h3>{{localize "SCRPG.powerquality.powers"}}</h3>
                     <div class="buttons">
                         {{!-- buttons for rolling just power die and creating new power --}}
-                        <a title='{{localize "SCRPG.button.rollPower"}}' class="roll-power">
+                        <button type="button" title='{{localize "SCRPG.button.rollPower"}}' class="roll-power" aria-label=\'{{localize "SCRPG.button.rollPower"}}\'>
                             <i class="fas fa-dice"></i>
-                        </a>
+                        </button>
                         {{#unless @root.heroPowerless.active}}<a title='{{localize "SCRPG.button.addNew"}}' class="item-create" data-type="power"
                             data-aux="{{actor.system.mode}}">
                             <i class="fas fa-plus"></i>
@@ -89,9 +89,9 @@
                     <h3>{{localize "SCRPG.powerquality.powers"}}</h3>
                     <div class="buttons">
                         {{!-- buttons for rolling just power die and creating new power --}}
-                        <a title='{{localize "SCRPG.button.rollPower"}}' class="roll-quality">
+                        <button type="button" title='{{localize "SCRPG.button.rollPower"}}' class="roll-quality" aria-label=\'{{localize "SCRPG.button.rollPower"}}\'>
                             <i class="fas fa-dice"></i>
-                        </a>
+                        </button>
                         {{#unless @root.heroPowerless.active}}<a title='{{localize "SCRPG.button.addNew"}}' class="item-create" data-type="power"
                             data-aux="{{actor.system.mode}}">
                             <i class="fas fa-plus"></i>
@@ -105,9 +105,9 @@
                     <h3>{{localize "SCRPG.powerquality.qualities"}}</h3>
                     <div class="buttons">
                         {{!-- buttons for rolling just quality die and creating new quality --}}
-                        <a title='{{localize "SCRPG.button.rollQuality"}}' class="roll-quality">
+                        <button type="button" title='{{localize "SCRPG.button.rollQuality"}}' class="roll-quality" aria-label=\'{{localize "SCRPG.button.rollQuality"}}\'>
                             <i class="fas fa-dice"></i>
-                        </a>
+                        </button>
                         <a title='{{localize "SCRPG.button.addNew"}}' class="item-create" data-type="quality">
                             <i class="fas fa-plus"></i>
                         </a>
@@ -121,9 +121,9 @@
                     <h3>{{localize "SCRPG.powerquality.qualities"}}</h3>
                     <div class="buttons">
                         {{!-- buttons for rolling just quality die and creating new quality --}}
-                        <a title='{{localize "SCRPG.button.rollQuality"}}' class="roll-quality">
+                        <button type="button" title='{{localize "SCRPG.button.rollQuality"}}' class="roll-quality" aria-label=\'{{localize "SCRPG.button.rollQuality"}}\'>
                             <i class="fas fa-dice"></i>
-                        </a>
+                        </button>
                         <a title='{{localize "SCRPG.button.addNew"}}' class="item-create" data-type="quality">
                             <i class="fas fa-plus"></i>
                         </a>
@@ -139,9 +139,9 @@
                     <h3>{{localize "SCRPG.powerquality.statusDice"}}</h3>
                     <div class="buttons">
                         {{!-- buttons for rolling just status die --}}
-                        <a title='{{localize "SCRPG.button.rollStatus"}}' class="roll-status">
+                        <button type="button" title='{{localize "SCRPG.button.rollStatus"}}' class="roll-status" aria-label=\'{{localize "SCRPG.button.rollStatus"}}\'>
                             <i class="fas fa-dice"></i>
-                        </a>
+                        </button>
                         {{!-- button for adding new status type for villains --}}
                         {{#if (eq actor.type "villain")}}
                         <a title='{{localize "SCRPG.button.addNew"}}' class="item-create" data-type="villainStatus">
@@ -172,11 +172,10 @@
                     {{!-- Displays all qualities --}}
                     {{!-- Qualities can be clicked to set them to the main roll --}}
                     {{#each actor.quality as |quality id|}}
-                    <a class="quality-item item set-power {{#if (eq quality.system.selected 'power')}}quality-item-selected{{/if}}"
-                        title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{quality._id}}">
-                        <div class="name">{{name}}</div>
-                        <div class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
-                    </a>
+                    <button type="button" class="quality-item item set-power {{#if (eq quality.system.selected 'power')}}quality-item-selected{{/if}}" title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{quality._id}}" aria-pressed="{{#if (eq quality.system.selected 'power')}}true{{else}}false{{/if}}" {{#unless @root.heroCanEditVital}}disabled{{/unless}}>
+                        <span class="name">{{name}}</span>
+                        <span class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</span>
+                    </button>
                     {{/each}}
                 </div>
             </td>
@@ -192,11 +191,10 @@
                     {{!-- Powers can be clicked to set them to the main roll --}}
                     {{#each actor.power as |power id|}}
                     {{#if (eq power.system.aux ../actor.system.mode)}}
-                    <a class="power-item item set-power {{#if (eq power.system.selected 'power')}}power-item-selected{{/if}}"
-                        title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{power._id}}">
-                        <div class="name">{{name}}</div>
-                        <div class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
-                    </a>
+                    <button type="button" class="power-item item set-power {{#if (eq power.system.selected 'power')}}power-item-selected{{/if}}" title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{power._id}}" aria-pressed="{{#if (eq power.system.selected 'power')}}true{{else}}false{{/if}}" {{#unless @root.heroCanEditVital}}disabled{{/unless}}>
+                        <span class="name">{{name}}</span>
+                        <span class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</span>
+                    </button>
                     {{/if}}
                     {{/each}}
                     {{/if}}
@@ -215,11 +213,10 @@
                     {{!-- Powers can be clicked to set them to the main roll --}}
                     {{#each actor.power as |power id|}}
                     {{#if (eq power.system.aux ../actor.system.mode)}}
-                    <a class="power-item item set-power {{#if (eq power.system.selected 'power')}}power-item-selected{{/if}}"
-                        title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{power._id}}">
-                        <div class="name">{{name}}</div>
-                        <div class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
-                    </a>
+                    <button type="button" class="power-item item set-power {{#if (eq power.system.selected 'power')}}power-item-selected{{/if}}" title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{power._id}}" aria-pressed="{{#if (eq power.system.selected 'power')}}true{{else}}false{{/if}}" {{#unless @root.heroCanEditVital}}disabled{{/unless}}>
+                        <span class="name">{{name}}</span>
+                        <span class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</span>
+                    </button>
                     {{/if}}
                     {{/each}}
                     {{/if}}
@@ -242,11 +239,10 @@
                     {{!-- Powers can be clicked to set them to the main roll --}}
                     {{#each actor.power as |power id|}}
                     {{#if (eq power.system.aux ../actor.system.mode)}}
-                    <a class="power-item item set-quality  {{#if (eq power.system.selected 'quality')}}power-item-selected{{/if}}"
-                        title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{power._id}}">
-                        <div class="name">{{name}}</div>
-                        <div class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
-                    </a>
+                    <button type="button" class="power-item item set-quality  {{#if (eq power.system.selected 'quality')}}power-item-selected{{/if}}" title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{power._id}}" aria-pressed="{{#if (eq power.system.selected 'quality')}}true{{else}}false{{/if}}" {{#unless @root.heroCanEditVital}}disabled{{/unless}}>
+                        <span class="name">{{name}}</span>
+                        <span class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</span>
+                    </button>
                     {{/if}}
                     {{/each}}
                     {{/if}}
@@ -258,11 +254,10 @@
                     {{!-- Displays all qualities --}}
                     {{!-- Qualities can be clicked to set them to the main roll --}}
                     {{#each actor.quality as |quality id|}}
-                    <a class="quality-item item set-quality {{#if (eq quality.system.selected 'quality')}}quality-item-selected{{/if}}"
-                        title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{quality._id}}">
-                        <div class="name">{{name}}</div>
-                        <div class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
-                    </a>
+                    <button type="button" class="quality-item item set-quality {{#if (eq quality.system.selected 'quality')}}quality-item-selected{{/if}}" title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{quality._id}}" aria-pressed="{{#if (eq quality.system.selected 'quality')}}true{{else}}false{{/if}}" {{#unless @root.heroCanEditVital}}disabled{{/unless}}>
+                        <span class="name">{{name}}</span>
+                        <span class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</span>
+                    </button>
                     {{/each}}
                 </div>
             </td>
@@ -273,11 +268,10 @@
                     {{!-- Displays all qualities --}}
                     {{!-- Qualities can be clicked to set them to the main roll --}}
                     {{#each actor.quality as |quality id|}}
-                    <a class="quality-item item set-quality  {{#if (eq quality.system.selected 'quality')}}quality-item-selected{{/if}}"
-                        title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{quality._id}}">
-                        <div class="name">{{name}}</div>
-                        <div class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</div>
-                    </a>
+                    <button type="button" class="quality-item item set-quality  {{#if (eq quality.system.selected 'quality')}}quality-item-selected{{/if}}" title='{{localize "SCRPG.button.addToRoll"}}' data-item-id="{{quality._id}}" aria-pressed="{{#if (eq quality.system.selected 'quality')}}true{{else}}false{{/if}}" {{#unless @root.heroCanEditVital}}disabled{{/unless}}>
+                        <span class="name">{{name}}</span>
+                        <span class="center" data-hero-creation-trait-die>{{scrpgDieLabel system.dieType @root.heroSheetStyled}}</span>
+                    </button>
                     {{/each}}
                 </div>
             </td>
@@ -340,11 +334,7 @@
             {{#if @root.heroPowerless.active}}
             {{#if @root.heroPowerless.selected}}{{@root.heroPowerless.selected.name}} {{scrpgDieLabel @root.heroPowerless.selected.die @root.heroSheetStyled}}{{else}}Choose a Power{{/if}}
             {{else}}
-            {{#if (eq actor.system.firstDieName "N/A")}}{{localize "SCRPG.sheet.newItem"}}
-            {{else}}
-            {{actor.system.firstDieName}}
-            {{/if}}
-            {{scrpgDieLabel actor.system.firstDie (eq heroSheetLayout "book")}}{{/if}}</p>
+            {{#if @root.heroRollTraits.first}}{{@root.heroRollTraits.first.name}} {{scrpgDieLabel @root.heroRollTraits.first.die @root.heroSheetStyled}}{{else}}Choose a trait{{/if}}{{/if}}</p>
         {{!-- Current selected quality and die type --}}
         <p><b>{{#if (eq actor.system.dividedPsyche true)}}
                 {{#if (eq actor.system.civilianMode true)}}
@@ -355,11 +345,7 @@
                 {{else}}
                 {{localize "SCRPG.powerquality.quality"}}:
                 {{/if}}</b>
-            {{#if (eq actor.system.secondDieName "N/A")}}{{localize "SCRPG.sheet.newItem"}}
-            {{else}}
-            {{actor.system.secondDieName}}
-            {{/if}}
-            {{scrpgDieLabel actor.system.secondDie (eq heroSheetLayout "book")}}</p>
+            {{#if @root.heroRollTraits.second}}{{@root.heroRollTraits.second.name}} {{scrpgDieLabel @root.heroRollTraits.second.die @root.heroSheetStyled}}{{else}}Choose a trait{{/if}}</p>
         {{!-- Current selected status and die type--}}
         <p><b> {{localize "SCRPG.powerquality.status"}}:</b>
             {{#if (eq actor.system.thirdDieName "N/A")}}{{localize "SCRPG.sheet.newItem"}}
@@ -370,8 +356,8 @@
             {{#if (eq this.actor.type "villain")}}{{actor.system.thirdDieName}}{{/if}}
             {{/if}}
             {{scrpgDieLabel actor.system.thirdDie (eq heroSheetLayout "book")}}</p>
-        <a title='{{localize "SCRPG.button.rollMain"}}' class="make-roll">
+        <button type="button" title='{{localize "SCRPG.button.rollMain"}}' class="make-roll" aria-label=\'{{localize "SCRPG.button.rollMain"}}\'>
             <i class="fas fa-dice"></i>
-        </a>
+        </button>
     </div>
 </section>

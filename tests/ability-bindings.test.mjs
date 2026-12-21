@@ -182,6 +182,67 @@ test("cancelling or forging a choice does not roll or save a binding",async()=>{
     assert.deepEqual(item.system.traitBindings,[]);
 });
 
+test("sheet selection rolls the current trait IDs, then rejects an old die after deletion",async()=>{
+    const {actor,sheet}=fixture("<p>Defend an ally.</p>");
+    const warnings=[];
+    const oldWarning=ui.notifications.warn;
+    const oldConfirm=foundry.applications.api.DialogV2.confirm;
+    try {
+        ui.notifications.warn=msg=>warnings.push(msg);
+        foundry.applications.api.DialogV2.confirm=async()=>true;
+        actor.update=async patch=>{actor.flags={scrpg:{heroRollPicks:patch["flags.scrpg.heroRollPicks"]}};return actor;};
+        actor.deleteEmbeddedDocuments=async (name,ids)=>{
+            assert.equal(name,"Item");
+            return ids.map(id=>actor.items.splice(actor.items.findIndex(i=>i.id===id),1)[0]);
+        };
+        await sheet._onSetPower(itemEvent(power2.id));
+        await sheet._onSetQuality(itemEvent(quality1.id));
+        assert.deepEqual(actor.flags.scrpg.heroRollPicks,{first:power2.id,second:quality1.id});
+        await sheet._onMakeRoll(itemEvent());
+        assert.equal(messages[0].formula,"{d12,d10,d6}");
+        assert.deepEqual(messages[0].names,[power2.name,quality1.name,"Green"]);
+
+        actor.items[1]={...power2,name:"Retconned Power",system:{dieType:"d8"}};
+        await sheet._onMakeRoll(itemEvent());
+        await sheet._onRollPower(itemEvent());
+        assert.equal(messages[1].formula,"{d8,d10,d6}");
+        assert.equal(messages[1].names[0],"Retconned Power");
+        assert.equal(messages[2].formula,"d8");
+        assert.equal(actor.system.firstDie,"d4","legacy snapshot is not changed or read");
+
+        await sheet._confirmItemDelete(power2.id);
+        actor.items.push({...power1,id:"NewPower00000001",name:"Retconned Power",system:{dieType:"d8",selected:"power"}});
+        await sheet._onMakeRoll(itemEvent());
+        await sheet._onRollPower(itemEvent());
+        assert.equal(messages.length,3,"do not silently substitute a same-name Item or its selected legacy flag");
+        assert.equal(warnings.length,2);
+        await sheet._onSetPower(itemEvent(power1.id));
+        await sheet._onMakeRoll(itemEvent());
+        assert.equal(messages[3].formula,"{d8,d10,d6}");
+        await sheet._onSetPower(itemEvent(power1.id));
+        await sheet._onMakeRoll(itemEvent());
+        assert.equal(actor.flags.scrpg.heroRollPicks.first,"");
+        assert.equal(messages.length,4,"a second click clears the slot");
+    } finally {
+        ui.notifications.warn=oldWarning;
+        foundry.applications.api.DialogV2.confirm=oldConfirm;
+    }
+});
+
+test("legacy selection requires a unique owned Item and cannot restore cached ratings",async()=>{
+    const {actor,sheet}=fixture();
+    actor.items[0]={...power1,system:{...power1.system,selected:"power"}};
+    actor.items[2]={...quality1,system:{...quality1.system,selected:"quality"}};
+    await sheet._onMakeRoll(itemEvent());
+    assert.equal(messages[0].formula,"{d8,d10,d6}");
+    actor.items[1]={...power2,system:{...power2.system,selected:"power"}};
+    await sheet._onMakeRoll(itemEvent());
+    assert.equal(messages.length,1,"ambiguous legacy selections require an explicit choice");
+    actor.items[0].system.aux="green1";
+    await sheet._onMakeRoll(itemEvent());
+    assert.equal(messages[1].formula,"{d12,d10,d6}","off-mode Power cannot win a legacy selection");
+});
+
 test("installed Foundry model round-trips a binding using a Document ID", {skip:!process.env.FOUNDRY_APP_ROOT}, async()=>{
     const native=await import(pathToFileURL(join(process.env.FOUNDRY_APP_ROOT,"common","server.mjs")).href);
     const {Item}=createDataModels(native);

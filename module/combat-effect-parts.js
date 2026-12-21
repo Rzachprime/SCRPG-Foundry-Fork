@@ -1,4 +1,4 @@
-import {attackModifiers,bindAttackBuilder,effectBuilderModifiers,effectRowLabels,initialAttackModifierRows} from "./combat-attack-builder.js";
+import {bindAttackBuilder,effectBuilderModifiers,effectRowLabels,initialAttackModifierRows,validEffectDice} from "./combat-attack-builder.js";
 
 export const DAMAGE_PARTS=Object.freeze([
     {key:"primary",label:"Primary",rank:"mid",primary:true,enabled:true},
@@ -17,14 +17,16 @@ const validAmount=amount=>Number.isSafeInteger(amount) && amount>=0 && amount<=1
 const slotChecked=value=>value===true || value==="on" || value==="true";
 
 export function combatEffectDraftView(draft,kindNames,current) {
-    if (!Array.isArray(draft?.kinds) || !Array.isArray(draft.ranked) ||
-        draft.ranked.length!==3 || !draft.ranked.every(n=>Number.isInteger(n) && n>=1 && n<=12)) return null;
+    if (!Array.isArray(draft?.kinds) || !validEffectDice(draft.ranked)) return null;
+    const oneDie=draft.ranked.length===1;
     const allowed=[...new Set(draft.kinds)].filter(kind=>typeof kind==="string" && Object.hasOwn(kindNames,kind));
     if (!allowed.length) return null;
     const kind=allowed.includes(current?.kind) ? current.kind : allowed[0];
     const rowKinds=Object.entries(effectRowLabels).map(([value,label])=>({value,label,selected:value===allowed[0]}));
-    const ranks=diceRanks.map((rank,index)=>({...rank,amount:draft.ranked[index]}));
-    const modifiers=effectBuilderModifiers(draft);
+    const ranks=(oneDie ? [{value:"result",label:"Result"}] : diceRanks)
+        .map((rank,index)=>({...rank,amount:draft.ranked[index],defaultRank:rank.value==="mid" || oneDie}));
+    const required=new Set(draft.requiredModifierIds ?? []);
+    const modifiers=effectBuilderModifiers(draft).map(mod=>({...mod,required:required.has(mod.id)}));
     const initialRows=initialAttackModifierRows(draft.modifiers,draft.selectedModifierIds,draft.borneExtraAttacks);
     const initialKinds=initialRows.map(()=>allowed[0]);
     const sceneMods=modifiers.filter(mod=>mod.action);
@@ -41,17 +43,19 @@ export function combatEffectDraftView(draft,kindNames,current) {
     const selected = new Set(initialRows.flat());
     const selectedModifiers=modifiers.filter(modifier=>selected.has(modifier.id));
     const modifierTotal=selectedModifiers.reduce((sum,modifier)=>sum+modifier.value,0);
-    const adjustedMid=Math.max(0,draft.ranked[1]+modifierTotal);
+    const base=draft.ranked[oneDie ? 0 : 1];
+    const adjustedMid=Math.max(0,base+modifierTotal);
     const compound=allowed.length>1;
-    const modifierInput=compound ? draft.ranked[1] : adjustedMid;
+    const modifierInput=compound ? base : adjustedMid;
     const defaultModifier=modifierInput>=12 ? 4 : modifierInput>=8 ? 3 : modifierInput>=4 ? 2 : modifierInput>0 ? 1 : 0;
     const initialDamage=kind==="damage" && current?.kind === kind ? current.amount : adjustedMid;
     const bounded = Number.isSafeInteger(draft.borneExtraAttacks) && draft.borneExtraAttacks>11;
+    const builderOnly=Boolean(draft.commitId || oneDie || required.size || sceneMods.length);
     return {kind,kinds:allowed.map(value=>({value,label:kindNames[value],selected:value===kind})),
-        ranks,rowKinds,initialEffectKind:allowed[0],attackMode:(sceneMods.length || !["damage","boost","hinder"].includes(kind) || compound || draft.attackBuilder || (selected.size && kind==="damage")) ? "builder" : "single",
+        ranks,rowKinds,initialEffectKind:allowed[0],builderOnly,tracked:Boolean(draft.commitId),attackMode:(builderOnly || !["damage","boost","hinder"].includes(kind) || compound || draft.attackBuilder || (selected.size && kind==="damage")) ? "builder" : "single",
         modifiers, selectedModifiers, modifierTotal, compound,hasSceneMods:sceneMods.length>0, initialModifierRows:JSON.stringify(initialRows), initialEffectKinds:JSON.stringify(initialKinds),
         attackCountTruncated:bounded,singleAmount:initialDamage,
-        damageParts:DAMAGE_PARTS.map(part=>({...part,
+        damageParts:oneDie ? [] : DAMAGE_PARTS.map(part=>({...part,
             amount:part.primary ? initialDamage : ranks.find(rank=>rank.value===part.rank).amount,
             ranks:ranks.map(rank=>({...rank,selected:rank.value===part.rank}))})),
         label:current?.label ?? draft.label ?? "",modifierAmount:kind!=="damage" ? current?.amount ?? defaultModifier : defaultModifier,
@@ -97,7 +101,7 @@ export function bindCombatEffectEditor(element) {
     }
     function sync() {
         const damageKind=choice.value==="damage";
-        const manualAllowed=!mode.hasAttribute("data-scene-builder-only") && (damageKind || choice.value==="boost" || choice.value==="hinder");
+        const manualAllowed=!mode.hasAttribute("data-effect-builder-only") && (damageKind || choice.value==="boost" || choice.value==="hinder");
         for (const option of mode.options) option.disabled=option.value==="single" ? !manualAllowed : option.value==="multiple" && (!damageKind || !manualAllowed);
         if (!manualAllowed || (!damageKind && mode.value==="multiple")) mode.value="builder";
         const building=mode.value==="builder";

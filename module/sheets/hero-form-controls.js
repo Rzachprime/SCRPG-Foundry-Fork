@@ -1,6 +1,7 @@
 import {isPowerlessMode,powerlessSelectedPower} from "../hero-powerless.js";
 import {canAssignHeroFormTrait,heroFormAbilityKind,heroFormMechanics,heroFormRollTraits,
     heroFormSlotSelection,heroFormTraitGroup,heroFormTraitGroups} from "../hero-forms.js";
+import {HERO_DIE,heroRollPicks,selectedHeroRollTrait} from "../hero-roll-traits.js";
 import {sceneStatusUpdate} from "../scene.js";
 
 const FORM_CHOICES=Object.freeze({dividedPsyche:"Divided Psyche",splitForm:"Split Form"});
@@ -15,9 +16,8 @@ const usesMechanic=item=>Object.hasOwn(FORM_CHOICES,item);
 
 function savedPicks(actor,roster) {
     if (roster.divided) return actor.flags?.scrpg?.dividedRollPicks?.[roster.form] ?? {};
-    const items = Array.from(actor.items?.values?.() ?? actor.items ?? []);
-    return {first:isPowerlessMode(actor) ? powerlessSelectedPower(actor)?.id : items.find(item=>item.system?.selected==="power")?.id,
-        second:items.find(item=>item.system?.selected==="quality")?.id};
+    const picks=heroRollPicks(actor);
+    return isPowerlessMode(actor) ? {...picks,first:powerlessSelectedPower(actor)?.id} : picks;
 }
 function option(item,selectedId) {
     return {id:idOf(item),name:item.name,die:item.system.dieType,selected:idOf(item)===selectedId};
@@ -84,9 +84,10 @@ export function basicDividedPool(actor) {
     if (isPowerlessMode(actor)) {
         const power=powerlessSelectedPower(actor);
         if (!power) { warn("Configure two different Default Mode Powers and select one before rolling in Powerless Mode."); return null; }
-        const dice=[power.die,actor.system.secondDie,actor.system.thirdDie];
-        if (!dice.every(die=>/^(?:d4|d6|d8|d10|d12)$/.test(die ?? ""))) { warn("Set the Quality and Status dice before rolling."); return null; }
-        return {formula:"{"+dice.join(",")+"}",names:[power.name,actor.system.secondDieName,actor.system.thirdDieName]};
+        const quality=selectedHeroRollTrait(actor,"second");
+        const dice=[power.die,quality?.system.dieType,actor.system.thirdDie];
+        if (!dice.every(die=>HERO_DIE.test(die))) { warn("Choose an available Quality and set the Status die before rolling."); return null; }
+        return {formula:"{"+dice.join(",")+"}",names:[power.name,quality.name,actor.system.thirdDieName]};
     }
     if (!scope?.roster.divided) return {};
     const grade=heroFormSlotSelection(actor,savedPicks(actor,scope.roster));

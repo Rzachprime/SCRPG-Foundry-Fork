@@ -1,4 +1,5 @@
 import {POWERLESS_NOTICE,powerlessAbilityAllowed,powerlessTraitRating} from "./hero-powerless.js";
+import {selectedHeroRollTrait} from "./hero-roll-traits.js";
 import {abilityChoiceFields,settleAbilityEffects} from "./ability-automation.js";
 const tags = {
     "power": ["power","power"],
@@ -43,6 +44,11 @@ export function traitBindingTags(gameText) {
 function traits(actor, kind) {
     return (actor.items?.filter(i => (i.type === kind || kind === "either" && (i.type === "power" || i.type === "quality"))
         && i.id && diePattern.test(i.system?.dieType)) ?? []);
+}
+
+function activeTraitId(actor, kind) {
+    if (actor.type==="villain") return actor.system[kind+"RowId"];
+    return selectedHeroRollTrait(actor,kind==="power" ? "first" : "second")?.id;
 }
 
 function findTrait(actor, kind, id) {
@@ -147,7 +153,7 @@ export async function boundAbilityPool(actor, ability, fallback = null, plan = n
     for (const kind of kinds) {
         const explicit = [...new Set(combined.map(b=>findTrait(actor,kind,b.itemId)).filter(Boolean))];
         const options = explicit.length ? explicit : traits(actor,kind);
-        const active = options.filter(i=>actor.type==="villain" ? i.id===actor.system[kind+"RowId"] : i.system.selected===kind);
+        const active = options.filter(i=>i.id===activeTraitId(actor,kind));
         if (options.length===1) choices[kind]=options[0].id;
         else if (!explicit.length && active.length===1) choices[kind]=active[0].id;
         else if (options.length) unresolved.push({key:kind,label:itemTypeNames[kind],options});
@@ -173,9 +179,13 @@ export async function boundAbilityPool(actor, ability, fallback = null, plan = n
     }
     if (repairs.length) await ability.update({"system.traitBindings":combined});
     const {firstDie,secondDie,thirdDie,firstDieName,secondDieName,thirdDieName} = actor.system;
-    const defaults = fallback ?? [
-        {name:firstDieName,die:firstDie},{name:secondDieName,die:secondDie},{name:thirdDieName,die:thirdDie}
-    ];
+    const live=slot=>{
+        const item=selectedHeroRollTrait(actor,slot);
+        return {name:item?.name,die:item?.system.dieType};
+    };
+    const defaults=fallback ?? (actor.type==="hero"
+        ? [live("first"),live("second"),{name:thirdDieName,die:thirdDie}]
+        : [{name:firstDieName,die:firstDie},{name:secondDieName,die:secondDie},{name:thirdDieName,die:thirdDie}]);
     const resolved = defaults.map((role,index)=>({
         name:picked[index]?.name ?? role.name,
         die:picked[index]?.system.dieType ?? role.die
@@ -284,7 +294,7 @@ export async function singleAbilityPool(actor,ability,plan,currentForm,statusOve
     let selected=options.length===1 ? options[0].id : null;
     if (!selected) {
         const result=await selections("Roll One Die","Only the chosen "+itemTypeNames[dieSource]+" die is rolled.",
-            [{key:"trait",label:itemTypeNames[dieSource],options,selected:options.find(item=>actor.type==="villain" ? item.id===actor.system[dieSource+"RowId"] : item.system.selected===dieSource)?.id}],
+            [{key:"trait",label:itemTypeNames[dieSource],options,selected:options.find(item=>item.id===activeTraitId(actor,dieSource) || beginForm?.slots.some(slot=>item.id===slot.selectedId))?.id}],
             {required:true,ok:"Roll"});
         selected=result?.trait;
     }

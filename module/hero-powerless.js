@@ -1,3 +1,5 @@
+import {selectedHeroRollTrait} from "./hero-roll-traits.js";
+
 const ratings = ["d6","d10"];
 const idOf = item => item?.id ?? item?._id;
 const itemsOf = actor => [...(actor?.items?.values?.() ?? actor?.items ?? [])];
@@ -8,7 +10,7 @@ export const POWERLESS_NOTICE = "Only Principle abilities can be used while Powe
 export const canConfigurePowerless = actor => actor?.type === "hero" && actor.system?.modular === true && actor.system.powerless === true;
 export const isPowerlessMode = actor => canConfigurePowerless(actor) && actor.system.mode === "green2";
 export const preserveDefaultPowerSelection = (actor,next) => canConfigurePowerless(actor) &&
-    (next==="green2" || isPowerlessMode(actor) && next==="main" && defaultPowers(actor).some(item=>item.system.selected==="power"));
+    (next==="green2" || isPowerlessMode(actor) && next==="main" && Boolean(selectedHeroRollTrait(actor,"first","main")));
 export const defaultPowers = actor => itemsOf(actor).filter(item=>item.type==="power" && (item.system?.aux || "main")==="main");
 
 export function powerlessPowerRows(actor) {

@@ -1,4 +1,5 @@
-import {effectsFromFields} from "./combat-attack-builder.js";
+import {effectCommitFromFields,effectRankKeys,effectsFromFields} from "./combat-attack-builder.js";
+import {commitEffectCard,effectCommitCard,effectModifierSnapshot,hasCommittedEffect,resolveEffectActor} from "./combat-effect-commit.js";
 import {sceneStatusUpdate} from "./scene.js";
 import {activeCompactDamageActor,npcDamageState,queueNpcDamage} from "./npcs/damage-inbox.js";
 import {bindCombatEffectEditor,combatEffectDraftView,damagePartLabel,damagePartsFromFields,validDamagePart} from "./combat-effect-parts.js";
@@ -147,7 +148,23 @@ function describe(effect) {
 export async function produceEffect(message,draft) {
     const canPost=()=>message.isContentVisible && (message.isAuthor || game.user.isGM);
     if (!canPost()) return;
-    const data=combatEffectDraftView(draft,kinds,validateCombatEffect(message.getFlag("scrpg","combatEffect")));
+    if (hasCommittedEffect(message,draft)) return ui.notifications.info("This roll already posted its effects.");
+    const actor=draft.commitId ? await resolveEffectActor(draft.actorUuid) : null;
+    if (draft.commitId && !actor) return ui.notifications.warn("You no longer control the character that rolled this effect.");
+    if (actor && effectCommitCard(message,draft)) {
+        const card=effectCommitCard(message,draft);
+        if (!card.getFlag("scrpg","pendingEffectCommit")) return ui.notifications.info("This roll already posted its effects.");
+        if (!await foundry.applications.api.DialogV2.confirm({window:{title:"Finish posting combat effect"},rejectClose:false,
+            content:"<p>Resume the original effect with its confirmed assignments? This will not create another card.</p>",
+            yes:{label:"Finish Posting"}}) || !canPost()) return;
+        return commitEffectCard({message,draft,actor});
+    }
+    const snapshot=actor && effectModifierSnapshot(actor,draft);
+    if (snapshot?.requiresChoice) return ui.notifications.warn(snapshot.requiresChoice<0 ?
+        "Choose one exclusive Hinder on the sheet, then reopen Post Effect." :
+        "Choose only one exclusive Boost on the sheet, then reopen Post Effect.");
+    const activeDraft=snapshot ? {...draft,...snapshot} : draft;
+    const data=combatEffectDraftView(activeDraft,kinds,validateCombatEffect(message.getFlag("scrpg","combatEffect")));
     if (!data) return;
     const content=await foundry.applications.handlebars.renderTemplate("systems/scrpg/templates/chat/combat-effect-editor.hbs",data);
     const result=await foundry.applications.api.DialogV2.input({
@@ -155,11 +172,18 @@ export async function produceEffect(message,draft) {
         position:{width:530},ok:{label:"Calculate & Post"},render:(_event,dialog)=>bindCombatEffectEditor(dialog.element)
     });
     if (!result || !canPost() || !data.kinds.some(option=>option.value===result.kind)) return;
-    if (data.hasSceneMods && result.attackMode!=="builder") return ui.notifications.warn("Use Effect Builder for a roll affected by Scene Mods.");
+    if (data.builderOnly && result.attackMode!=="builder") return ui.notifications.warn("Use Effect Builder for this roll.");
     const label=String(result.label || draft.label || kinds[result.kind]).trim().slice(0,100) || kinds[result.kind];
     const origin=originFor(message);
     if (result.attackMode === "builder") {
-        const effects = effectsFromFields(result,draft);
+        const enforceAssignments=actor || activeDraft.requiredModifierIds?.length;
+        const parsed=enforceAssignments ? effectCommitFromFields(result,activeDraft) : {rows:effectsFromFields(result,activeDraft)};
+        if (parsed.reason==="missing-hinders") {
+            const missing=new Set(parsed.missing);
+            const names=(snapshot?.modifiers ?? activeDraft.modifiers).filter(mod=>missing.has(mod.id)).map(mod=>mod.name);
+            return ui.notifications.warn("Assign each required Hinder before posting: "+names.join(", ")+".");
+        }
+        const effects=parsed.rows;
         if (!effects) return ui.notifications.warn("Choose an action, at least one die, and valid adjustments for every effect.");
         const rows = effects.map(({number,ranks,kind,amount,persistent,exclusive}) => {
             const suffix = " #"+number;
@@ -169,6 +193,8 @@ export async function produceEffect(message,draft) {
         });
         const heading = document.createElement("p");
         heading.textContent = label;
+        if (actor) return commitEffectCard({message,draft,actor,snapshot,rows,
+            modifierIds:parsed.modifierIds,content:heading.outerHTML});
         return foundry.documents.ChatMessage.create({content:heading.outerHTML,speaker:message.speaker,
             whisper:[...(message.whisper ?? [])],blind:message.blind,
             flags:{scrpg:{combatEffectRoll:origin,combatAttackRows:rows}}});
@@ -250,16 +276,18 @@ async function applyToTargets(message,effect,number) {
     for (const actor of targets) reportEffect(await applyTargetChatEffect(actor,message,number),actor);
 }
 
-const rankedDiceNames = ["max","mid","min"];
 const displayDieFaces = [4,6,8,10,12];
 export function attackDiceParts(ranks,faces) {
-    return Array.isArray(ranks) ? ranks.filter(rank=>rankedDiceNames.includes(rank)).map(rank=>{
-        const value=Array.isArray(faces) ? faces[rankedDiceNames.indexOf(rank)] : null;
+    const keys=effectRankKeys(faces);
+    return Array.isArray(ranks) ? ranks.filter(rank=>keys.includes(rank)).map(rank=>{
+        const value=Array.isArray(faces) ? faces[keys.indexOf(rank)] : null;
         return {rank,faces:displayDieFaces.includes(value) ? value : null};
     }) : [];
 }
 function appendAttackDice(container, ranks, dice) {
-    const parts=attackDiceParts(ranks,rankedDiceNames.map(rank=>Array.isArray(dice) ? dice.find(entry=>entry?.rank===rank)?.faces : null));
+    if (!Array.isArray(ranks)) return;
+    const keys=effectRankKeys(ranks.includes("result") ? [0] : []);
+    const parts=attackDiceParts(ranks,keys.map(rank=>Array.isArray(dice) ? dice.find(entry=>entry?.rank===rank)?.faces : null));
     parts.forEach(({rank,faces},index)=>{
         if (index) container.append(" + ");
         const label=document.createElement("span");
@@ -336,16 +364,18 @@ function renderEffect(message, html) {
         }
         controls.append(group);
     }
-    if (draft && (message.isAuthor || game.user.isGM)) {
+    const committed=draft && effectCommitCard(message,draft);
+    const unfinished=committed?.getFlag("scrpg","pendingEffectCommit");
+    if (draft && !hasCommittedEffect(message,draft) && (!committed || unfinished) && (message.isAuthor || game.user.isGM)) {
         const button=document.createElement("button");
         button.type="button";
         button.className="scrpg-comic-post";
-        button.textContent=effect ? "Post Adjusted Effect." : "Post Effect.";
+        button.textContent=unfinished ? "Finish Posting Effect" : effect ? "Post Adjusted Effect" : "Post Effect";
         button.addEventListener("click",()=>void produceEffect(message,draft).catch(error=>ui.notifications.warn(error.message)));
         controls.append(button);
     }
     const hint=document.createElement("small");
-    hint.textContent=rows.length ? "Drop applicable effects on a sheet you control. Resolve Defend and Overcome at the table. To adjust an effect, reopen Post Effect on the original roll." : effect ? "Drop on a sheet you control. For a reaction, post an adjusted effect before dropping." :
+    hint.textContent=rows.length ? "Drop applicable effects on a sheet you control. Resolve Defend and Overcome at the table." : effect ? "Drop on a sheet you control. For a reaction, post an adjusted effect before dropping." :
         "Use the ability text to determine what to post.";
     controls.append(hint);
     inside.append(controls);

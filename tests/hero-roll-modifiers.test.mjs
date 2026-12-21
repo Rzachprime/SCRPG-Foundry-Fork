@@ -21,7 +21,7 @@ test("bulk selects only available, eligible Items; requires a choice among exclu
  assert.deepEqual(ids(heroRollModifiers(items,{manualPenalties:true})),["one","pex2"]);
 });
 
-test("native TaskCheck snapshots the chosen and compulsory mods once; Post Effect receives unspent chips too",async()=>{
+test("native Basic Attack spends chosen and compulsory modifiers once and excludes unspent chips from adjustments",async()=>{
  let rendered, posted; const updates=[], deletions=[];
  globalThis.game={settings:{get:(_,key)=>key==="mod"}};
  globalThis.foundry={dice:{Roll:class {async evaluate(){return this;} dice=[{total:9,faces:10},{total:6,faces:8},{total:2,faces:6}]; async toMessage(data){posted=data;return {id:"test"};}}},
@@ -36,7 +36,7 @@ test("native TaskCheck snapshots the chosen and compulsory mods once; Post Effec
  const {combatEffectDraft:draft,combatEffect}=posted.flags.scrpg;
  const data=combatEffectDraftView(draft,{damage:"Damage"},combatEffect);
  assert.equal(data.singleAmount,6); assert.equal(data.attackMode,"builder");
- assert.equal(data.modifiers.length,4);
+ assert.equal(data.modifiers.length,3);
  assert.deepEqual(draft.rankedFaces,[10,8,6]);
  const [assigned]=JSON.parse(data.initialModifierRows);
  assert.deepEqual(assigned,["used","penalty","persistent"]);

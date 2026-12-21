@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFile, readdir, writeFile, mkdtemp, rm} from "node:fs/promises";
-import {execFile} from "node:child_process";
+import {execFile, spawn} from "node:child_process";
 import {promisify} from "node:util";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
@@ -406,6 +406,8 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     assert.equal(manyContext.bookAbilityBlanks.green.length, 0);
     assert.equal((render(manyContext).match(/data-item-id="GreenExtra/g) ?? []).length, 4);
 
+    if (process.env.SCRPG_CHROMIUM_PATH) await activateHeroControlsFromKeyboard(layoutMarkup);
+
     const writes = [];
     const recordUpdate = async update => writes.push(update);
     const itemMap = new Map(items.map(item => [item._id, {...item,update:recordUpdate}]));
@@ -416,9 +418,9 @@ test("complete Hero and item sheets render with v14 helpers and preserve selecti
     await owner._onBookDieChoice(choice({bookDie:"d4",bookZone:"green"}));
     assert.deepEqual(writes.pop(), {"system.statusDie.green":"d4","system.thirdDieName":"yellow","system.thirdDie":"d8"});
     await owner._onBookDieChoice(choice({bookDie:"d4",bookItemId:"LightControl"}));
-    assert.deepEqual(writes.splice(0), [{"system.dieType":"d4"},{"system.firstDie":"d4"}]);
+    assert.deepEqual(writes.splice(0), [{"system.dieType":"d4"}]);
     await owner._onBookDieChoice(choice({bookDie:"d12",bookItemId:"Engineering"}));
-    assert.deepEqual(writes.splice(0), [{"system.dieType":"d12"},{"system.secondDie":"d12"}]);
+    assert.deepEqual(writes.splice(0), [{"system.dieType":"d12"}]);
     await owner._onBookDieChoice(choice({bookDie:"d10",bookItemId:"Flight"}));
     assert.deepEqual(writes.splice(0), [{"system.dieType":"d10"}]);
     await owner._onBookDieChoice(choice({bookDie:"d20",bookZone:"yellow"}));
@@ -591,4 +593,60 @@ async function clickHeroCreationOnAllLayouts(layoutMarkup) {
             "--dump-dom","--virtual-time-budget=6000",pathToFileURL(path).href],{timeout:8000});
         assert.equal(stdout.match(/<output id="result">([^<]*)<\/output>/)?.[1],"OK");
     }finally{await rm(dir,{recursive:true,force:true});}
+}
+
+/** Test real native key activation without a local web server or opening the user's world. */
+async function activateHeroControlsFromKeyboard(layouts) {
+    const chrome=spawn(process.env.SCRPG_CHROMIUM_PATH,["--headless","--remote-debugging-pipe","about:blank"],
+        {stdio:["ignore","ignore","ignore","pipe","pipe"],windowsHide:true});
+    const replies=new Map();
+    let buffer="", next=0, sessionId;
+    const finish=error=>{
+        for (const {reject} of replies.values()) reject(error);
+        replies.clear();
+    };
+    chrome.once("error",finish);
+    chrome.once("exit",code=>finish(Error("Chromium exited: "+code)));
+    chrome.stdio[3].on("error",finish);
+    chrome.stdio[4].setEncoding("utf8").on("data",chunk=>{
+        buffer+=chunk;
+        const frames=buffer.split("\0");
+        buffer=frames.pop();
+        for(const frame of frames) {
+            const {id,result,error}=JSON.parse(frame);
+            const reply=replies.get(id);
+            if (!reply) continue;
+            replies.delete(id);
+            if (error) reply.reject(Error(error.message));
+            else reply.resolve(result);
+        }
+    });
+    const send=(method,params={})=>new Promise((resolve,reject)=>{
+        const id=++next;
+        replies.set(id,{resolve,reject});
+        chrome.stdio[3].write(JSON.stringify({id,method,params,sessionId})+"\0");
+    });
+    const evaluate=async expression=>(await send("Runtime.evaluate",{expression,returnByValue:true})).result.value;
+    const timer=setTimeout(()=>{finish(Error("Keyboard test timed out"));chrome.kill();},10000);
+    try {
+        const {targetInfos}=await send("Target.getTargets");
+        ({sessionId}=await send("Target.attachToTarget",{targetId:targetInfos.find(t=>t.type==="page").targetId,flatten:true}));
+        const {frameTree}=await send("Page.getFrameTree");
+        for(const [layout,markup] of Object.entries(layouts).filter(([name])=>name!=="unknown")) {
+            await send("Page.setDocumentContent",{frameId:frameTree.frame.id,html:markup});
+            for(const [selector,pressed,key,code,keyCode] of [
+                [".set-power","true","Enter","Enter",13],[".set-quality","true"," ","Space",32],
+                [".increase-health",null,"Enter","Enter",13],[".decrease-health",null," ","Space",32]
+            ]) {
+                const pick=await evaluate("(()=>{const b=document.querySelector("+JSON.stringify(".tab.auxiliary "+selector)+"); "+
+                    "b?.focus(); window.pressed=0;b?.addEventListener('click',()=>window.pressed++); "+
+                    "return [b?.tagName,document.activeElement===b,b?.getAttribute('aria-pressed'),b?.getAttribute('aria-label')];})()");
+                assert.deepEqual(pick?.slice(0,3),["BUTTON",true,pressed],layout+" "+selector);
+                if (pressed===null) assert.match(pick[3],/^(Increase|Decrease) health$/);
+                await send("Input.dispatchKeyEvent",{type:"keyDown",key,code,text:key==="Enter" ? "\r" : key,windowsVirtualKeyCode:keyCode});
+                await send("Input.dispatchKeyEvent",{type:"keyUp",key,code,windowsVirtualKeyCode:keyCode});
+                assert.equal(await evaluate("window.pressed"),1,layout+" "+selector+" should click via "+code);
+            }
+        }
+    } finally {clearTimeout(timer); chrome.kill();}
 }

@@ -148,15 +148,22 @@ test("the Scene sheet activates a dropped device once and does not advance a com
     const device=mock("challenge","Frozen Day");
     device.system={challengeType:"doomsday",requiredSuccesses:2,successes:0};
     globalThis.foundry={appv1:{sheets:{ActorSheet:class{}}}};
-    globalThis.game={user:{isGM:true},actors:[]};
-    globalThis.fromUuid=async uuid=>uuid===device.uuid ? device : null;
+    const hero=mock("hero","Local Hero"),outlier=mock("hero","Off Map Hero");
+    for (const actor of [hero,outlier]) {
+        actor.isOwner=true;
+        actor.system={wounds:{value:22},health:{yellowHigh:10,redHigh:4},statusDie:{yellow:"d8"}};
+        actor.updates=[];
+        actor.update=async patch=>actor.updates.push(patch);
+    }
+    globalThis.game={user:{isGM:true},actors:[hero,outlier]};
+    globalThis.fromUuid=async uuid=>[device,hero,outlier].find(candidate=>candidate.uuid===uuid);
     const {default:Sheet}=await import("../module/sheets/SCRPGCharacterSheet.js");
     globalThis.ui={notifications:{warn(){}}};
-    const system={activeInitiativeId:"",greenSpace:{setting:2,current:0},yellowSpace:{setting:2,current:0},
+    const system={activeInitiativeId:"",greenSpace:{setting:1,current:0},yellowSpace:{setting:2,current:0},
         redSpace:{setting:1,current:0},advancedDoomsdayIds:[]};
     const items=[];
     items.get=id=>items.find(item=>item.id===id);
-    items.push({id:"hero",type:"initiativeActor",system:{acted:false}});
+    items.push({id:"hero",type:"initiativeActor",system:{acted:false,actorUuid:hero.uuid}});
     const actor={...mock("scene","Current scene"),isOwner:true,system,items,
         createEmbeddedDocuments:async (_type,[entry])=>{
             const id=entry.name===device.name ? "device" : "scene-entry";
@@ -185,6 +192,8 @@ test("the Scene sheet activates a dropped device once and does not advance a com
     assert.equal(system.greenSpace.current,1);
     assert.equal(system.activeInitiativeId,"device");
     assert.equal(items.get("hero").system.acted,true);
+    assert.deepEqual(hero.updates,[{"system.scene":"yellow","system.thirdDieName":"yellow","system.thirdDie":"d8"}]);
+    assert.deepEqual(outlier.updates,[]);
     await sheet.setSceneParticipantActed("device",true);
     assert.equal(system.activeInitiativeId,"");
     assert.equal(system.initiativeStarted,true);
@@ -229,7 +238,10 @@ test("Scene and Adventure templates render linked sections and the selected diff
         {id:"environment",type:"initiativeActor",name:"Rising Water",system:{acted:true,actorUuid:docs[4].uuid}}];
     const resolve=async uuid=>[...docs,arena,hero].find(actor=>actor.uuid===uuid);
     const scene=renderScene({actor:arena,sceneTracker:sceneTrackerBands(arena.system),sceneDifficulty:"moderate",sceneGuide:sceneQuickReference("moderate",5),
-        roster:await encounterGroups(arena,resolve,{}),initiative:await readSceneInitiative(arena,resolve,{}),editable:true,gm:true});
+        roster:await encounterGroups(arena,resolve,{}),initiative:await readSceneInitiative(arena,resolve,{}),
+        sceneTrackerScope:{linked:true,mapName:"Viaduct Map",canUnlink:true},editable:true,gm:true});
+    assert.match(scene,/Initiative Heroes on Viaduct Map/);
+    assert.match(scene,/data-scene-status-map="unlink">Unlink Map/);
     assert.match(scene,/data-difficulty="moderate"/);
     assert.match(scene,/data-value="moderate"[\s\S]*scrpg-difficulty-badge" aria-hidden="true">Moderate/);
     assert.match(scene,/<option value="moderate" selected>/);
@@ -286,14 +298,18 @@ test("Scene sheet splash and number use the same atomic click handler and author
     const {default:Sheet}=await import("../module/sheets/SCRPGCharacterSheet.js");
     const before=globalThis.game;
     const old=globalThis.foundry;
+    const oldResolve=globalThis.fromUuid;
     const messages=[],writes=[],heroUpdates=[];
-    const actor={type:"scene",isOwner:true,system:{greenSpace:{setting:2,current:0},yellowSpace:{setting:0,current:0},redSpace:{setting:2,current:0}},
+    const hero={...mock("hero","Participant"),isOwner:true,system:{wounds:{value:20},
+        health:{yellowHigh:10,redHigh:4},statusDie:{green:"d10",red:"d6"}},async update(patch){heroUpdates.push(patch);}};
+    const offMap={...hero,uuid:"Actor.OffMap",update(){assert.fail("Must not update a non-participant");}};
+    const actor={type:"scene",isOwner:true,items:[{...initiativeEntry(hero),id:"participant"}],system:{greenSpace:{setting:2,current:0},yellowSpace:{setting:0,current:0},redSpace:{setting:2,current:0}},
         async update(patch){writes.push(patch); for(const [key,value] of Object.entries(patch)) {
             const [,band,field]=key.split(".");
             if(field) this.system[band][field]=value; else this.system[band]=value;
         }}};
-    globalThis.game={actors:[{type:"hero",isOwner:true,system:{wounds:{value:20},health:{yellowHigh:10,redHigh:4},statusDie:{green:"d10",red:"d6"}},
-        async update(patch){heroUpdates.push(patch);}}]};
+    globalThis.game={actors:[hero,offMap],user:{isGM:true}};
+    globalThis.fromUuid=async uuid=>[hero,offMap].find(candidate=>candidate.uuid===uuid);
     globalThis.foundry={...old,applications:{handlebars:{renderTemplate:async (_path,data)=>data}},
         documents:{ChatMessage:{getSpeaker:()=>({}),create:async data=>{messages.push(data.content.bands);}}}};
     const sheet=Object.assign(Object.create(Sheet.prototype),{actor,isEditable:true});
@@ -321,5 +337,5 @@ test("Scene sheet splash and number use the same atomic click handler and author
         await sheet._onDisplayScene();
         assert.equal(writes.length,5);
         assert.equal(messages.length,4);
-    } finally {globalThis.game=before;globalThis.foundry=old;}
+    } finally {globalThis.game=before;globalThis.foundry=old;globalThis.fromUuid=oldResolve;}
 });

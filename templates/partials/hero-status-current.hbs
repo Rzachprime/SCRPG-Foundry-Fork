@@ -7,12 +7,12 @@
             aria-label="{{#if actor.system.ascendingDamage}}Current Damage{{else}}{{localize "SCRPG.powerquality.currentHealth"}}{{/if}}">
         {{#if heroSheetStyled}}</span>{{/if}}
         {{#if heroCanEditVital}}<div class="health-adjust">
-            <a class="increase-health">
-                <i class="fas fa-angle-double-up"></i>
-            </a>
-            <a class="decrease-health">
-                <i class="fas fa-angle-double-down"></i>
-            </a>
+            <button type="button" class="increase-health" aria-label="{{#if actor.system.ascendingDamage}}Increase damage{{else}}Increase health{{/if}}" title="{{#if actor.system.ascendingDamage}}Increase damage{{else}}Increase health{{/if}}">
+                <i class="fas fa-angle-double-up" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="decrease-health" aria-label="{{#if actor.system.ascendingDamage}}Decrease damage{{else}}Decrease health{{/if}}" title="{{#if actor.system.ascendingDamage}}Decrease damage{{else}}Decrease health{{/if}}">
+                <i class="fas fa-angle-double-down" aria-hidden="true"></i>
+            </button>
         </div>{{/if}}
     </div>
     {{#if heroCanEditVital}}

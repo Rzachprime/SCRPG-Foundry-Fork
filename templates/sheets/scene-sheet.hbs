@@ -31,6 +31,15 @@
         <button type="button" class="scene-options">{{#if actor.system.options}}Hide Settings{{else}}Tracker Settings{{/if}}</button>
       </div>{{/if}}
     </header>
+    {{#if sceneTrackerScope}}
+    <div class="scrpg-plan-buttons scrpg-scene-status-scope">
+      <small>{{#if sceneTrackerScope.missing}}Linked map unavailable. Hero Status will not sync.
+        {{else if sceneTrackerScope.linked}}Status sync: Initiative Heroes on {{sceneTrackerScope.mapName}}.
+        {{else}}Status sync: Initiative Heroes only.{{/if}}</small>
+      {{#if sceneTrackerScope.canLink}}<button type="button" data-scene-status-map="link">Link Current Map</button>{{/if}}
+      {{#if sceneTrackerScope.canUnlink}}<button type="button" data-scene-status-map="unlink">Unlink Map</button>{{/if}}
+    </div>
+    {{/if}}
     <div class="scrpg-scene-clock-layout">
       <div class="scrpg-scene-clock-controls">
         {{#if actor.system.options}}{{#if editable}}

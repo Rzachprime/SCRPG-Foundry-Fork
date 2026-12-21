@@ -4,7 +4,7 @@
         {{#each ranks}}<span><strong>{{label}}</strong> {{amount}}</span>{{/each}}
     </div>
     {{#if selectedModifiers.length}}
-    <p>Modifiers used on this roll: {{#each selectedModifiers}}{{display}} {{name}}{{#unless @last}}, {{/unless}}{{/each}}. Review and move them in Effect Builder if they belong to a different effect. The penalty creator chooses the affected die.</p>
+    <p>{{#if tracked}}Starting modifier assignments{{else}}Modifiers used on this roll{{/if}}: {{#each selectedModifiers}}{{display}} {{name}}{{#unless @last}}, {{/unless}}{{/each}}. Move them to the appropriate effects. The penalty creator chooses the affected die.</p>
     {{/if}}
     <label class="scrpg-effect-field" data-effect-kind-field {{#if (eq attackMode "builder")}}hidden{{/if}}>Manual effect
         <select name="kind" data-effect-kind>
@@ -16,7 +16,7 @@
     </label>
 
         <label class="scrpg-effect-field">Effect layout
-            <select name="attackMode" data-effect-attack-mode {{#if hasSceneMods}}data-scene-builder-only{{/if}}>
+            <select name="attackMode" data-effect-attack-mode {{#if builderOnly}}data-effect-builder-only{{/if}}>
                 <option value="single" {{#if (eq attackMode "single")}}selected{{/if}}>Single Effect</option>
                 <option value="multiple" {{#if (eq attackMode "multiple")}}selected{{/if}}>Manual Multiple Attacks</option>
                 <option value="builder" {{#if (eq attackMode "builder")}}selected{{/if}}>Effect Builder</option>
@@ -75,11 +75,15 @@
         <div class="scrpg-effect-builder" data-effect-builder data-initial-effect-kind="{{initialEffectKind}}" data-initial-effect-kinds="{{initialEffectKinds}}" data-initial-modifier-rows="{{initialModifierRows}}" {{#unless (eq attackMode "builder")}}hidden{{/unless}}>
             <p>Build each effect from the rolled dice. You can reuse a die result across effects. Assign each bonus or penalty to one effect by dragging or using its dropdown.</p>
             {{#if attackCountTruncated}}<p>Only the first 12 attacks fit in this builder. Resolve any additional attacks separately.</p>{{/if}}
-            <p>Posting does not change a target. Track any modifiers not already spent by the roll on your sheet.</p>
+            {{#if tracked}}
+            <p>Required Hinders must be assigned. Only assigned temporary modifiers are spent when you post. Persistent modifiers stay on the sheet.</p>
+            {{else}}
+            <p>Posting does not change a target. Modifiers already spent on a Basic Action are not spent again when adjusting it.</p>
+            {{/if}}
             <div class="scrpg-attack-tray" data-attack-pool aria-label="Unassigned bonuses and penalties">
                 {{#each modifiers}}
                 <div class="scrpg-attack-chip" data-attack-chip="{{id}}" data-amount="{{value}}"{{#if action}} data-scene-action="{{action}}"{{/if}}>
-                    <span draggable="true" data-attack-chip-handle class="scrpg-mod-compact" title="{{name}}: {{display}}{{#if action}} (Scene: {{action}}){{/if}}{{#if persistent}}, Persistent{{/if}}{{#if exclusive}}, Exclusive{{/if}}. Drag to an effect.">
+                    <span draggable="true" data-attack-chip-handle class="scrpg-mod-compact" title="{{name}}: {{display}}{{#if action}} (Scene: {{action}}){{/if}}{{#if persistent}}, Persistent{{/if}}{{#if exclusive}}, Exclusive{{/if}}{{#if required}}, Required Hinder{{/if}}. Drag to an effect.">
                         {{#if name}}<span class="scrpg-mod-chip-name">{{name}}</span>{{/if}}
                         <span class="scrpg-mod-chip-stats">
                             <strong class="scrpg-mod-chip-value">{{display}}</strong>
@@ -87,7 +91,7 @@
                             {{#if exclusive}}<i class="fas fa-lock" title="Exclusive" role="img" aria-label="Exclusive"></i>{{/if}}
                         </span>
                     </span>
-                    <select data-attack-assign aria-label="Assign {{name}}"></select>
+                    <select data-attack-assign aria-label="Assign {{name}}{{#if required}} (required Hinder){{/if}}" title="{{#if required}}Required Hinder{{else}}Assign {{name}} to an effect{{/if}}"></select>
                 </div>
                 {{/each}}
             </div>
@@ -107,7 +111,7 @@
                     <div class="scrpg-effect-ranks" role="group" aria-label="Dice included in this effect">
                         {{#each ranks}}
                         <label class="scrpg-effect-rank">
-                            <input type="checkbox" data-attack-rank="{{value}}" data-amount="{{amount}}" {{#if (eq value "mid")}}checked{{/if}}>
+                            <input type="checkbox" data-attack-rank="{{value}}" data-amount="{{amount}}" {{#if defaultRank}}checked{{else}}{{#if (eq value "mid")}}checked{{/if}}{{/if}}>
                             <span><strong>{{label}}</strong> {{amount}}</span>
                         </label>
                         {{/each}}

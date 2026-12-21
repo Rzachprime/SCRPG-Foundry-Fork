@@ -254,7 +254,7 @@ function villainFixture(items, system = {}) {
             this.dice = formula.match(/d\d+/g).map((die,index)=>({faces:Number(die.slice(1)),total:[2,5,4][index]}));
         }
         async evaluate() { return this; }
-        async toMessage(fields) { chat.push(fields); }
+        async toMessage(fields) { chat.push(fields); return {id:"posted-villain-roll"}; }
     }};
     globalThis.foundry.documents = {ChatMessage:{getSpeaker: ({actor}) => ({actor:actor.uuid})}};
     globalThis.foundry.utils.escapeHTML = text => text;

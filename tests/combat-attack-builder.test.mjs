@@ -17,7 +17,7 @@ test("same rank can power multiple attacks but each signed modifier can be place
     assert.deepEqual(read([row(["min"],["penalty"])]).map(r=>r.amount),[0]);
 });
 
-test("the actual roll stores both selected and available signed modifiers before used ones are removed",async()=>{
+test("ordinary rolls remove selected temporary Items only after the roll posts",async()=>{
     const one={id:"selected",type:"mod",name:"Spent",system:{value:3,selected:true}};
     const two={id:"available",type:"mod",name:"Not spent",system:{value:-2,selected:false}};
     const actor={type:"hero",system:{},items:[one,two],
@@ -27,13 +27,12 @@ test("the actual roll stores both selected and available signed modifiers before
     globalThis.foundry={dice:{Roll:class {
         dice=[{faces:10,total:9},{faces:8,total:6},{faces:6,total:2}];
         async evaluate(){return this;}
-        async toMessage(data){return data;}
+        async toMessage(data){assert.deepEqual(actor.items,[one,two]);return {...data,id:"roll"};}
     }},applications:{handlebars:{renderTemplate:async()=>""}},documents:{ChatMessage:{getSpeaker:()=>({actor:"hero"})}}};
     try {
-        const result=await TaskCheck(actor,{formula:"{d10,d8,d6}",effectKinds:["damage"]});
+        const result=await TaskCheck(actor,{formula:"{d10,d8,d6}"});
         assert.deepEqual(actor.items,[two]);
-        assert.deepEqual(result.flags.scrpg.combatEffectDraft.modifiers.map(({id,value})=>[id,value]),[["selected",3],["available",-2]]);
-        assert.deepEqual(result.flags.scrpg.combatEffectDraft.ranked,[9,6,2]);
+        assert.equal(result.flags,undefined);
     } finally {delete globalThis.game;delete globalThis.foundry;}
 });
 

@@ -1,6 +1,6 @@
 import {sceneModsForRoll} from "./scene-mods.js";
 import {borneOfConflictExtraAttacks,heroRollModifiers,needsManualPenaltyReview,spendHeroRollModifiers} from "./hero-roll-modifiers.js";
-import {attackModifiers} from "./combat-attack-builder.js";
+import {attackModifiers,validEffectDice} from "./combat-attack-builder.js";
 import {calculatedAbilityEffects} from "./ability-automation.js";
 import { basicCombatEffect, postCalculatedAbilityEffects } from "./combat-cards.js";
 import { formatPostedAbility } from "./sheets/ability-text.js";
@@ -39,7 +39,7 @@ export async function TaskCheck(actor = null, pool = null) {
     penalty = selectedmods.some(item => Number(item.system.value) < 0);
     bonus = selectedmods.some(item => Number(item.system.value) > 0);
     const modifiers = attackModifiers(allMods);
-    const selectedModifierIds = hero ? attackModifiers(selectedmods).map(item => item.id) : [];
+    const selectedModifierIds = attackModifiers(selectedmods).map(item => item.id);
     const borneExtraAttacks = hero ? borneOfConflictExtraAttacks(pool?.abilityItem,modifiers) : null;
     const basicKind = ({Attack:"damage",Boost:"boost",Hinder:"hinder",Defend:"defend",Overcome:"overcome",Recover:"recover"})[pool?.basicAction];
     const effectKinds = pool?.effectKinds ?? (basicKind ? [basicKind] : []);
@@ -77,6 +77,16 @@ export async function TaskCheck(actor = null, pool = null) {
     //assign the names of power, quality and status
     let names = pool?.names ?? [power, quality, status];
 
+    const ranked=diceresults.map(die=>die.total);
+    const sceneMods = diceresults.length===3 ? conditions : [];
+    const effects=pool?.abilityPlan && !sceneMods.length && !manualPenalties ?
+        calculatedAbilityEffects(pool.abilityPlan,ranked,selectedmods.length) : null;
+    const basicImmediate=["damage","boost","hinder"].includes(basicKind);
+    const defersModifiers=effectKinds.length && validEffectDice(ranked) && !basicImmediate && ["hero","villain"].includes(actor.type)
+        && actor.uuid && Boolean(foundry.utils?.randomID);
+    const commit=defersModifiers ? {commitId:foundry.utils.randomID(),actorUuid:actor.uuid,
+        useModifiers:Boolean(modsOn),manualPenalties:Boolean(manualPenalties)} : null;
+
     let chatData = {
         dice: diceresults,
         names: names,
@@ -84,16 +94,11 @@ export async function TaskCheck(actor = null, pool = null) {
         civilianMode: civilianMode,
         type: type,
         coloring: coloring,
-        selectedmods: selectedmods,
+        selectedmods: commit ? [] : selectedmods,
         sceneMods: diceresults.length===3 ? conditions.map(mod=>({...mod,signed:mod.value>0 ? "+"+mod.value : String(mod.value)})) : [],
         singleAbilityDie:diceresults.length===1,
         bonus: bonus,
         penalty: penalty
-    }
-
-    if (!hero || !modsOn) {
-        await RemoveUsedMods(actor);
-        await UnselectPersistentMods(actor);
     }
 
     //renders roll template using mainroll.hbs
@@ -102,39 +107,52 @@ export async function TaskCheck(actor = null, pool = null) {
     if (pool?.environmentTwist) render += await renderEnvironmentTwist(pool.environmentTwist);
     if (pool?.abilityItem) render += await renderAbilityCard(pool.abilityItem);
 
-    const sceneMods = diceresults.length===3 ? conditions : [];
     const effectiveMods = [...selectedmods,...sceneMods.map(({value})=>({system:{value}}))];
     const basicEffect = pool?.basicAction ? basicCombatEffect(pool.basicAction,diceresults,effectiveMods) : null;
-    const effectDraft = effectKinds.length && diceresults.length===3 ? {kinds:effectKinds,
-        ranked:diceresults.map(die=>die.total), rankedFaces:diceresults.map(die=>die.faces), modifiers, sceneMods, selectedModifierIds, borneExtraAttacks, attackBuilder:Boolean(pool?.abilityItem), label:pool.effectLabel ?? basicEffect?.label ?? pool.basicAction ?? "Combat effect"} : null;
+    const effectDraft = effectKinds.length && validEffectDice(ranked) ? {kinds:effectKinds,
+        ranked, rankedFaces:diceresults.map(die=>die.faces), modifiers:commit || !basicImmediate ? modifiers :
+            modifiers.filter(mod=>selectedModifierIds.includes(mod.id)), sceneMods, selectedModifierIds, borneExtraAttacks,
+        ...(basicImmediate && hero && modsOn ? {
+            requiredModifierIds:selectedmods.filter(mod=>mod.system.value<0).map(mod=>mod.id)
+        } : {}),
+        attackBuilder:Boolean(pool?.abilityItem), label:pool.effectLabel ?? basicEffect?.label ?? pool.basicAction ?? "Combat effect",
+        ...commit} : null;
     let messageData = {
         speaker: foundry.documents.ChatMessage.getSpeaker(pool ? { actor } : undefined),
         content: render,
         ...(pool?.flavor ? { flavor: pool.flavor } : {}),
-        ...(effectDraft ? {flags:{scrpg:{combatEffectDraft:effectDraft,...(basicEffect ? {combatEffect:basicEffect} : {})}}} : {})
+        ...(effectDraft && !effects?.length ? {flags:{scrpg:{combatEffectDraft:effectDraft,...(basicEffect ? {combatEffect:basicEffect} : {})}}} : {})
     };
 
-    const effects=pool?.abilityPlan && !sceneMods.length ? calculatedAbilityEffects(pool.abilityPlan,diceresults.map(die=>die.total),selectedmods.length) : null;
     if (sceneMods.length && pool?.abilityItem) messageData.content += "<p>Scene modifiers apply. Review their assignments in Post Effect before posting results.</p>";
     if (sceneMods.length && !effectKinds.length) {
         const adjusted=diceresults[1].total+sceneMods.reduce((sum,mod)=>sum+mod.value,0);
         messageData.content += "<p>Mid with Scene modifiers: "+adjusted+".</p>";
     }
     if (pool?.abilityPlan?.effects.length && selectedmods.length) {
-        messageData.content += "<p>Modifiers were selected. Resolve this ability's effects manually.</p>";
+        messageData.content += commit ? "<p>Modifiers will be assigned and spent through Post Effect.</p>" :
+            "<p>Modifiers were selected. Resolve this ability's effects manually.</p>";
     }
     if (pool?.abilityItem && !pool.abilityPlan) messageData.content += "<p>Resolve this ability's effects manually from its text.</p>";
     if (hero && manualPenalties && allMods.some(item => Number(item.system.value) < 0)) {
         messageData.content += "<p>This ability mentions a penalty exception. Review which penalties apply.</p>";
     }
     const message=await rollResult.toMessage(messageData);
-    if (hero && modsOn && message?.id) {
-        try { await spendHeroRollModifiers(actor,selectedmods); }
-        catch (error) { ui.notifications.warn("The roll posted, but some modifiers could not be cleared. Check the sheet before rolling again."); }
+    if (!commit && message?.id) {
+        try {
+            if (hero && modsOn) await spendHeroRollModifiers(actor,selectedmods);
+            else {
+                await RemoveUsedMods(actor);
+                await UnselectPersistentMods(actor);
+            }
+        } catch (error) { ui.notifications.warn("The roll posted, but some modifiers could not be cleared. Check the sheet before rolling again."); }
     }
     if (effects?.length && message?.id) {
         try {await postCalculatedAbilityEffects(message,effects,pool.effectLabel ?? "Ability");}
-        catch (error) {ui.notifications.warn("The dice were rolled, but the calculated effect cards could not be posted. Use the existing roll to resolve them.");}
+        catch (error) {
+            if (effectDraft && message.update) await message.update({"flags.scrpg.combatEffectDraft":effectDraft});
+            ui.notifications.warn("The dice were rolled, but the calculated cards could not be posted. Review the original roll.");
+        }
     }
     return message;
 }

@@ -15,6 +15,10 @@ const read=path=>readFile(new URL(path,repo),"utf8");
 
 function checkSplash() {
     const assert=(value,message)=>{if(!value) throw Error(message);};
+    for(const root of document.querySelectorAll(".scrpg-scene-status-scope")) {
+        assert(root.scrollWidth<=root.clientWidth+1,"Scene map binding overflows");
+        assert(root.querySelector('[data-scene-status-map="unlink"]').textContent==="Unlink Map","Scene map controls missing");
+    }
     for(const id of ["sheet","chatNarrow","chat","chatWide"]){
         const card=document.querySelector(`#${id} .scrpg-scene-splash`);
         const spent=card.querySelector('[data-zone="green"] [data-marked="true"]');
@@ -48,7 +52,8 @@ test("Scene and posted chat splash fit single-line labels and ten cells, and ret
     }
     const system={greenSpace:{setting:10,current:10},yellowSpace:{setting:10,current:1},redSpace:{setting:10,current:0}};
     const bands=sceneTrackerBands(system);
-    const sheet=hb.compile(await read("templates/sheets/scene-sheet.hbs"))({actor:{name:"Test Scene",system},sceneTracker:bands,editable:true});
+    const sheet=hb.compile(await read("templates/sheets/scene-sheet.hbs"))({actor:{name:"Test Scene",system},sceneTracker:bands,editable:true,
+        sceneTrackerScope:{linked:true,mapName:"A Long Test Map Title for the Narrow Scene Sheet",canLink:true,canUnlink:true}});
     const chat=hb.compile(await read("templates/chat/scenestatus.hbs"))({bands});
     const css=[pathToFileURL(join(app,"public","css","foundry2.css")).href,
         ...JSON.parse(await read("system.json")).styles.map(path=>new URL(path,repo).href)]
@@ -59,6 +64,7 @@ test("Scene and posted chat splash fit single-line labels and ten cells, and ret
             const file=join(dir,theme+".html");
             await writeFile(file,`<!doctype html>${css}<body class="${theme}">
                 <article id="sheet" class="SCRPG sheet actor" style="width:660px">${sheet}</article>
+                <article class="SCRPG sheet actor" style="width:350px">${sheet}</article>
                 <article id="chatNarrow" style="width:218px">${chat}</article>
                 <article id="chat" style="width:270px">${chat}</article>
                 <article id="chatWide" style="width:328px">${chat}</article><output>RUNNING</output>

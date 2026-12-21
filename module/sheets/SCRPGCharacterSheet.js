@@ -1,5 +1,7 @@
 import {bindSceneMods,sceneModsView,syncSceneModsToMaps} from "../scene-mods.js";
 import {sceneTrackerBands,sceneTrackerSelection,sceneTrackerSettings} from "../scene-tracker.js";
+import {sceneTrackerScope,setSceneTrackerMap,updateSceneParticipantStatus} from "../scene-participant-status.js";
+import {HERO_ROLL_PICKS,changeHeroRollPick,heroRollPicks,heroRollSlotTypes,selectedHeroRollTrait,standardHeroRollPool} from "../hero-roll-traits.js";
 import {heroAddAllModifierUpdates} from "../hero-roll-modifiers.js";
 import {bindPowerlessControls,isPowerlessMode,POWERLESS_NOTICE,powerlessAbilityAllowed,powerlessSelectedPower,powerlessView,preserveDefaultPowerSelection} from "../hero-powerless.js";
 import {createInherentBoost,inherentBoostSetup} from "../inherent-boost.js";
@@ -10,7 +12,7 @@ import { BASIC_ACTIONS } from "../npcs/rules.js";
 import { planningRoster, bindEncounterRoster } from "./SCRPGEncounterSheets.js";
 import { planningDifficulty, sceneQuickReference, sceneTurnTransition } from "../encounter-planning.js";
 import { doomsdayTurnPatch, isDoomsdayDevice, sceneClockZone } from "../doomsday-initiative.js";
-import { initiativeActorUuid, initiativeEntry, initiativeParticipant, readInitiativeParticipant, readSceneInitiative } from "../scene-initiative.js";
+import { initiativeActorUuid, initiativeEntry, readInitiativeParticipant, readSceneInitiative, resolveInitiativeActor } from "../scene-initiative.js";
 import { isChallengeResolved } from "../challenge-resolution.js";
 import {parseAbilityEffects} from "../ability-effects.js";
 import {abilityAutomationFingerprint,abilityAutomationPlan} from "../ability-automation.js";
@@ -69,6 +71,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             const system=this.actor.system;
             data.editable=this.canEditSceneTracker;
             data.sceneTracker=sceneTrackerBands(system);
+            data.sceneTrackerScope=sceneTrackerScope(this);
             data.sceneDifficulty=planningDifficulty(system.difficulty);
             data.sceneGuide=sceneQuickReference(system.difficulty,system.heroCount);
             data.roster=await planningRoster(this.actor);
@@ -83,6 +86,11 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             const layout = game.settings.get("scrpg", "heroSheetLayout");
             data.heroSheetLayout = ["book", "beta", "classic"].includes(layout) ? layout : "book";
             data.heroPowerless=powerlessView(this);
+            const rollTrait=slot=>{
+                const item=selectedHeroRollTrait(this.actor,slot);
+                return item ? {name:item.name,die:item.system.dieType} : null;
+            };
+            data.heroRollTraits={first:rollTrait("first"),second:rollTrait("second")};
             data.heroOut={...await heroOutView(this.actor),editable:this.isEditable && this.actor.isOwner};
             data.heroCanEditVital = this.isEditable && this.actor.isOwner;
             data.heroVital = this.actor.system.ascendingDamage
@@ -148,8 +156,14 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         const mods = [];
         const villainstatus = [];
 
+        const picks = this.actor.type==="hero" ? heroRollPicks(this.actor) : null;
         for (let i of sheetData.items) {
             i.img = i.img;
+            if (picks && ["power","quality"].includes(i.type)) {
+                const id=i._id ?? i.id;
+                const selected=id===picks.first ? "power" : id===picks.second ? "quality" : null;
+                i={...i,system:{...i.system,selected}};
+            }
             if (i.type === "power") {
                 powers.push(i);
             }
@@ -412,11 +426,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     async _updateBookTraitDie(id, die) {
         const item = this.actor.items.get(id);
         if (!item || !["power", "quality"].includes(item.type) || item.system.dieType === die) return;
-        await item.update({"system.dieType": die});
-        // If already selected, editing the rating must not toggle the roll slot
-        // or leave the combined roll reading the previous die.
-        const slot = {power: "first", quality: "second"}[item.system.selected];
-        if (slot) await this.actor.update({[`system.${slot}Die`]: die});
+        return item.update({"system.dieType": die});
     }
 
     async _onBookDieChoice(event) {
@@ -453,6 +463,11 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             bindEncounterRoster(this,html);
             bindSceneMods(this,html);
             if (this.isEditable) {
+                html.find("[data-scene-status-map]").on("click",event=>{
+                    event.preventDefault();
+                    const link=event.currentTarget.dataset.sceneStatusMap==="link";
+                    void setSceneTrackerMap(this,link).catch(error=>ui.notifications.warn(error.message));
+                });
                 html.find("[data-scene-initiative-command]").on("click",event=>{
                     event.preventDefault();
                     void this.useSceneInitiative(event.currentTarget)
@@ -743,7 +758,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         const button = event.currentTarget;
         const basicAction = button.dataset.heroEffectRoll;
         if (BASIC_ACTIONS.includes(basicAction)) {
-            const pool = basicDividedPool(this.actor);
+            const pool = this._heroBasicPool();
             if (!pool) return;
             return dice.TaskCheck(this.actor,{...pool,basicAction,flavor:"Basic Action: " + basicAction});
         }
@@ -757,8 +772,9 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         this._rollingAbility=true;
         try {
             const form = heroCurrentFormPool(this.actor);
-            const pool = plan && plan.die!=="pool" ? await singleAbilityPool(this.actor,item,plan,()=>heroCurrentFormPool(this.actor))
+            let pool = plan && plan.die!=="pool" ? await singleAbilityPool(this.actor,item,plan,()=>heroCurrentFormPool(this.actor))
                 : form ? await boundHeroFormPool(this.actor,item,form,plan) : await boundAbilityPool(this.actor,item,null,plan);
+            if (pool && !pool.formula) pool=this._heroBasicPool();
             if (!pool || plan && !pool.abilityPlan) return;
             if (!powerlessAbilityAllowed(this.actor,item)) return ui.notifications.warn(POWERLESS_NOTICE);
             if (this.actor.items.get(item.id)!==item || abilityAutomationFingerprint(item)!==fingerprint) {
@@ -892,66 +908,18 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         return item.update({ [field]: element.value })
     }
 
-    //Assigns power to main roll
-    _onSetPower(event) {
+    async _onSetHeroRollTrait(event, slot) {
         event.preventDefault();
-        let element = event.currentTarget;
-        let itemId = element.closest(".item").dataset.itemId;
-        let item = this.actor.items.get(itemId);
-        let itemSelected = item.system.selected
-        let otherPowers = [];
-
-        if (itemSelected == "power") {
-            this.actor.update({ "system.firstDie": "d4" });
-            this.actor.update({ "system.firstDieName": game.i18n.localize("SCRPG.sheet.newItem") });
-            item.update({ "system.selected": null });
-        } else {
-            if (itemSelected == "quality") {
-                this.actor.update({ "system.secondDie": "d4" });
-                this.actor.update({ "system.secondDieName": game.i18n.localize("SCRPG.sheet.newItem") });
-            }
-            this.actor.update({ "system.firstDie": item.system.dieType });
-            this.actor.update({ "system.firstDieName": item.name });
-            item.update({ "system.selected": "power" });
-            if (this.actor.system.civilianMode) {
-                otherPowers = this.actor.items.filter(it => (it.type == "quality" && it.key != itemId && it.system.selected != "quality") || it.type == "power");
-            } else {
-                otherPowers = this.actor.items.filter(it => it.type == "power" && it.key != itemId && it.system.selected != "quality");
-            }
-            otherPowers.forEach(oe => oe.update({ 'system.selected': null }));
-        }
+        if (!this.isEditable || !this.actor.isOwner || this._heroPickPending) return;
+        const picks=changeHeroRollPick(this.actor,slot,event.currentTarget.closest(".item")?.dataset.itemId);
+        if (!picks) return;
+        this._heroPickPending=true;
+        try { return await this.actor.update({[HERO_ROLL_PICKS]:picks}); }
+        finally { this._heroPickPending=false; }
     }
 
-    //Assigns quality to main roll
-    _onSetQuality(event) {
-        event.preventDefault();
-        let element = event.currentTarget;
-        let itemId = element.closest(".item").dataset.itemId;
-        let item = this.actor.items.get(itemId);
-        let itemSelected = item.system.selected
-        let otherPowers = [];
-
-        if (itemSelected == "quality") {
-            this.actor.update({ "system.secondDie": "d4" });
-            this.actor.update({ "system.secondDieName": game.i18n.localize("SCRPG.sheet.newItem") });
-            item.update({ "system.selected": null });
-        } else {
-            if (itemSelected == "power") {
-                this.actor.update({ "system.firstDie": "d4" });
-                this.actor.update({ "system.firstDieName": game.i18n.localize("SCRPG.sheet.newItem") });
-            }
-            this.actor.update({ "system.secondDie": item.system.dieType });
-            this.actor.update({ "system.secondDieName": item.name });
-            item.update({ "system.selected": "quality" });
-            if (this.actor.system.poweredMode) {
-                otherPowers = this.actor.items.filter(it => (it.type == "power" && it.key != itemId && it.system.selected != "power") || it.type == "quality");
-            } else {
-                otherPowers = this.actor.items.filter(it => it.type == "quality" && it.key != itemId && it.system.selected != "power");
-            }
-            otherPowers.forEach(oe => oe.update({ 'system.selected': null }));
-        }
-
-    }
+    _onSetPower(event) { return this._onSetHeroRollTrait(event,"first"); }
+    _onSetQuality(event) { return this._onSetHeroRollTrait(event,"second"); }
 
     //Assigns villain status to main roll
     _onSetVillainStatus(event) {
@@ -971,7 +939,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             this.actor.update({ "system.thirdDie": item.system.dieType });
             this.actor.update({ "system.thirdDieName": item.name });
             item.update({ "system.selected": true });
-            otherPowers = this.actor.items.filter(it => it.type == "villainStatus" && it.key != itemId);
+            otherPowers = this.actor.items.filter(it => it.type === "villainStatus" && it.id !== itemId);
             otherPowers.forEach(oe => oe.update({ 'system.selected': false }));
         }
     }
@@ -1004,16 +972,28 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         item.update({ "system.dieType": dieType });
     }
 
-    //Rolls currently assigned power, quality and status
-    _onMakeRoll(event) {
-        event.preventDefault();
-        let actor = this.actor;
-        const pool = basicDividedPool(actor);
-        if (!pool) return;
-        return dice.TaskCheck(actor,Object.keys(pool).length ? pool : null);
+    _heroBasicPool() {
+        const divided=basicDividedPool(this.actor);
+        if (!divided || divided.formula) return divided;
+        const pool=standardHeroRollPool(this.actor);
+        if (!pool) ui.notifications.warn("Choose two available traits and set the Status die before rolling.");
+        return pool;
     }
 
-    //Rolls just the power die
+    _onMakeRoll(event) {
+        event.preventDefault();
+        if (this.actor.type!=="hero") return dice.TaskCheck(this.actor);
+        const pool=this._heroBasicPool();
+        if (pool) return dice.TaskCheck(this.actor,pool);
+    }
+
+    _rollHeroTrait(slot) {
+        const type=heroRollSlotTypes(this.actor)[slot];
+        const item=selectedHeroRollTrait(this.actor,slot);
+        if (!item) return ui.notifications.warn("Choose an available "+type+" before rolling.");
+        return dice.SingleCheck(item.system.dieType,type,item.name,this.actor);
+    }
+
     _onRollPower(event) {
         event.preventDefault();
         if (isPowerlessMode(this.actor)) {
@@ -1021,29 +1001,12 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             if (!power) return ui.notifications.warn("Choose a configured Powerless Mode Power before rolling.");
             return dice.SingleCheck(power.die,"power",power.name,this.actor);
         }
-        //dice type and name of power
-        let roll = this.actor.system.firstDie;
-        let rollType = "power";
-        let actor = this.actor
-        if (this.actor.system.civilianMode == true) {
-            rollType = "quality";
-        };
-        let rollName = this.actor.system.firstDieName;
-        return dice.SingleCheck(roll, rollType, rollName, actor);
+        return this._rollHeroTrait("first");
     }
 
-    //Rolls just the quality die
     _onRollQuality(event) {
         event.preventDefault();
-        //dice type and name of quality
-        let roll = this.actor.system.secondDie;
-        let rollType = "quality";
-        let actor = this.actor
-        if (this.actor.system.poweredMode == true) {
-            rollType = "power";
-        };
-        let rollName = this.actor.system.secondDieName;
-        return dice.SingleCheck(roll, rollType, rollName, actor);
+        return this._rollHeroTrait("second");
     }
 
     //Rolls just the status die
@@ -1250,27 +1213,22 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         }
     }
 
-    //Applies the selected mode/form to the character
+    // Keep the Quality across ordinary mode changes, and retain the existing
+    // Default Mode Power when moving into or out of Powerless Mode.
+    _heroModePickPatch(next) {
+        if (this.actor.system.mode===next || preserveDefaultPowerSelection(this.actor,next)) return {};
+        return {[HERO_ROLL_PICKS]:{...heroRollPicks(this.actor),first:""}};
+    }
+
     _onSetMode(event) {
         event.preventDefault();
-        let element = event.currentTarget;
-        let powers = [];
-        const keepPower=preserveDefaultPowerSelection(this.actor,element.dataset.aux);
-        this.actor.update({ "system.mode": element.dataset.aux });
-        if (keepPower) return;
-        powers = this.actor.items.filter(it => it.type == "power");
-        powers.forEach(oe => oe.update({ 'system.selected': false }));
-        this.actor.update({ "system.firstDie": "d4" });
-        this.actor.update({ "system.firstDieName": game.i18n.localize("SCRPG.sheet.newItem") });
+        const next=event.currentTarget.dataset.aux;
+        return this.actor.update({"system.mode":next,...this._heroModePickPatch(next)});
     }
 
     _onChangeMode(event) {
-        if (preserveDefaultPowerSelection(this.actor,event.target.value)) return;
-        let powers = [];
-        powers = this.actor.items.filter(it => it.type == "power");
-        powers.forEach(oe => oe.update({ 'system.selected': false }));
-        this.actor.update({ "system.firstDie": "d4" });
-        this.actor.update({ "system.firstDieName": game.i18n.localize("SCRPG.sheet.newItem") });
+        const patch=this._heroModePickPatch(event.target.value);
+        if (Object.keys(patch).length) return this.actor.update(patch);
     }
 
     //Turns on and off modular
@@ -1341,18 +1299,12 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     _onSetPowered(event) {
         let currentStatus = this.actor.system.thirdDieName;
         let actor = this.actor;
-        let otherPowers = [];
         if (this.actor.system.poweredMode == true) {
             this.actor.update({ "system.civilianMode": true });
         } else {
             this.actor.update({ "system.civilianMode": false });
         }
-        otherPowers = this.actor.items.filter(it => it.type == "quality");
-        otherPowers.forEach(oe => oe.update({ 'system.selected': null }));
-        this.actor.update({ "system.firstDie": "d4" });
-        this.actor.update({ "system.firstDieName": game.i18n.localize("SCRPG.sheet.newItem") });
-        this.actor.update({ "system.secondDie": "d4" });
-        this.actor.update({ "system.secondDieName": game.i18n.localize("SCRPG.sheet.newItem") });
+        this.actor.update({[HERO_ROLL_PICKS]:{first:"",second:""}});
         status.DividedHealthChange(currentStatus, actor)
     }
 
@@ -1360,18 +1312,12 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     _onSetCivilian(event) {
         let currentStatus = this.actor.system.thirdDieName;
         let actor = this.actor;
-        let otherPowers = [];
         if (this.actor.system.civilianMode == true) {
             this.actor.update({ "system.poweredMode": true });
         } else {
             this.actor.update({ "system.poweredMode": false });
         }
-        otherPowers = this.actor.items.filter(it => it.type == "power");
-        otherPowers.forEach(oe => oe.update({ 'system.selected': null }));
-        this.actor.update({ "system.firstDie": "d4" });
-        this.actor.update({ "system.firstDieName": game.i18n.localize("SCRPG.sheet.newItem") });
-        this.actor.update({ "system.secondDie": "d4" });
-        this.actor.update({ "system.secondDieName": game.i18n.localize("SCRPG.sheet.newItem") });
+        this.actor.update({[HERO_ROLL_PICKS]:{first:"",second:""}});
         status.DividedHealthChange(currentStatus, actor)
     }
 
@@ -1771,11 +1717,16 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         this._sceneTrackerBusy=true;
         try {
             await this.actor.update(plan.patch);
-            await scene[{green:"SetGreen",yellow:"SetYellow",red:"SetRed"}[plan.zone]]();
+            await this._syncSceneParticipantStatus(plan.zone);
             if (post) return await scene.postSceneTracker(plan.system);
         } catch (error) {
             ui.notifications.warn(error.message ?? error);
         } finally { this._sceneTrackerBusy=false; }
+    }
+
+    async _syncSceneParticipantStatus(zone) {
+        const {failed}=await updateSceneParticipantStatus(this.actor,zone);
+        if (failed) ui.notifications.warn("The Scene Tracker changed, but some Hero Status updates could not be saved.");
     }
 
     _onSetScene(event) {
@@ -1822,8 +1773,8 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         if (!this.canEditSceneInitiative || this._addingSceneParticipant || typeof uuid!=="string" || !uuid) return false;
         this._addingSceneParticipant=true;
         try {
-            const actor=uuid===this.actor.uuid ? this.actor : uuid && await fromUuid(uuid);
-            if (!initiativeParticipant(actor,game.user)) throw Error("Drop an Actor you can see onto Initiative.");
+            const actor=await resolveInitiativeActor(uuid,ref=>ref===this.actor.uuid ? this.actor : fromUuid(ref),game.user);
+            if (!actor) throw Error("Drop an Actor you can see onto Initiative.");
             if (this.actor.items.some(item=>item.type==="initiativeActor" && initiativeActorUuid(item)===actor.uuid)) {
                 throw Error("This Actor is already on the Initiative tracker.");
             }
@@ -1881,10 +1832,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             await this.actor.update({"system.activeInitiativeId":plan.activeId,"system.initiativeStarted":true,...advance});
             if (advance) {
                 const currentZone=sceneClockZone(this.actor.system);
-                if (currentZone!==previousZone) {
-                    if (currentZone==="yellow") await scene.SetYellow();
-                    else if (currentZone==="red") await scene.SetRed();
-                }
+                if (currentZone!==previousZone) await this._syncSceneParticipantStatus(currentZone);
             }
         } finally { this._handoffBusy=false; }
     }

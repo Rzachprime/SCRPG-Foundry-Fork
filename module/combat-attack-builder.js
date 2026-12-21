@@ -1,6 +1,9 @@
 export const effectRowLabels=Object.freeze({damage:"Attack",boost:"Boost",hinder:"Hinder",defend:"Defend",overcome:"Overcome",recover:"Recover (Heal)"});
 const resultAmount=(kind,total)=>total<=0 ? 0 : kind==="boost" || kind==="hinder" ? total>=12 ? 4 : total>=8 ? 3 : total>=4 ? 2 : 1 : total;
-const ranks = ["max", "mid", "min"];
+const rankedKeys = ["max", "mid", "min"];
+export const effectRankKeys = ranked => ranked?.length===1 ? ["result"] : rankedKeys;
+export const validEffectDice = ranked => Array.isArray(ranked) && [1,3].includes(ranked.length) &&
+    ranked.every(die=>Number.isInteger(die) && die>=1 && die<=12);
 const maxAttacks = 12;
 const chipMime = "application/x-scrpg-attack-modifier";
 const validNumber = (value, min, max) => Number.isSafeInteger(value) && value >= min && value <= max;
@@ -47,8 +50,8 @@ function parseRows(fields,draft,mixed) {
     if (typeof fields?.attackRows !== "string" || fields.attackRows.length > 15000) return null;
     let rows;
     try { rows = JSON.parse(fields?.attackRows ?? ""); } catch { return null; }
-    if (!Array.isArray(rows) || !rows.length || rows.length > maxAttacks
-        || draft?.ranked?.length !== 3 || !draft.ranked.every(die => validNumber(die,1,12))) return null;
+    if (!Array.isArray(rows) || !rows.length || rows.length > maxAttacks || !validEffectDice(draft?.ranked)) return null;
+    const ranks=effectRankKeys(draft.ranked);
     const mods = new Map(effectBuilderModifiers(draft).map(mod => [mod.id, mod]));
     const alreadyAllocated = new Set(rows.flatMap(row=>Array.isArray(row?.modifiers) ? row.modifiers : []));
     const required = new Map();
@@ -80,11 +83,19 @@ function parseRows(fields,draft,mixed) {
         if (total > 10000) return null;
         results.push({number:results.length+1,ranks:ranks.filter(rank => row.ranks.includes(rank)),amount:resultAmount(kind,total),...(mixed ? {kind,persistent:(kind==="boost" || kind==="hinder") && row.persistent===true,exclusive:(kind==="boost" || kind==="hinder") && row.exclusive===true} : {})});
     }
-    return results;
+    return {rows:results,modifierIds:[...used].filter(id=>!mods.get(id).action)};
 }
 
-export const attacksFromFields=(fields,draft)=>parseRows(fields,draft,false);
-export const effectsFromFields=(fields,draft)=>parseRows(fields,draft,true);
+export const attacksFromFields=(fields,draft)=>parseRows(fields,draft,false)?.rows ?? null;
+export const effectsFromFields=(fields,draft)=>parseRows(fields,draft,true)?.rows ?? null;
+
+export function effectCommitFromFields(fields,draft) {
+    const parsed=parseRows(fields,draft,true);
+    if (!parsed) return {reason:"invalid"};
+    const assigned=new Set(parsed.modifierIds);
+    const missing=(draft.requiredModifierIds ?? []).filter(id=>!assigned.has(id));
+    return missing.length ? {reason:"missing-hinders",missing} : parsed;
+}
 
 export function bindAttackBuilder(root) {
     const builder = root.querySelector("[data-effect-builder]");

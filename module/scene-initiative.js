@@ -13,13 +13,17 @@ export function initiativeEntry(actor) {
         system:{actorUuid:actor.uuid,acted:false}};
 }
 
-export async function readInitiativeParticipant(entry,resolve,user) {
-    const uuid=initiativeActorUuid(entry);
+export async function resolveInitiativeActor(uuid,resolve,user) {
     if (!uuid) return null;
     try {
-        const actor=await resolve(uuid);
+        const doc=await resolve(uuid);
+        const actor=doc?.documentName==="Token" ? doc.actor : doc;
         return initiativeParticipant(actor,user) ? actor : null;
     } catch { return null; }
+}
+
+export function readInitiativeParticipant(entry,resolve,user) {
+    return resolveInitiativeActor(initiativeActorUuid(entry),resolve,user);
 }
 
 export async function readSceneInitiative(scene,resolve,user) {

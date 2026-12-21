@@ -987,3 +987,32 @@
     color: #524753;
     opacity: 1;
 }
+
+/* Semantic buttons for the legacy trait and health controls. Keep their paper/buttonless look. */
+.SCRPG.sheet.actor :is(.powersqualities button.item.set-power,.powersqualities button.item.set-quality) {
+    width: calc(100% - 4px);
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    line-height: inherit;
+    justify-content: stretch;
+    text-align: start;
+    color: #2b2229;
+    background: #fffefa;
+}
+.SCRPG.sheet.actor .powersqualities button.item[aria-pressed="true"] {background: #d3d3d3;}
+.SCRPG.sheet.actor .powersqualities button.item:disabled {opacity: 1; cursor: default;}
+.SCRPG.sheet.actor :is(.health-adjust button,.powersqualities .buttons button,.powersqualities button.roll-status,.combined-roll > button.make-roll) {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    line-height: inherit;
+    border: 0;
+    padding: 0 .18rem;
+    color: #2b2229;
+    background: transparent;
+}
+.SCRPG.sheet.actor :is(.health-adjust button,.powersqualities button,.combined-roll > button.make-roll):focus-visible {
+    outline: 2px solid #624172;
+    outline-offset: -2px;
+}
