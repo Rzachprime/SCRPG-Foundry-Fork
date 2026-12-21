@@ -147,7 +147,10 @@ export function registerTokenArtEditor() {
     Hooks.on('renderActorSheet',(sheet,html)=>{
         const actor=sheet.actor,root=html?.[0]??html;
         if(!actor?.isOwner||actor.isToken||!root?.querySelector||root.querySelector('[data-token-art-editor]'))return;
-        const tools=actor.type==="environment" ? root.querySelector("[data-environment-art-tools]") : null;
+        const artToolSelectors={environment:"[data-environment-art-tools]",villain:"[data-villain-art-tools]"};
+        const toolSelector=Object.hasOwn(artToolSelectors,actor.type) ? artToolSelectors[actor.type] : null;
+        const tools=toolSelector ? root.querySelector(toolSelector) : null;
+        if(actor.type==="villain" && !tools)return;
         const portrait=root.querySelector('button.npc-product-art-preview') ?? root.querySelector('img[data-edit="img"], .npc-portrait img, img.npc-portrait');
         if(!portrait && !tools)return;
         const button=document.createElement('button');button.type='button';button.dataset.tokenArtEditor='';button.textContent='Token Art';button.setAttribute('aria-label','Edit prototype token artwork');

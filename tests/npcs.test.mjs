@@ -479,7 +479,7 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.match(setup, /data-npc-page="setup" aria-pressed="true"/);
     assert.equal([...combat.matchAll(/data-villain-vital="/g)].length,2);
     assert.doesNotMatch(villain, /data-villain-vital/);
-    assert.match(villain, /Status Basis[\s\S]*Biography[\s\S]*Motivations[\s\S]*Lairs[\s\S]*Typical Minions[\s\S]*Tactics/);
+    assert.match(villain, /Biography[\s\S]*Status Basis[\s\S]*Motivations[\s\S]*Lairs[\s\S]*Typical Minions[\s\S]*Tactics/);
     assert.doesNotMatch(villain, /Powers|Qualities|Status Dice|Game Text/);
     assert.doesNotMatch(combat, /name="system\.statusBasis"|name="system\.(powerRowId|qualityRowId|statusRowId)"/);
     assert.match(combat, /Powers[\s\S]*Qualities[\s\S]*Status Descriptions[\s\S]*Status Dice[\s\S]*Dice Pool[\s\S]*Current Health[\s\S]*Bonuses &amp; Penalties[\s\S]*Abilities/);
@@ -520,6 +520,16 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
     assert.match(combat, /scrpg-mod-chip-name">Reflective Barrier<\/span>[\s\S]*?scrpg-mod-chip-value">\+2<\/span>[\s\S]*?fa-hourglass[\s\S]*?fa-lock/);
     assert.match(combat, /class="villain-mod-remove"[^>]*data-item-id="barrier"[^>]*><i class="fas fa-times"/);
     assert.match(setup, /name="system\.notes"/);
+    for (const page of [villain,combat,setup]) {
+        assert.match(page, /<nav class="villain-nav"[^>]*>(?:(?!<\/nav>)[\s\S])*class="villain-creation-launcher"/);
+        assert.equal((page.match(/data-npc-action="villain-creation"/g)??[]).length,1);
+    }
+    assert.match(villain, /class="villain-intro">[\s\S]*?name="name"[\s\S]*?name="system\.dossier\.biography"/);
+    assert.doesNotMatch(villain, /data-edit="img"|data-villain-art-tools|data-npc-action="choose-portrait"/);
+    assert.doesNotMatch(combat, /data-villain-art-tools/);
+    assert.match(setup, /data-villain-art-tools[\s\S]*?data-npc-action="choose-portrait"/);
+    assert.match(combat, /data-npc-action="pool"[^>]*aria-label="Roll dice pool"[^>]*><i class="fas fa-dice"/);
+    assert.match(renderVillain({...villainData,villainPage:"back",canRollPool:false}), /data-npc-action="pool"\s+disabled/);
     for (const villainPage of ["front","back","setup"]) {
         assert.doesNotMatch(renderVillain({...villainData, villainPage, editable: false}), /data-npc-action=/);
     }
@@ -532,7 +542,21 @@ test("both NPC templates compile and render with installed Handlebars", { skip: 
             ${css.join("")}<style>*{box-sizing:border-box}body{margin:0;font:14px system-ui;background:#33313c}
             main{width:min(95%,780px);margin:18px auto}input,select,textarea,label{font:inherit}input,textarea,select{width:100%;padding:.25rem .35rem}
             p{margin:.35rem 0}button{padding:.25rem .4rem}</style><main class="scrpg-npc">${markup.replaceAll("systems/scrpg/dist/", new URL("../dist/", import.meta.url).href)}</main>
-            <script>addEventListener("load",async()=>{await document.fonts.ready;const form=document.querySelector("form");const ledgers=document.querySelector(".villain-dossier");document.body.dataset.overflow=String(form.scrollWidth>form.clientWidth);if(ledgers)document.body.dataset.columns=getComputedStyle(ledgers).gridTemplateColumns;})</script>`, "utf8");
+            <script>addEventListener("load",async()=>{await document.fonts.ready;const form=document.querySelector("form");const ledgers=document.querySelector(".villain-dossier");
+            const launcher=document.querySelector(".villain-creation-launcher"), nav=launcher.parentElement;
+            document.body.dataset.launcherRight=String(Math.abs(nav.getBoundingClientRect().right-launcher.getBoundingClientRect().right)<2);
+            document.body.dataset.overflow=String(form.scrollWidth>form.clientWidth);
+            if(ledgers){
+              const name=document.querySelector(".villain-name").getBoundingClientRect(), bio=document.querySelector(".villain-biography").getBoundingClientRect();
+              document.body.dataset.bioNearName=String(Math.abs(bio.top-name.bottom)<10);
+              document.body.dataset.columns=getComputedStyle(ledgers).gridTemplateColumns;
+            }
+            const roll=document.querySelector('[data-npc-action="pool"]');
+            if(roll){
+              const panel=roll.closest(".villain-combat-pool").getBoundingClientRect(), r=roll.getBoundingClientRect();
+              document.body.dataset.compactRoll=String(r.width<70 && Math.abs(panel.x+panel.width/2-r.x-r.width/2)<2);
+              document.body.dataset.largerDice=String(parseFloat(getComputedStyle(document.querySelector(".villain-combat-pool .scrpg-polymath-die")).fontSize)>25);
+            }})</script>`, "utf8");
         }
     }
     const lieutenantTemplate = handlebars.compile(await source("sheets/lieutenant-npc.hbs"));

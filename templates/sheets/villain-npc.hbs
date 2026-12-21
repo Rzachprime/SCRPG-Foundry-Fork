@@ -1,5 +1,4 @@
 <form class="npc-sheet villain-sheet" autocomplete="off">
-{{#if editable}}<button type="button" data-npc-action="villain-creation">Villain Creation</button>{{/if}}
 
   {{#*inline "villainTraitLedger"}}
   <section class="villain-ledger" aria-label="{{title}}" data-hero-trait-surface data-hero-creation-trait-type="{{itemType}}">
@@ -100,6 +99,11 @@
     <button type="button" data-npc-page="front" aria-pressed="{{#if (eq villainPage "front")}}true{{else}}false{{/if}}">Dossier</button>
     <button type="button" data-npc-page="back" aria-pressed="{{#if (eq villainPage "back")}}true{{else}}false{{/if}}">Combat</button>
     <button type="button" data-npc-page="setup" aria-pressed="{{#if (eq villainPage "setup")}}true{{else}}false{{/if}}">Setup &amp; Notes</button>
+    {{#if editable}}
+    <button type="button" class="villain-creation-launcher" data-npc-action="villain-creation">
+      <i class="fas fa-wand-sparkles" aria-hidden="true"></i> Villain Creation
+    </button>
+    {{/if}}
   </nav>
 
   {{#if (eq villainPage "back")}}
@@ -185,7 +189,8 @@
           <li><b>{{role}}</b><span>{{name}}</span><span aria-label="{{die}}">{{#if die}}{{scrpgDieLabel die true}}{{else}}&ndash;{{/if}}</span></li>
           {{/each}}
         </ul>
-        {{#if editable}}<button type="button" class="villain-roll" data-npc-action="pool" {{#unless canRollPool}}disabled{{/unless}}>Roll</button>{{/if}}
+        {{#if editable}}<button type="button" class="villain-roll" data-npc-action="pool" {{#unless canRollPool}}disabled{{/unless}}
+          aria-label="Roll dice pool" title="Roll dice pool"><i class="fas fa-dice" aria-hidden="true"></i></button>{{/if}}
       </section>
 
       <section class="npc-section villain-combat-panel villain-health-panel" aria-label="Health ranges">
@@ -252,22 +257,24 @@
     </div>
     {{#if editable}}<button type="button" data-npc-action="recalculate">Apply to maximum only</button> <button type="button" data-npc-action="fill-health">Set current to maximum</button>{{/if}}
   </details>
-    {{> "systems/scrpg/templates/partials/npc-portrait.hbs"}}
+    {{> "systems/scrpg/templates/partials/npc-portrait.hbs" villainSetup=true}}
     <section class="npc-section"><h3>GM Notes</h3><label>Notes for running this villain <textarea name="system.notes" rows="6">{{system.notes}}</textarea></label></section>
   {{else}}
     <header class="villain-print-header">
-      <label class="villain-name villain-identity-card">Villain name <input name="name" value="{{npcName}}" /></label>
+      <div class="villain-intro">
+        <label class="villain-name villain-identity-card">Villain name <input name="name" value="{{npcName}}" /></label>
+        <label class="villain-dossier-field villain-biography">
+          <span class="villain-caption">Biography</span>
+          <textarea name="system.dossier.biography" rows="4">{{system.dossier.biography}}</textarea>
+        </label>
+      </div>
+      <div class="villain-portrait"><img src="{{actor.img}}" alt="Portrait of {{npcName}}" /></div>
       <div class="villain-identity-card villain-lines">
         <label>Alias <input name="system.alias" value="{{system.alias}}" /></label>
         <label>Approach <input name="system.approach" value="{{system.approach}}" /></label>
         <label>Archetype <input name="system.archetype" value="{{system.archetype}}" /></label>
         <label>Status Basis <textarea name="system.statusBasis" rows="2" placeholder="What changes their Status?">{{system.statusBasis}}</textarea></label>
       </div>
-      <div class="villain-portrait"><img src="{{actor.img}}" data-edit="img" title="{{npcName}}" alt="Portrait of {{npcName}}" /></div>
-      <label class="villain-dossier-field villain-biography">
-        <span class="villain-caption">Biography</span>
-        <textarea name="system.dossier.biography" rows="4">{{system.dossier.biography}}</textarea>
-      </label>
     </header>
 
     <div class="villain-dossier" role="group" aria-label="Villain character details">

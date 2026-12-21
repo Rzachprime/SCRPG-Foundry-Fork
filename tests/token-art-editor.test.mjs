@@ -35,3 +35,16 @@ test('Environment Token Art button is in GM Notes and not on the overview portra
  registerTokenArtEditor();callback({actor:{type:"environment",isOwner:true}},root);
  assert.equal(tool.textContent,"Token Art");assert.equal(placed,false);
 });
+
+test("Villain Token Art mounts only on Setup and Notes, not next to a Dossier portrait",()=>{
+ let callback, tool;
+ globalThis.Hooks={on:(_,fn)=>{callback=fn;}};
+ globalThis.document={createElement:()=>({dataset:{},setAttribute(){},addEventListener(){}})};
+ const actor={type:"villain",isOwner:true};
+ const portrait={insertAdjacentElement(){assert.fail("Dossier portrait must not mount Token Art");}};
+ registerTokenArtEditor();
+ callback({actor},{querySelector:selector=>selector.startsWith("img") ? portrait : null});
+ assert.equal(tool,undefined);
+ callback({actor},{querySelector:selector=>selector==="[data-villain-art-tools]" ? {append:button=>{tool=button;}} : null});
+ assert.equal(tool.textContent,"Token Art");
+});
