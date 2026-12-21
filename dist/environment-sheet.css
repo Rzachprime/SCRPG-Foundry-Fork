@@ -33,8 +33,9 @@
     --env-ink:#211e39; --env-paper:#f5f3fc; --env-control:#fffdff; --env-accent:#4d477d;
     --env-active:#ddd9f3; --env-bar-start:#f3edff; --env-bar-end:#aaa6db; --env-dot:#39336962;
     --env-bg:#384156; --env-bg-end:#131725;
-    --env-sky:radial-gradient(circle at 12px 19px,#fff9 1px,transparent 1.5px) 0 0/83px 61px,
-        radial-gradient(circle at 39px 47px,#b9ceffc0 .65px,transparent 1.2px) 0 0/53px 79px,
+    /* Tiled source art is unaltered; the scrim keeps it behind the game panels. */
+    --env-sky:linear-gradient(110deg,#11182a80,#140f2599),
+        url("./art/environment/stellar-nebula.png") center top / max(100%, 31rem) auto repeat-y,
         linear-gradient(110deg,var(--env-bg),var(--env-bg-end));
 }
 .SCRPG .scrpg-environment-plan :is(.scrpg-env-banner,.scrpg-env-panel > h3) {

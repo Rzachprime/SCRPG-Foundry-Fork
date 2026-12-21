@@ -148,7 +148,8 @@ async function checkLayout(render, data) {
         await writeFile(path,'<!doctype html><meta charset="utf-8">'+css+
             '<style>.test-shell{max-width:none;position:static}.test-shell .tab.info{display:block}.test-shell .tab.minions{display:none}</style>'+
             '<main class="test-shell SCRPG sheet actor"><div class="window-content">'+root+'</div></main>'+
-            '<output id="proof">FAIL</output><script>('+String(checkEnvironmentBrowser)+')()</script>');
+            '<img id="stellar-proof" hidden src="'+href("dist/art/environment/stellar-nebula.png").href+'">'+
+            '<output id="proof">FAIL</output><script>window.addEventListener("load",'+String(checkEnvironmentBrowser)+')</script>');
         const stdout=execFileSync(process.env.SCRPG_CHROMIUM_PATH,["--headless","--disable-gpu","--allow-file-access-from-files",
             "--user-data-dir="+join(work,"profile"),"--dump-dom","--virtual-time-budget=4000",pathToFileURL(path).href],
             {encoding:"utf8",timeout:16000,maxBuffer:2**22,windowsHide:true});
@@ -181,7 +182,11 @@ function checkEnvironmentBrowser() {
     for (const mode of ["light","dark"]) for(const environment of ["standard","fire","ice","stellar"]) {
         document.body.className="theme-"+mode;
         form.dataset.environmentTheme=environment;
-        backgrounds.add(getComputedStyle(form).backgroundImage);
+        const background=getComputedStyle(form).backgroundImage;
+        backgrounds.add(background);
+        const art=background.match(/url\("([^"]*stellar-nebula\.png)"\)/)?.[1];
+        if(Boolean(art)!==(environment==="stellar")) failures.push(environment+" art scope");
+        if(art && document.getElementById("stellar-proof").naturalWidth!==512) failures.push("stellar texture failed to load");
         for (const width of [360,800]) {
             shell.style.width=width+"px";
             const tags=[".scrpg-env-pool h3",".scrpg-env-theme select",".scrpg-env-roll",".sheet-tabs a"];
