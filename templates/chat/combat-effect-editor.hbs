@@ -4,9 +4,9 @@
         {{#each ranks}}<span><strong>{{label}}</strong> {{amount}}</span>{{/each}}
     </div>
     {{#if selectedModifiers.length}}
-    <p>Modifiers used on this roll: {{#each selectedModifiers}}{{display}} {{name}}{{#unless @last}}, {{/unless}}{{/each}}. Review and move them in Effect Builder if they belong to a different attack. The penalty creator chooses the affected die.</p>
+    <p>Modifiers used on this roll: {{#each selectedModifiers}}{{display}} {{name}}{{#unless @last}}, {{/unless}}{{/each}}. Review and move them in Effect Builder if they belong to a different effect. The penalty creator chooses the affected die.</p>
     {{/if}}
-    <label class="scrpg-effect-field">Effect
+    <label class="scrpg-effect-field" data-effect-kind-field {{#if (eq attackMode "builder")}}hidden{{/if}}>Manual effect
         <select name="kind" data-effect-kind>
             {{#each kinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
         </select>
@@ -17,7 +17,7 @@
 
         <label class="scrpg-effect-field">Effect layout
             <select name="attackMode" data-effect-attack-mode>
-                <option value="single" {{#if (eq attackMode "single")}}selected{{/if}}>Single Attack</option>
+                <option value="single" {{#if (eq attackMode "single")}}selected{{/if}}>Single Effect</option>
                 <option value="multiple" {{#if (eq attackMode "multiple")}}selected{{/if}}>Manual Multiple Attacks</option>
                 <option value="builder" {{#if (eq attackMode "builder")}}selected{{/if}}>Effect Builder</option>
             </select>
@@ -126,7 +126,7 @@
 
     <div class="scrpg-effect-modifier" data-effect-modifier {{#if (eq kind "damage")}}hidden{{/if}}>
         {{#if compound}}{{#if selectedModifiers.length}}
-        <p>For this multi-effect roll, the default here excludes modifiers. Set the final Boost or Hinder from the die and modifiers assigned to it. Remove any modifier from its attack row before using it here.</p>
+        <p>For this multi-effect roll, the default here excludes modifiers. Set the final Boost or Hinder from the die and modifiers assigned to it. Remove any modifier from its effect row before using it here.</p>
         {{/if}}{{/if}}
         <label class="scrpg-effect-field">Final amount
             <input type="number" min="1" max="99" step="1" name="amount" value="{{modifierAmount}}"

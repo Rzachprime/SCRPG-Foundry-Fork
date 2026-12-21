@@ -70,6 +70,7 @@ export function bindCombatEffectEditor(element) {
     if (!root || bound.has(root)) return;
     bound.add(root);
     const choice=root.querySelector("[data-effect-kind]");
+    const kindField=root.querySelector("[data-effect-kind-field]");
     const damage=root.querySelector("[data-effect-damage]");
     const modifier=root.querySelector("[data-effect-modifier]");
     const mode=root.querySelector("[data-effect-attack-mode]");
@@ -88,6 +89,7 @@ export function bindCombatEffectEditor(element) {
         for (const option of mode.options) option.disabled=option.value==="single" ? !manualAllowed : option.value==="multiple" && !damageKind;
         if (!manualAllowed || (!damageKind && mode.value==="multiple")) mode.value="builder";
         const building=mode.value==="builder";
+        if (kindField) kindField.hidden=building;
         const isDamage=!building && choice.value==="damage";
         const separated=isDamage && mode.value==="multiple";
         setSection(damage,isDamage);

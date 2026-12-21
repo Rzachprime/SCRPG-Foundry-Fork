@@ -188,6 +188,9 @@
 .scrpg-comic-effects .scrpg-chat-effect-row { display:grid; gap:0; }
 .scrpg-comic-effects [data-comic-kind="boost"] { --comic-accent:#c6db8e; --comic-accent-edge:#a6c484; }
 .scrpg-comic-effects [data-comic-kind="hinder"] { --comic-accent:#f8c2c9; --comic-accent-edge:#e9a2ab; }
+.scrpg-comic-effects [data-comic-kind="defend"] { --comic-accent:#cde1f5; --comic-accent-edge:#a8c6e7; }
+.scrpg-comic-effects [data-comic-kind="overcome"] { --comic-accent:#e6d5fa; --comic-accent-edge:#cab1ed; }
+.scrpg-comic-effects [data-comic-kind="recover"] { --comic-accent:#c9eee2; --comic-accent-edge:#a7d5ca; }
 .scrpg-comic-effects [data-comic-kind="none"] { --comic-accent:#e2ddcd; --comic-accent-edge:#d5d2c8; box-shadow:none; }
 .scrpg-comic-effects .scrpg-comic-effect-details {
     display:flex; align-items:center; justify-content:flex-start; gap:.25rem; flex-wrap:wrap;

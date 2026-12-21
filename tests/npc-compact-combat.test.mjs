@@ -84,6 +84,13 @@ test("compact entry handlers create a signed chip, move it to the chosen tray, a
     globalThis.foundry={utils:{randomID:()=>"comp001"}};
     globalThis.game={messages:new Map([["m1",{id:"m1",isContentVisible:true,getFlag:(_scope,key)=>key==="combatEffect"?
         {kind:"boost",amount:3,label:"Charm"}:null}],[ "m2",{id:"m2",isContentVisible:false,getFlag:()=>assert.fail("Hidden chat effect read")} ]])};
+    globalThis.game.messages.set("mixed",{
+        id:"mixed",isContentVisible:true,getFlag:(_scope,key)=>key==="combatAttackRows" ? [
+            {number:1,effect:{kind:"damage",amount:6}},
+            {number:2,effect:{kind:"hinder",amount:2,label:"Suppressive fire"}},
+            {number:3,effect:{kind:"boost",amount:0}}
+        ] : key==="combatEffectRoll" ? "origin" : null
+    });
     globalThis.ui={notifications:{warn:message=>assert.fail(message)}};
     try {
         bindCompactNpcCombat({actor,isEditable:true},root);
@@ -111,5 +118,15 @@ test("compact entry handlers create a signed chip, move it to the chosen tray, a
         await Promise.resolve();
         assert.equal(chips[1].value,3);
         assert.equal(chips[1].tray,"damage");
+        data.set(EFFECT_MIME,JSON.stringify({messageId:"mixed",number:2,amount:10000}));
+        listener.drop({...event,target:tray});
+        await Promise.resolve();
+        assert.deepEqual(chips[2],{id:"chat-origin-hinder-secondary",tray:"damage",value:-2,label:"Suppressive fire",persistent:false});
+        listener.drop({...event,target:tray});
+        await Promise.resolve();
+        data.set(EFFECT_MIME,JSON.stringify({messageId:"mixed",number:3}));
+        listener.drop({...event,target:tray});
+        await Promise.resolve();
+        assert.equal(chips.length,3,"the same row and an inert row cannot create new modifiers");
     } finally {for(const key of ["foundry","game","ui"]) delete globalThis[key];}
 });
