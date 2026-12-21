@@ -655,7 +655,7 @@
     --scrpg-book-roll-heading: 2.35rem;
     --scrpg-book-status-row: 2.85rem;
     --scrpg-book-status-square: 2.75rem;
-    --scrpg-book-trait-die-width: 3.1rem;
+    --scrpg-book-trait-die-width: 4.4rem;
     display: grid;
     grid-template-columns: minmax(0, 31fr) minmax(0, 31fr) minmax(0, 15fr) minmax(0, 23fr);
     gap: .22rem;
@@ -714,7 +714,7 @@
 .SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-trait :is(.scrpg-book-die-picker,.scrpg-book-die-readonly) {
     justify-self: center;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) .scrpg-book-die-column-title {
+.SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-die-column-title {
     display: grid;
     place-items: center;
     padding-inline: .16rem;
@@ -735,8 +735,8 @@
     grid-auto-rows: minmax(var(--scrpg-book-status-row),auto);
     padding: .22rem;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-picker { position: relative; width: max-content; }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) :is(.scrpg-book-die-trigger,.scrpg-book-die-readonly) {
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .scrpg-npc .villain-sheet) .scrpg-book-die-picker { position: relative; width: max-content; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .scrpg-npc .villain-sheet) :is(.scrpg-book-die-trigger,.scrpg-book-die-readonly) {
     display: grid;
     place-content: center;
     background: #fffefa;
@@ -749,18 +749,18 @@
     font-size: .97rem;
     line-height: 1;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-trigger::-webkit-details-marker { display: none; }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-trigger { cursor: pointer; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .scrpg-npc .villain-sheet) .scrpg-book-die-trigger::-webkit-details-marker { display: none; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .scrpg-npc .villain-sheet) .scrpg-book-die-trigger { cursor: pointer; }
 .SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-status-panel :is(.scrpg-book-die-trigger,.scrpg-book-die-readonly) {
     width: var(--scrpg-book-status-square);
     height: var(--scrpg-book-status-square);
     border-width: 2px;
     font-size: 1.18rem;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-green { --die-outline: #258041; --scrpg-die-ink: #1a6c37; }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-yellow { --die-outline: #ae7900; --scrpg-die-ink: #7c5700; }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-red { --die-outline: #bf3f4c; --scrpg-die-ink: #a12937; }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-options {
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .scrpg-npc .villain-sheet) .scrpg-book-die-green { --die-outline: #258041; --scrpg-die-ink: #1a6c37; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .scrpg-npc .villain-sheet) .scrpg-book-die-yellow { --die-outline: #ae7900; --scrpg-die-ink: #7c5700; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .scrpg-npc .villain-sheet) .scrpg-book-die-red { --die-outline: #bf3f4c; --scrpg-die-ink: #a12937; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .scrpg-npc .villain-sheet) .scrpg-book-die-options {
     position: absolute;
     z-index: 5;
     inset-block-start: calc(100% + .18rem);
@@ -774,8 +774,8 @@
     background: var(--hero-panel);
     box-shadow: 1px 3px 6px #0004;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-picker:not([open]) .scrpg-book-die-options { display: none; }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-option {
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .scrpg-npc .villain-sheet) .scrpg-book-die-picker:not([open]) .scrpg-book-die-options { display: none; }
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .scrpg-npc .villain-sheet) .scrpg-book-die-option {
     display: grid;
     grid-template-columns: 1.8rem minmax(0,1fr);
     align-items: center;
@@ -791,14 +791,14 @@
     font: 700 .88rem/1 system-ui,sans-serif;
     text-align: start;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) .scrpg-book-die-option[aria-pressed=true] {
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .scrpg-npc .villain-sheet) .scrpg-book-die-option[aria-pressed=true] {
     border-color: var(--die-outline,#667889);
     background: #eef2f7;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item, .scrpg-npc .villain-sheet) :is(.scrpg-book-die-option,.scrpg-book-die-trigger,.scrpg-book-trait-name):hover {
+:is(.SCRPG.sheet.actor .scrpg-hero-book, .scrpg-npc .villain-sheet) :is(.scrpg-book-die-option,.scrpg-book-die-trigger,.scrpg-book-trait-name):hover {
     box-shadow: inset 0 0 0 1px #28374972;
 }
-:is(.SCRPG.sheet.actor .scrpg-hero-book, .SCRPG.sheet.item .scrpg-book-item) :is(summary,button):focus-visible {
+.SCRPG.sheet.actor .scrpg-hero-book :is(summary,button):focus-visible {
     outline: 2px solid var(--hero-accent);
     outline-offset: -1px;
 }
@@ -933,16 +933,20 @@
 :is(.SCRPG.sheet.actor .scrpg-book-trait-list,.scrpg-npc .villain-ledger .npc-rows) .scrpg-book-die-picker[open] .scrpg-book-die-options {
     position:static;
     min-width:0;
-    width:max-content;
-    max-width:100%;
-    padding:.12rem;
+    width:100%;
+    box-sizing:border-box;
+    padding:.16rem;
     margin-block-start:.14rem;
 }
-:is(.SCRPG.sheet.actor .scrpg-book-trait-list,.scrpg-npc .villain-ledger .npc-rows) .scrpg-book-die-picker[open] {max-width:100%;}
+:is(.SCRPG.sheet.actor .scrpg-book-trait-list,.scrpg-npc .villain-ledger .npc-rows) .scrpg-book-die-picker[open] {width:100%; align-self:start;}
+:is(.SCRPG.sheet.actor .scrpg-book-trait-list,.scrpg-npc .villain-ledger .npc-rows) .scrpg-book-die-trigger {width:fit-content; margin-inline:auto;}
 :is(.SCRPG.sheet.actor .scrpg-book-trait-list,.scrpg-npc .villain-ledger .npc-rows) .scrpg-book-die-option {
-    grid-template-columns:minmax(0,1.15rem) minmax(0,1rem);
-    gap:.1rem;
-    padding-inline:.15rem;
+    grid-template-columns:max-content max-content;
+    justify-content:center;
+    gap:.22rem;
+    padding-inline:.16rem;
+    white-space:nowrap;
+    box-sizing:border-box;
 }
 .SCRPG.sheet.actor .tab.auxiliary .divided-status .scrpg-book-die-picker {justify-self:center;position:relative;}
 .SCRPG.sheet.actor .tab.auxiliary .divided-status .scrpg-book-die-trigger {

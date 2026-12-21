@@ -134,19 +134,6 @@
     font-size: 1.55rem;
 }
 
-/* The power/quality item editor uses the same die picker as the Book sheet. */
-.SCRPG.sheet.item .scrpg-book-item {
-    --hero-ink: #192638;
-    --hero-line: #283749;
-    --hero-accent: #164b70;
-}
-
-.SCRPG.sheet.item .scrpg-book-item .scrpg-book-die-options {
-    inset-inline-start: 0;
-    inset-inline-end: auto;
-}
-
-
 /* Large, centered Status squares and upright Book-style text along the left edge. */
 .SCRPG.sheet.actor .scrpg-hero-book :is(.tab.powerabilities,.scrpg-hero-aux-combat) .scrpg-book-roll-grid {
     --scrpg-book-status-row: 4.5rem;

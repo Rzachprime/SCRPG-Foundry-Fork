@@ -39,9 +39,7 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
         Object.assign(data, {
             item, cssClass: this.isEditable ? "editable" : "locked", config: CONFIG.SCRPG,
             enrichedAbilityGameText: gameText, enrichedPrincipleRoleplaying: roleplaying,
-            enrichedPrincipleMinorTwist: minorTwist, enrichedPrincipleMajorTwist: majorTwist,
-            bookItemStyles: ["power", "quality"].includes(item.type) && game.settings.get("scrpg", "heroSheetLayout") === "book",
-            bookItemCanEdit: this.isEditable && item.isOwner
+            enrichedPrincipleMinorTwist: minorTwist, enrichedPrincipleMajorTwist: majorTwist
         });
         if (item.type === "ability") {
             data.traitBindings = describeAbilityBindings(item.actor,item);
@@ -58,46 +56,11 @@ export default class SCRPGItemSheet extends HandlebarsApplicationMixin(ItemSheet
         if (this.isEditable && this.item.isOwner && this.form?.isConnected) await this.submit({render: false});
     }
 
-    async _onBookItemDieChoice(event) {
-        if (!this.isEditable || !this.item.isOwner || !["power", "quality"].includes(this.item.type)) return;
-        const die = event.currentTarget.dataset.bookDie;
-        if (!Object.hasOwn(CONFIG.SCRPG.dieTypes, die)) return;
-        const picker = event.currentTarget.closest("details");
-        picker.open = false;
-        picker.querySelector("summary")?.focus();
-        if (this.item.system.dieType === die) return;
-        try {
-            await this.item.update({"system.dieType": die});
-            const slot = {power: "first", quality: "second"}[this.item.system.selected];
-            if (slot && this.item.actor?.type === "hero") {
-                await this.item.actor.update({[`system.${slot}Die`]: die});
-            }
-        } catch (error) {
-            console.error("SCRPG | Die rating update failed", error);
-            ui.notifications.error(game.i18n.localize("SCRPG.heroSheet.dieUpdateFailed"));
-        }
-    }
-
     _attachPartListeners(partId, element, options) {
         super._attachPartListeners(partId, element, options);
         if (this.item.type === "ability") {
             wireAbilityAutomationEditor(this,element.querySelector("[data-ability-automation-editor]"));
             wireInherentBoostEditor(this,element.querySelector("[data-inherent-boost-editor]"));
-        }
-        for (const choice of element.querySelectorAll("[data-book-die]")) {
-            choice.addEventListener("click", this._onBookItemDieChoice.bind(this));
-        }
-        for (const picker of element.querySelectorAll(".scrpg-book-die-picker")) {
-            picker.addEventListener("keydown", event => {
-                if (event.key !== "Escape" || !picker.open) return;
-                event.preventDefault();
-                event.stopPropagation();
-                picker.open = false;
-                picker.querySelector("summary")?.focus();
-            });
-            picker.addEventListener("focusout", event => {
-                if (!picker.contains(event.relatedTarget)) picker.open = false;
-            });
         }
         const textField = {power:"description", quality:"description", ability:"gameText"}[this.item.type];
         if (textField && (this.item.type === "ability" || game.settings.get("scrpg", "heroSheetLayout") === "book")) {

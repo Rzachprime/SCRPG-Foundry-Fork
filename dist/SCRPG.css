@@ -27,12 +27,6 @@
 .SCRPG.sheet.item .sheet-content .editor .tox .tox-toolbar__group {
   padding: 0;
 }
-.SCRPG.sheet.item .powerquality {
-  background-color: #ffffff;
-}
-.SCRPG.sheet.item .powerquality td:first-child {
-  width: 3.75rem;
-}
 .SCRPG.sheet.item .green-abilities {
   background-color: #b6d6aa;
 }
@@ -67,10 +61,7 @@
 .SCRPG.sheet.item .villain-abilities th,
 .SCRPG.sheet.item .white-abilities td,
 .SCRPG.sheet.item .white-abilities tr,
-.SCRPG.sheet.item .white-abilities th,
-.SCRPG.sheet.item .powerquality td,
-.SCRPG.sheet.item .powerquality tr,
-.SCRPG.sheet.item .powerquality th {
+.SCRPG.sheet.item .white-abilities th {
   border: 1px dotted #000000;
   padding: 4px;
 }
@@ -1682,4 +1673,48 @@
 }
 .SCRPG .minion-form-table .minionForm-child:last-child {
   display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.15rem;
+}
+
+/* Power and Quality descriptions fill the panel; only the editor content scrolls. */
+.SCRPG.sheet.item .scrpg-trait-item {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+.SCRPG.sheet.item .scrpg-trait-item .sheet-content {
+  flex: 1 1 auto;
+  height: auto;
+  min-block-size: 0;
+}
+.SCRPG.sheet.item .scrpg-trait-item .sheet-header,
+.SCRPG.sheet.item .scrpg-trait-item .type-table {
+  flex: 0 0 auto;
+}
+.SCRPG.sheet.item .scrpg-trait-description {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  min-block-size: 8rem;
+  min-inline-size: 0;
+  gap: .25rem;
+  padding: .4rem;
+  color: #24212a;
+  background: #fffefa;
+}
+.SCRPG.sheet.item .scrpg-trait-description h4 { margin: 0; }
+.SCRPG.sheet.item .scrpg-trait-description prose-mirror {
+  --editor-text-color: #24212a;
+  --input-text-color: #24212a;
+  flex: 1 1 0;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+.SCRPG.sheet.item .scrpg-trait-description .editor-container { min-block-size: 0; }
+.SCRPG.sheet.item .scrpg-trait-description .editor-content {
+  color: #24212a;
+  caret-color: #24212a;
+  overflow: auto;
+  overflow-wrap: anywhere;
 }

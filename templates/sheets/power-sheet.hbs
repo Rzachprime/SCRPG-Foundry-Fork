@@ -1,10 +1,10 @@
 {{!-- Sheet for displaying power --}}
 
-<div class="{{cssClass}}{{#if bookItemStyles}} scrpg-book-item{{/if}}">
+<div class="{{cssClass}} scrpg-trait-item">
 
     <header class="power-title sheet-header">
         <h3 class="box-border white-abilities"><input name="name" type="text" value="{{item.name}}"
-                placeholder="{{ localize 'Name' }}" /></h3>
+                aria-label="{{localize 'Name'}}" placeholder="{{ localize 'Name' }}" /></h3>
     </header>
     <div class="sheet-content power-content">
         {{#if (eq this.item.actor null)}}
@@ -21,29 +21,9 @@
         </table>
         {{/if}}
 
-        <div class="sheet-content">
-            <table class="box-border powerquality">
-                <tr>
-                    <th>{{localize "SCRPG.sheet.die"}}</th>
-                    <th>{{localize "SCRPG.sheet.description"}}</th>
-                </tr>
-                <tr>
-                    {{!-- Dropdown menu for selecting die type --}}
-                    <td>
-                        {{#if bookItemStyles}}
-                            {{> "systems/scrpg/templates/partials/book-die-picker.hbs" rating=item.system.dieType label=item.name allowEdit=bookItemCanEdit}}
-                        {{else}}
-                            <select name="system.dieType">
-                                {{selectOptions config.dieTypes selected=item.system.dieType localize=true}}
-                            </select>
-                        {{/if}}
-                    </td>
-                    {{!-- Description input --}}
-                    <td>
-                        <prose-mirror name="system.description" toggled data-document-uuid="{{item.uuid}}" {{#if editable}}value="{{item.system.description}}"{{else}}disabled{{/if}}>{{{enrichedPowerDescription}}}</prose-mirror>
-                    </td>
-                </tr>
-            </table>
-        </div>
+        <section class="scrpg-trait-description box-border" aria-labelledby="{{item.uuid}}-description">
+            <h4 id="{{item.uuid}}-description">{{localize "SCRPG.sheet.description"}}</h4>
+            <prose-mirror name="system.description" aria-labelledby="{{item.uuid}}-description" toggled data-document-uuid="{{item.uuid}}" {{#if editable}}value="{{item.system.description}}"{{else}}disabled{{/if}}>{{{enrichedPowerDescription}}}</prose-mirror>
+        </section>
     </div>
 </div>

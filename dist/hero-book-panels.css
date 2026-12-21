@@ -36,7 +36,7 @@
 }
 
 .SCRPG.sheet.actor .scrpg-hero-book .scrpg-book-roll-grid .scrpg-book-traits {
-    --scrpg-book-trait-die-width: max(2.65rem, 18.3%);
+    --scrpg-book-trait-die-width: max(4.4rem, 18.3%);
     --book-trait-pitch: 2.06rem;
     --book-trait-fine: #3c332788;
     --book-trait-row: #3c33276b;
