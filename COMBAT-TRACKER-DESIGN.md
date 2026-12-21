@@ -26,3 +26,8 @@ Status: planned. This note does not enable the tracker, change initiative, or mi
 
 In a test world, create but don't start an unlinked encounter, link a valid Scene Actor, add multiple participants, start at round one, make a hero active from the compact tracker, then mark that hero done from the Scene. Verify both views (including the pop-out) update, the next character is chosen manually, and an ordinary encounter needs no initiative dice. Repeat with a Doomsday participant, a hidden target, and a reloaded second client. Open an existing legacy roster and verify that its data has not changed.
 
+
+## Visual GYRO tracker
+
+Place a reusable, bright comic splash tracker above the two-panel combat tracker. Use the same component for the Scene Actor's compact **Tracker Card** to the right of its manual **Scene Tracker** controls (stack vertically at narrow widths), and for posted tracker cards where supported. The manual panel keeps Standard/Prolonged/Epic presets, Hide/Show Settings, and Post Tracker. Each Green, Yellow and Red lane supports up to ten numbered spaces. A numbered splash and its matching manual control must change the same Scene Actor clock, not create a second set of checkboxes. Mark spent spaces with a bold comic slash/claw pattern, while preserving text/accessible state and a readable number. Use saturated zone colors, dark outlines and sheet-style halftones; do not rely on color alone.
+
