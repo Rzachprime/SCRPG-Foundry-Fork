@@ -97,10 +97,10 @@ export async function TaskCheck(actor = null, pool = null) {
     if (pool?.abilityItem) render += await renderAbilityCard(pool.abilityItem);
 
     const basicEffect = pool?.basicAction ? basicCombatEffect(pool.basicAction,diceresults,selectedmods) : null;
-    const basicKind = ({Attack:"damage",Boost:"boost",Hinder:"hinder"})[pool?.basicAction];
+    const basicKind = ({Attack:"damage",Boost:"boost",Hinder:"hinder",Defend:"defend",Overcome:"overcome",Recover:"recover"})[pool?.basicAction];
     const effectKinds = pool?.effectKinds ?? (basicKind ? [basicKind] : []);
     const effectDraft = effectKinds.length && diceresults.length===3 ? {kinds:effectKinds,
-        ranked:diceresults.map(die=>die.total), rankedFaces:diceresults.map(die=>die.faces), modifiers, selectedModifierIds, borneExtraAttacks, attackBuilder:Boolean(pool?.abilityItem), label:pool.effectLabel ?? basicEffect?.label ?? "Combat effect"} : null;
+        ranked:diceresults.map(die=>die.total), rankedFaces:diceresults.map(die=>die.faces), modifiers, selectedModifierIds, borneExtraAttacks, attackBuilder:Boolean(pool?.abilityItem), label:pool.effectLabel ?? basicEffect?.label ?? pool.basicAction ?? "Combat effect"} : null;
     let messageData = {
         speaker: foundry.documents.ChatMessage.getSpeaker(pool ? { actor } : undefined),
         content: render,

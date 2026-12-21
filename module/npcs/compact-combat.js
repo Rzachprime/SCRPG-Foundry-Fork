@@ -1,4 +1,4 @@
-import {EFFECT_MIME,combatDamageCard,readEffectDrop,secondaryEffectPart,validateCombatEffect} from "../combat-cards.js";
+import {EFFECT_MIME,combatDamageCard,readEffectDrop,secondaryEffectPart,combatEffectFromMessage} from "../combat-cards.js";
 import {activeCompactDamageActor,clearNpcDamage,compactDamageActorTypes,npcDamageState,queueNpcDamage,setNpcDamageOption} from "./damage-inbox.js";
 
 const CHIP_MIME="application/x-scrpg-npc-chip";
@@ -107,15 +107,13 @@ async function dropChip(sheet,zone,event,tray,scope) {
             return chips.map(chip=>chip.id===raw ? {...chip,tray} : chip);
         });
     }
-    const id=transport.getData(EFFECT_MIME);
-    if (!chipId(id)) return;
-    const message=game.messages.get(id);
-    if (!message?.isContentVisible) return;
-    const effect=validateCombatEffect(message.getFlag("scrpg","combatEffect"));
+    const {message,number}=readEffectDrop(transport,game.messages);
+    if (!message?.isContentVisible || !chipId(message.id)) return;
+    const effect=combatEffectFromMessage(message,number);
     if (!["boost","hinder"].includes(effect?.kind)) return;
-    const origin=message.getFlag("scrpg","combatEffectRoll") || id;
-    const effectId=chipId(origin) ? origin : id;
-    const part=secondaryEffectPart(message,effect);
+    const origin=message.getFlag("scrpg","combatEffectRoll") || message.id;
+    const effectId=chipId(origin) ? origin : message.id;
+    const part=secondaryEffectPart(message,effect,number);
     return modifyChips(sheet,scope,chips=>addChip(chips,{id:"chat-"+effectId.slice(0,55)+"-"+effect.kind+(part ? "-"+part : ""),tray,
         value:effect.kind==="boost" ? effect.amount : -effect.amount,persistent:effect.persistent,label:effect.label}));
 }

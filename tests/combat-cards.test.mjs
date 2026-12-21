@@ -1,7 +1,7 @@
 import {damagePartsFromFields} from "../module/combat-effect-parts.js";
 import assert from "node:assert/strict";
 import {test} from "node:test";
-import {basicCombatEffect,combatDamageCard,produceEffect,effectKindsForAbility,applyChatEffect,bindCombatEffectDrop,targetEffectActors,EFFECT_MIME} from "../module/combat-cards.js";
+import {basicCombatEffect,combatDamageCard,combatEffectFromMessage,produceEffect,registerCombatCards,effectKindsForAbility,applyChatEffect,bindCombatEffectDrop,targetEffectActors,EFFECT_MIME} from "../module/combat-cards.js";
 
 const message = (id,effect,source,visible=true) => ({id,isContentVisible:visible,getFlag:(_,key)=>key==="combatEffect" ? effect : source});
 const actor = (type="hero",value=22) => {
@@ -209,4 +209,72 @@ test("builder posts one private card, keeps inert zero rows, and protects separa
         await new Promise(resolve=>setImmediate(resolve));
         assert.equal(dropTarget.system.wounds.value,16);
     } finally {for(const key of ["foundry","game","ui","document"]) delete globalThis[key];}
+});
+
+test("one mixed card preserves private recipients, per-row results, and explicit application boundaries",async()=>{
+    const outputs=[];
+    let listener;
+    const node=tag=>({tag,children:[],dataset:{},attrs:{},events:{},textContent:"",
+        querySelector(){return null;},
+        append(...children){this.children.push(...children);},
+        setAttribute(key,val){this.attrs[key]=val;},
+        addEventListener(key,cb){this.events[key]=cb;},
+        get outerHTML(){return "<"+tag+">"+this.textContent+"</"+tag+">";}});
+    const draft={kinds:["damage","boost","hinder"],ranked:[9,6,2],rankedFaces:[12,10,4],label:"Teamwork",attackBuilder:true};
+    const input=[
+        {kind:"damage",ranks:["max"],adjustment:0},
+        {kind:"boost",ranks:["mid","min"],adjustment:0,persistent:true},
+        {kind:"hinder",ranks:["mid"],adjustment:-1,exclusive:true},
+        {kind:"defend",ranks:["max"],adjustment:-4},
+        {kind:"overcome",ranks:["mid"],adjustment:0},
+        {kind:"recover",ranks:["max","min"],adjustment:0},
+        {kind:"boost",ranks:["min"],adjustment:-3},
+        {kind:"boost",ranks:["min"],adjustment:0}
+    ].map(row=>({...row,modifiers:[]}));
+    const form={kind:"damage",attackMode:"builder",label:"Teamwork",attackRows:JSON.stringify(input)};
+    globalThis.game={user:{isGM:false}};
+    globalThis.ui={notifications:{warn:msg=>assert.fail(msg),info:()=>{}}};
+    globalThis.document={createElement:node};
+    globalThis.Hooks={on:(event,callback)=>{assert.equal(event,"renderChatMessageHTML");listener=callback;}};
+    globalThis.foundry={applications:{handlebars:{renderTemplate:async()=>"Editor"},api:{DialogV2:{input:async()=>form}}},
+        documents:{ChatMessage:{create:async data=>{outputs.push(data);return data;}}}};
+    try {
+        const parent={...message("source",null),isAuthor:true,whisper:["gm","player"],blind:true,speaker:{actor:"hero"}};
+        await produceEffect(parent,draft);
+        assert.equal(outputs.length,1);
+        assert.deepEqual(outputs[0].whisper,parent.whisper);
+        assert.equal(outputs[0].blind,true);
+        assert.deepEqual(outputs[0].speaker,parent.speaker);
+        const stored=outputs[0].flags.scrpg;
+        assert.deepEqual(stored.combatAttackRows.map(({effect})=>[effect.kind,effect.amount]),
+            [["damage",9],["boost",3],["hinder",2],["defend",5],["overcome",6],["recover",11],["boost",0],["boost",1]]);
+        assert.equal(stored.combatAttackRows[1].effect.persistent,true);
+        assert.equal(stored.combatAttackRows[2].effect.exclusive,true);
+        const card={id:"mixed",isContentVisible:true,getFlag:(_,key)=>stored[key]};
+        assert.equal(combatEffectFromMessage(card,7),null);
+        assert.equal(combatDamageCard(card,2),null);
+        registerCombatCards();
+        const html=node("li");
+        listener(card,html);
+        const groups=html.children[0].children.slice(0,8);
+        assert.deepEqual(groups.map(group=>group.dataset.comicKind),["damage","boost","hinder","defend","overcome","recover","none","boost"]);
+        for(const i of [3,4,6]) assert.ok(groups[i].children.every(child=>child.tag!=="button"));
+        for(const i of [0,1,2,5,7]) assert.deepEqual(groups[i].children.map(child=>child.tag),["div","button","button"]);
+        const payloads=[];
+        groups[1].children[1].events.dragstart({dataTransfer:{setData:(type,value)=>payloads.push([type,JSON.parse(value)])}});
+        assert.deepEqual(payloads,[[EFFECT_MIME,{messageId:"mixed",number:2}]]);
+        const hero=actor("hero",24);
+        assert.equal(hero.system.wounds.value,24,"posting and rendering never apply effects");
+        assert.deepEqual(await applyChatEffect(hero,card,6),{kind:"recover",amount:6,health:30});
+        assert.deepEqual(await applyChatEffect(hero,card,6),{reason:"already"});
+        assert.deepEqual(await applyChatEffect(actor("villain",0),card,6),{reason:"out"});
+        assert.deepEqual(await applyChatEffect(actor("villain",30),card,6),{reason:"full-health"});
+        for(const i of [4,5,7]) assert.deepEqual(await applyChatEffect(hero,card,i),{reason:"unavailable"});
+        assert.equal((await applyChatEffect(hero,card,2)).amount,3);
+        assert.equal((await applyChatEffect(hero,card,8)).amount,1);
+        assert.equal((await applyChatEffect(hero,card,3)).amount,2);
+        assert.equal(hero.items.length,3);
+        assert.ok(hero.items[0].system.persistent);
+        assert.ok(hero.items[2].system.exclusive);
+    } finally {for(const key of ["foundry","game","ui","document","Hooks"]) delete globalThis[key];}
 });

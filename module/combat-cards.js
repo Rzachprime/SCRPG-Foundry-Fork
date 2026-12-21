@@ -1,10 +1,12 @@
-import {attacksFromFields} from "./combat-attack-builder.js";
+import {effectsFromFields} from "./combat-attack-builder.js";
 import {sceneStatusUpdate} from "./scene.js";
 import {activeCompactDamageActor,npcDamageState,queueNpcDamage} from "./npcs/damage-inbox.js";
 import {bindCombatEffectEditor,combatEffectDraftView,damagePartLabel,damagePartsFromFields,validDamagePart} from "./combat-effect-parts.js";
 
 export const EFFECT_MIME = "application/x-scrpg-combat-effect";
-const kinds = {damage:"Damage",boost:"Boost",hinder:"Hinder"};
+const kinds = Object.freeze({damage:"Damage",boost:"Boost",hinder:"Hinder",defend:"Defend",overcome:"Overcome",recover:"Recover"});
+const applyKinds = new Set(["damage","boost","hinder","recover"]);
+const modifierKinds = new Set(["boost","hinder"]);
 const actorTypes = ["hero","villain"];
 const pending = new Set();
 const boundSheets = new WeakSet();
@@ -23,18 +25,18 @@ export function basicCombatEffect(action, rankedDice, selectedMods = []) {
 export function effectKindsForAbility(ability) {
     if (ability?.type !== "ability" || ability.system.type !== "A") return [];
     const icons = ability.system.icon ?? {};
-    return [["attack","damage"],["boost","boost"],["hinder","hinder"]]
+    return [["attack","damage"],["boost","boost"],["hinder","hinder"],["defend","defend"],["overcome","overcome"],["recover","recover"]]
         .filter(([icon])=>icons[icon]===true).map(([,kind])=>kind);
 }
 
 export function validateCombatEffect(value) {
     if (!value || !Object.hasOwn(kinds,value.kind)) return null;
     const amount = Number(value.amount);
-    const limit = value.kind === "damage" ? 10000 : 99;
+    const limit = modifierKinds.has(value.kind) ? 99 : 10000;
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > limit) return null;
     const label = String(value.label ?? "").trim().slice(0,100) || kinds[value.kind];
-    return {kind:value.kind,amount,label,persistent:value.kind!=="damage" && value.persistent===true,
-        exclusive:value.kind!=="damage" && value.exclusive===true};
+    return {kind:value.kind,amount,label,persistent:modifierKinds.has(value.kind) && value.persistent===true,
+        exclusive:modifierKinds.has(value.kind) && value.exclusive===true};
 }
 
 const validOrigin=value=>typeof value==="string" && /^[\w-]{1,80}$/.test(value);
@@ -60,8 +62,7 @@ export function combatEffectFromMessage(message, number = null) {
     if (!validAttackNumber(number)) return null;
     const entries = message?.getFlag("scrpg","combatAttackRows");
     const entry = Array.isArray(entries) && entries.find(row=>row?.number === number);
-    const effect = entry && validateCombatEffect(entry.effect);
-    return effect?.kind === "damage" ? effect : null;
+    return entry ? validateCombatEffect(entry.effect) : null;
 }
 
 export function secondaryEffectPart(message,effect,number = null) {
@@ -97,7 +98,7 @@ export async function applyChatEffect(actor, message, number = null) {
     if (!actor?.isOwner || !actorTypes.includes(actor.type)) return {reason:"not-owner"};
     if (!message?.id || !message.isContentVisible) return {reason:"unavailable"};
     const effect = combatEffectFromMessage(message,number);
-    if (!effect) return {reason:"unavailable"};
+    if (!effect || !applyKinds.has(effect.kind)) return {reason:"unavailable"};
     const receipts = actor.getFlag("scrpg","appliedCombatEffects") ?? [];
     const part=secondaryEffectPart(message,effect,number);
     const key=originFor(message)+":"+effect.kind+(part ? ":"+part : "");
@@ -108,18 +109,22 @@ export async function applyChatEffect(actor, message, number = null) {
     if (pending.has(lock)) return {reason:"busy"};
     pending.add(lock);
     try {
-        if (effect.kind === "damage") {
+        if (effect.kind === "damage" || effect.kind === "recover") {
             const oldHealth = actor.system.wounds?.value;
             if (!Number.isFinite(oldHealth) || oldHealth <= 0) return {reason:"out"};
-            const value = Math.max(0,oldHealth-effect.amount);
+            const recover = effect.kind === "recover";
+            const maximum = actor.system.wounds.max;
+            if (recover && (!Number.isFinite(maximum) || maximum<=0)) return {reason:"unavailable"};
+            if (recover && oldHealth>=maximum) return {reason:"full-health"};
+            const value = recover ? Math.min(maximum,oldHealth+effect.amount) : Math.max(0,oldHealth-effect.amount);
             const changes = {"system.wounds.value":value,
                 "flags.scrpg.appliedCombatEffects":[...receipts.slice(1-receiptLimit),key]};
             if (actor.type === "hero" && actor.system.health && actor.system.statusDie) {
                 const zone = ["green","yellow","red"].includes(actor.system.scene) ? actor.system.scene : "green";
-                Object.assign(changes,sceneStatusUpdate({...actor.system,wounds:{value}},zone));
+                Object.assign(changes,sceneStatusUpdate({...actor.system,wounds:{...actor.system.wounds,value}},zone));
             }
             await actor.update(changes);
-            return {kind:effect.kind,amount:oldHealth-value,health:value};
+            return {kind:effect.kind,amount:Math.abs(oldHealth-value),health:value};
         }
         const value = effect.kind === "boost" ? effect.amount : -effect.amount;
         await actor.createEmbeddedDocuments("Item",[{type:"mod",name:effect.label,
@@ -133,8 +138,10 @@ export async function applyChatEffect(actor, message, number = null) {
 }
 
 function describe(effect) {
-    return effect.kind === "damage" ? effect.amount + " Damage"
-        : kinds[effect.kind] + " " + (effect.kind === "boost" ? "+" : "-") + effect.amount;
+    if (effect.kind==="damage") return effect.amount+" Damage";
+    if (effect.kind==="recover") return effect.amount+" Health recovered";
+    const sign=effect.kind==="boost" ? "+" : effect.kind==="hinder" ? "-" : "";
+    return kinds[effect.kind]+" "+sign+effect.amount;
 }
 
 export async function produceEffect(message,draft) {
@@ -150,13 +157,14 @@ export async function produceEffect(message,draft) {
     if (!result || !canPost() || !data.kinds.some(option=>option.value===result.kind)) return;
     const label=String(result.label || draft.label || kinds[result.kind]).trim().slice(0,100) || kinds[result.kind];
     const origin=originFor(message);
-    if (result.kind === "damage" && result.attackMode === "builder") {
-        const attacks = attacksFromFields(result,draft);
-        if (!attacks) return ui.notifications.warn("Choose dice and valid adjustments for each attack.");
-        const rows = attacks.map(({number,ranks,amount}) => {
+    if (result.attackMode === "builder") {
+        const effects = effectsFromFields(result,draft);
+        if (!effects) return ui.notifications.warn("Choose an action, at least one die, and valid adjustments for every effect.");
+        const rows = effects.map(({number,ranks,kind,amount,persistent,exclusive}) => {
             const suffix = " #"+number;
-            return {number,ranks, dice:attackDiceParts(ranks,draft.rankedFaces),
-                effect:{kind:"damage",amount,label:label.slice(0,100-suffix.length)+suffix}};
+            return {number,ranks,dice:attackDiceParts(ranks,draft.rankedFaces),
+                effect:{kind,amount,label:label.slice(0,100-suffix.length)+suffix,
+                    ...(persistent ? {persistent:true} : {}),...(exclusive ? {exclusive:true} : {})}};
         });
         const heading = document.createElement("p");
         heading.textContent = label;
@@ -222,10 +230,10 @@ export function targetEffectActors(tokens, gm = false, kind = "") {
 function reportEffect(result, actor) {
     if (result.kind==="npcSave") return ui.notifications.info("Damage save resolved for "+actor.name+".");
     if (result.kind) {
-        const suffix=result.kind==="damage" ? " ("+result.health+" Health left)" : "";
+        const suffix=["damage","recover"].includes(result.kind) ? " ("+result.health+" Health left)" : "";
         return ui.notifications.info(describe(result)+" applied to "+actor.name+suffix+".");
     }
-    const warnings={already:"This damage part or effect was already applied to this character.",out:"This character has no Health left.",
+    const warnings={already:"This damage part or effect was already applied to this character.",out:"This character has no Health left.", "full-health":"This character is already at full Health.",
         busy:"Another effect is being applied. Try again.","pending-damage":"Resolve or clear the target\u2019s pending damage first.",
         staged:"Damage is queued. Open the target\u2019s Combat page to resolve it.",unavailable:"This effect is unavailable.", "not-owner":"You do not control this character."};
     return ui.notifications.warn(warnings[result.reason]);
@@ -277,8 +285,9 @@ function renderEffect(message, html) {
         const rowEffect = combatEffectFromMessage(message,entry?.number);
         if (!validAttackNumber(entry?.number)) return [];
         if (rowEffect) return [{...entry,effect:rowEffect}];
-        return entry.effect?.kind === "damage" && entry.effect.amount === 0
-            ? [{...entry,noEffect:true}] : [];
+        const empty=entry.effect;
+        return empty?.amount===0 && Object.hasOwn(kinds,empty.kind)
+            ? [{...entry,effect:{kind:empty.kind,label:String(empty.label??"").slice(0,100)},noEffect:true}] : [];
     }) : [];
     if (!effect && !draft && !rows.length) return;
     const inside=html.querySelector(".message-content") ?? html;
@@ -293,45 +302,37 @@ function renderEffect(message, html) {
         banner.className = "scrpg-comic-banner";
         banner.textContent = rowEffect?.label ?? "Attack #"+number;
         group.append(banner);
-        if (noEffect) {
-            const details = document.createElement("div");
-            details.className = "scrpg-comic-effect-details";
-            appendAttackDice(details,ranks,dice);
-            const summary = document.createElement("span");
-            summary.className = "scrpg-comic-no-effect";
-            summary.textContent = "No effect";
-            details.append(summary);
-            group.append(details);
-            controls.append(group);
-            continue;
-        }
-        const chip=document.createElement("button");
-        chip.type="button";
-        chip.draggable=true;
-        chip.className="scrpg-comic-effect-details scrpg-comic-effect-chip";
-        chip.dataset.effectKind=rowEffect.kind;
+        const actionable = !noEffect && applyKinds.has(rowEffect.kind);
+        const chip=document.createElement(actionable ? "button" : "div");
+        chip.className="scrpg-comic-effect-details"+(actionable ? " scrpg-comic-effect-chip" : "");
         if (number) appendAttackDice(chip,ranks,dice);
         const value=document.createElement("span");
-        value.className="scrpg-comic-effect-value";
-        value.textContent = rowEffect.kind === "boost" ? "+"+rowEffect.amount : rowEffect.kind === "hinder" ? "-"+rowEffect.amount : String(rowEffect.amount);
+        value.className=noEffect ? "scrpg-comic-no-effect" : "scrpg-comic-effect-value";
+        value.textContent=noEffect ? "No effect" : rowEffect.kind==="boost" ? "+"+rowEffect.amount
+            : rowEffect.kind==="hinder" ? "-"+rowEffect.amount : String(rowEffect.amount);
         const detail=document.createElement("span");
-        detail.textContent=kinds[rowEffect.kind]+(rowEffect.persistent ? " · Persistent" : "")+(rowEffect.exclusive ? " · Exclusive" : "");
+        detail.textContent=kinds[rowEffect.kind]+(rowEffect.persistent ? " | Persistent" : "")+(rowEffect.exclusive ? " | Exclusive" : "");
         chip.append(value,detail);
-        chip.setAttribute("aria-label",rowEffect.label+": "+describe(rowEffect));
-        chip.title="Drag onto a character or supported NPC sheet";
-        chip.addEventListener("dragstart",event=>{
-            if (!event.dataTransfer) return;
-            event.dataTransfer.effectAllowed="copy";
-            event.dataTransfer.setData(EFFECT_MIME,number ? JSON.stringify({messageId:message.id,number}) : message.id);
-        });
         group.append(chip);
-        const apply=document.createElement("button");
-        apply.type="button";
-        apply.className="scrpg-comic-apply";
-        apply.textContent="Apply to Targets";
-        if (number) apply.setAttribute("aria-label","Apply "+rowEffect.label+" to targets");
-        apply.addEventListener("click",()=>void applyToTargets(message,rowEffect,number).catch(error=>ui.notifications.warn(error.message)));
-        group.append(apply);
+        if (actionable) {
+            chip.type="button";
+            chip.draggable=true;
+            chip.dataset.effectKind=rowEffect.kind;
+            chip.setAttribute("aria-label",rowEffect.label+": "+describe(rowEffect));
+            chip.title="Drag onto a character or supported NPC sheet";
+            chip.addEventListener("dragstart",event=>{
+                if (!event.dataTransfer) return;
+                event.dataTransfer.effectAllowed="copy";
+                event.dataTransfer.setData(EFFECT_MIME,number ? JSON.stringify({messageId:message.id,number}) : message.id);
+            });
+            const apply=document.createElement("button");
+            apply.type="button";
+            apply.className="scrpg-comic-apply";
+            apply.textContent="Apply to Targets";
+            if (number) apply.setAttribute("aria-label","Apply "+rowEffect.label+" to targets");
+            apply.addEventListener("click",()=>void applyToTargets(message,rowEffect,number).catch(error=>ui.notifications.warn(error.message)));
+            group.append(apply);
+        }
         controls.append(group);
     }
     if (draft && (message.isAuthor || game.user.isGM)) {
@@ -343,7 +344,7 @@ function renderEffect(message, html) {
         controls.append(button);
     }
     const hint=document.createElement("small");
-    hint.textContent=rows.length ? "Drop a damage chip on a sheet you control. To make an adjustment, reopen Post Effect on the original roll." : effect ? "Drop on a sheet you control. For a reaction, post an adjusted effect before dropping." :
+    hint.textContent=rows.length ? "Drop applicable effects on a sheet you control. Resolve Defend and Overcome at the table. To adjust an effect, reopen Post Effect on the original roll." : effect ? "Drop on a sheet you control. For a reaction, post an adjusted effect before dropping." :
         "Use the ability text to determine what to post.";
     controls.append(hint);
     inside.append(controls);

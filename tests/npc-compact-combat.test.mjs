@@ -82,8 +82,8 @@ test("compact entry handlers create a signed chip, move it to the chosen tray, a
     const dataTransfer={get types(){return [...data.keys()];},getData:key=>data.get(key) ?? "",setData:(key,val)=>data.set(key,val)};
     const event={dataTransfer,preventDefault:noop,stopImmediatePropagation:noop};
     globalThis.foundry={utils:{randomID:()=>"comp001"}};
-    globalThis.game={messages:new Map([["m1",{isContentVisible:true,getFlag:(_scope,key)=>key==="combatEffect"?
-        {kind:"boost",amount:3,label:"Charm"}:null}],[ "m2",{isContentVisible:false,getFlag:()=>assert.fail("Hidden chat effect read")} ]])};
+    globalThis.game={messages:new Map([["m1",{id:"m1",isContentVisible:true,getFlag:(_scope,key)=>key==="combatEffect"?
+        {kind:"boost",amount:3,label:"Charm"}:null}],[ "m2",{id:"m2",isContentVisible:false,getFlag:()=>assert.fail("Hidden chat effect read")} ]])};
     globalThis.ui={notifications:{warn:message=>assert.fail(message)}};
     try {
         bindCompactNpcCombat({actor,isEditable:true},root);
