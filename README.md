@@ -14,7 +14,7 @@ This is an unofficial package and a copy of the rulebook will be required to use
 
 - Support for Heroes, Villain and Environment character sheets
 - Support for Scene Tracker and Initiative
-    - Scene Tracker updates only Heroes in that Scene’s Initiative. With **Link Current Map**, it updates those Heroes’ tokens on the linked map; unlinked tokens keep their own Status. Without a map, it uses the explicit Initiative entries.
+    - Scene Tracker updates only Heroes in that Scene’s Initiative. **Link Current Map** adds the Scene and visible map tokens to Initiative, keeping separate entries for copies of the same Actor. **Add Map Tokens** picks up reinforcements without resetting the order. The tracker updates roster Heroes on the linked map; unlinked tokens keep their own Status. Without a map, it uses the explicit Initiative entries.
 - Support for Modular, Form-Changer, Divided, Minion-Maker archetypes
     - Modular characters can choose to have a non-powered form
     - Divided psyche (rolling two powers/two qualities) and divided status can both be enabled separately

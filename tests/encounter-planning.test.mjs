@@ -239,9 +239,10 @@ test("Scene and Adventure templates render linked sections and the selected diff
     const resolve=async uuid=>[...docs,arena,hero].find(actor=>actor.uuid===uuid);
     const scene=renderScene({actor:arena,sceneTracker:sceneTrackerBands(arena.system),sceneDifficulty:"moderate",sceneGuide:sceneQuickReference("moderate",5),
         roster:await encounterGroups(arena,resolve,{}),initiative:await readSceneInitiative(arena,resolve,{}),
-        sceneTrackerScope:{linked:true,mapName:"Viaduct Map",canUnlink:true},editable:true,gm:true});
+        sceneTrackerScope:{linked:true,mapName:"Viaduct Map",canImport:true,canUnlink:true},editable:true,gm:true});
     assert.match(scene,/Initiative Heroes on Viaduct Map/);
     assert.match(scene,/data-scene-status-map="unlink">Unlink Map/);
+    assert.match(scene,/data-scene-status-map="link">Add Map Tokens/);
     assert.match(scene,/data-difficulty="moderate"/);
     assert.match(scene,/data-value="moderate"[\s\S]*scrpg-difficulty-badge" aria-hidden="true">Moderate/);
     assert.match(scene,/<option value="moderate" selected>/);

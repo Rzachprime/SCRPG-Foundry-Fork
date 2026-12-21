@@ -37,6 +37,7 @@
         {{else if sceneTrackerScope.linked}}Status sync: Initiative Heroes on {{sceneTrackerScope.mapName}}.
         {{else}}Status sync: Initiative Heroes only.{{/if}}</small>
       {{#if sceneTrackerScope.canLink}}<button type="button" data-scene-status-map="link">Link Current Map</button>{{/if}}
+      {{#if sceneTrackerScope.canImport}}<button type="button" data-scene-status-map="link">Add Map Tokens</button>{{/if}}
       {{#if sceneTrackerScope.canUnlink}}<button type="button" data-scene-status-map="unlink">Unlink Map</button>{{/if}}
     </div>
     {{/if}}

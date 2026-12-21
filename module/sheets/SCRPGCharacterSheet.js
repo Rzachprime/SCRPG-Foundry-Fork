@@ -466,7 +466,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
                 html.find("[data-scene-status-map]").on("click",event=>{
                     event.preventDefault();
                     const link=event.currentTarget.dataset.sceneStatusMap==="link";
-                    void setSceneTrackerMap(this,link).catch(error=>ui.notifications.warn(error.message));
+                    void this._setSceneTrackerMap(link).catch(error=>ui.notifications.warn(error.message));
                 });
                 html.find("[data-scene-initiative-command]").on("click",event=>{
                     event.preventDefault();
@@ -1722,6 +1722,18 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         } catch (error) {
             ui.notifications.warn(error.message ?? error);
         } finally { this._sceneTrackerBusy=false; }
+    }
+
+    async _setSceneTrackerMap(link) {
+        if (this._addingSceneParticipant || this._sceneTrackerBusy || this._handoffBusy) return;
+        this._addingSceneParticipant=true;
+        try {
+            const result=await setSceneTrackerMap(this,link);
+            if (link && result) {
+                await syncSceneModsToMaps(this).catch(error=>ui.notifications.warn("Map linked, but Scene Mods could not sync: "+error.message));
+                if (result.added) ui.notifications.info("Added "+result.added+" Initiative entries.");
+            }
+        } finally {this._addingSceneParticipant=false;}
     }
 
     async _syncSceneParticipantStatus(zone) {
