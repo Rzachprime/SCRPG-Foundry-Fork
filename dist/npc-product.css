@@ -401,3 +401,27 @@
 .scrpg-npc .npc-current-die-options button { display:flex;align-items:center;justify-content:start;gap:.5rem;padding:.15rem .35rem; }
 .scrpg-npc .npc-current-die-options button[aria-pressed="true"] { border-color:#204d75;background:#dfebf5; }
 .scrpg-npc .npc-current-die-picker :is(summary,button):focus-visible { outline:2px solid #244d72;outline-offset:1px; }
+
+/* Product cards are printed on light paper in both Foundry themes. Keep the
+   dark nameplate's existing light ink; only style controls on the paper. */
+.scrpg-npc .npc-product-sheet :is(.npc-product-art,.npc-product-copy,.summon-roster-columns,[data-roster-disclosure])
+    button:not(.npc-product-art-preview,[aria-pressed="true"],[data-npc-chip-action]) {
+    --button-text-color: var(--npc-card-ink);
+    --button-hover-text-color: var(--npc-card-ink);
+    --button-disabled-text-color: #5a484d;
+    color: var(--npc-card-ink);
+    background-color: #fffaf1;
+}
+.scrpg-npc .npc-product-sheet :is(.npc-product-art,.npc-product-copy,.summon-roster-columns,[data-roster-disclosure])
+    button:disabled:not([aria-pressed="true"],[data-npc-chip-action]) {
+    color: #5a484d;
+    background: #eee5dd;
+    opacity: 1;
+}
+.scrpg-npc .npc-product-sheet .npc-product-banner > .npc-product-type {
+    display: block;
+    text-align: end;
+    color: #fff8ef;
+    font: 1.25rem/1.1 "SCRPG Bangers", Impact, sans-serif;
+    text-shadow: 1px 1px #2a161e;
+}

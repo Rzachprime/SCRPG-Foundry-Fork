@@ -281,3 +281,8 @@
 .villain-status-editor { display:grid; gap:.48rem; }
 .villain-status-editor label { display:grid; gap:.17rem; }
 .villain-status-editor textarea { resize:vertical; min-height:4rem; }
+
+.scrpg-npc .villain-sheet :is(input,textarea)::placeholder {
+    color: #59494f;
+    opacity: 1;
+}

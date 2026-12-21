@@ -17,7 +17,7 @@
             "name": "GamerDragon"
         }
     ],
-    "version": "1.6.0-alpha.52",
+    "version": "1.6.0-alpha.53",
     "compatibility": {
         "minimum": "14",
         "verified": "14.371",
@@ -51,6 +51,7 @@
         "dist/combat-effect-editor.css",
         "dist/ability-automation-editor.css",
         "dist/ability-item.css",
+        "dist/legacy-item-readability.css",
         "dist/hero-out.css",
         "dist/hero-bursts.css",
         "dist/hero-book-lettering.css",
@@ -87,7 +88,7 @@
     "initiative": "N/A",
     "url": "https://github.com/Rzachprime/SCRPG-Foundry-Fork",
     "manifest": "https://raw.githubusercontent.com/Rzachprime/SCRPG-Foundry-Fork/main/system.json",
-    "download": "https://github.com/Rzachprime/SCRPG-Foundry-Fork/releases/download/v1.6.0-alpha.52/scrpg.zip",
+    "download": "https://github.com/Rzachprime/SCRPG-Foundry-Fork/releases/download/v1.6.0-alpha.53/scrpg.zip",
     "grid": {
         "type": 1,
         "distance": 5,

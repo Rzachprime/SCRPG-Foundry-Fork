@@ -230,3 +230,14 @@
 .scrpg-hero-creation .hero-create-background-assignment {display:grid; gap:.33rem}
 .scrpg-hero-creation .hero-create-background-assignment ul {padding-inline-start:1.3rem}
 .scrpg-hero-creation .hero-create-rulebook-ref {font-size:.91em}
+
+.scrpg-hero-creation .hero-create-wizard input[type="search"]::placeholder {
+    color: #594850;
+    opacity: 1;
+}
+.scrpg-hero-creation .hero-create-wizard button:disabled {
+    background: #eee5db;
+    border-color: #8d7979;
+    color: #58464d;
+    opacity: 1;
+}

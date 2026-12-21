@@ -209,3 +209,9 @@
 .scrpg-comic-effects .scrpg-comic-post { margin:.1rem 0; }
 .scrpg-comic-effects button:focus-visible { outline:2px solid #5c2b82; outline-offset:-2px; }
 .scrpg-comic-effects > small { display:block; color:inherit; background:var(--comic-paper); padding:.15rem .32rem; border-radius:.12rem; }
+
+.scrpg-combat-effect-editor :is(button,select,input[type=text],input[type=number]):disabled {
+    background: #eee6df;
+    color: #58464d;
+    opacity: 1;
+}

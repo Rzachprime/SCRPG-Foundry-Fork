@@ -59,7 +59,7 @@
 
 .SCRPG.sheet.actor .scrpg-hero-book .tab.info .scrpg-book-principle-tab input::placeholder {
     color: inherit;
-    opacity: .78;
+    opacity: 1;
 }
 
 @container scrpg-hero (max-width: 500px) {

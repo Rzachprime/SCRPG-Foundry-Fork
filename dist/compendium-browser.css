@@ -41,3 +41,42 @@
 
 
 .scrpg-compendium-toolbar button[hidden] { display: none; }
+
+/* Give the browser a local, readable paper surface rather than depending
+   on the underlying Foundry application texture and mixed theme variables. */
+.scrpg-compendium-browser .scrpg-compendium-browser-content {
+    color-scheme: only light;
+    color: #2b2229;
+    background: #fff8ec;
+    padding: .4rem;
+    box-sizing: border-box;
+}
+.scrpg-compendium-browser .scrpg-compendium-filters :is(input,select) {
+    color: #2b2229;
+    background: #fffefa;
+    border-color: #8d7366;
+}
+.scrpg-compendium-browser .scrpg-compendium-filters input::placeholder {
+    color: #5c4b51;
+    opacity: 1;
+}
+.scrpg-compendium-browser .scrpg-compendium-results :is(thead,tbody tr) {
+    color: inherit;
+    background: #fffefa;
+}
+.scrpg-compendium-browser .scrpg-compendium-results thead { background: #f4e0c6; }
+.scrpg-compendium-browser .scrpg-compendium-results tbody tr:nth-child(even) { background: #f8eedf; }
+.scrpg-compendium-browser :is(.scrpg-compendium-toolbar,.scrpg-compendium-page) button {
+    color: #2b2229;
+    background: #f7e7d2;
+    border-color: #8d7366;
+}
+.scrpg-compendium-browser :is(.scrpg-compendium-toolbar,.scrpg-compendium-page) button:disabled {
+    color: #58464d;
+    background: #eee6df;
+    opacity: 1;
+}
+.scrpg-compendium-browser :is(input,select,button):focus-visible {
+    outline: 2px solid #624172;
+    outline-offset: 1px;
+}

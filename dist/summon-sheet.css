@@ -94,3 +94,23 @@
 .scrpg-summons-roster .summon-roster-detail-header img,.scrpg-summons-roster [data-summon-select] img {width:2.75rem;height:2.75rem;object-fit:contain;flex:none;}
 .scrpg-summons-roster .summon-roster-inspector details {margin:.45rem 0;}
 @media (max-width:520px) {.scrpg-summons-roster .summon-roster-columns {grid-template-columns:minmax(0,1fr);}.scrpg-summons-roster .summon-roster-list {max-height:12rem;}}
+
+.scrpg-npc .scrpg-summon-product .npc-creation-chart {
+    color: var(--summon-ink);
+    background: var(--summon-paper);
+}
+.scrpg-npc .scrpg-summon-product .npc-creation-chart thead {
+    color: var(--summon-ink);
+    background: #f5d6c7;
+}
+.scrpg-npc .scrpg-summon-product .npc-creation-chart tbody tr:nth-child(even) {
+    background: #f6ebdb;
+}
+.scrpg-npc .scrpg-summon-product .scrpg-summon-setup input:not([type=checkbox]) {
+    background: #fffdfa;
+    color: var(--summon-ink);
+}
+.scrpg-npc .scrpg-summon-product :is(input,textarea)::placeholder {
+    color: #574450;
+    opacity: 1;
+}

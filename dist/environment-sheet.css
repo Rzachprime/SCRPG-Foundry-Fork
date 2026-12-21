@@ -73,3 +73,20 @@
     .SCRPG .scrpg-env-die {flex-direction:column}
     .SCRPG .scrpg-env-die input {width:100%}
 }
+
+.SCRPG .scrpg-environment-plan .sheet-tabs {
+    background: #f4e9f8;
+}
+.SCRPG .scrpg-environment-plan .sheet-tabs a.item {
+    color: var(--env-ink);
+}
+.SCRPG .scrpg-environment-plan .sheet-tabs a.item:is(.active,:hover) {
+    text-decoration: underline;
+    text-shadow: none;
+}
+.SCRPG .scrpg-environment-plan :is(.scrpg-env-severity h4,.scrpg-env-actions button:not(.scrpg-env-roll)) {
+    color: var(--env-ink);
+}
+.SCRPG .scrpg-environment-plan .scrpg-env-actions button:not(.scrpg-env-roll,[aria-pressed="true"]) {
+    background: #fff8ff;
+}

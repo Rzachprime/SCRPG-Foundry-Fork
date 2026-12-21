@@ -121,3 +121,26 @@
     outline: 2px solid currentColor;
     outline-offset: -2px;
 }
+
+#scrpg-private-content-installer .scrpg-installer {
+    color-scheme: only light;
+    color: #302328;
+    background: #fff8ec;
+}
+#scrpg-private-content-installer .scrpg-installer :is(legend,dt) {
+    color: inherit;
+}
+#scrpg-private-content-installer .scrpg-installer button {
+    color: #302328;
+    background: #f7e7d2;
+    border-color: #8d7366;
+}
+#scrpg-private-content-installer .scrpg-installer button:disabled {
+    color: #58464d;
+    background: #eee6df;
+    opacity: 1;
+}
+#scrpg-private-content-installer .scrpg-installer :is(button,input,summary):focus-visible {
+    outline: 2px solid #624172;
+    outline-offset: 1px;
+}

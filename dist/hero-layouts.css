@@ -974,3 +974,16 @@
 .SCRPG.sheet.actor .scrpg-hero-aux-combat .scrpg-combat-form-settings {grid-area:forms;min-width:0;}
 .SCRPG.sheet.actor .scrpg-hero-aux-combat .scrpg-combat-abilities {grid-area:abilities;}
 .scrpg-divided-vitals {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.55rem;}
+
+/* The paper tabs and entry fields must not inherit Foundry's Dark-mode ink. */
+.SCRPG.sheet.actor .scrpg-hero-layout .sheet-tabs a.item {
+    color: var(--hero-ink);
+}
+.SCRPG.sheet.actor .scrpg-hero-layout .sheet-tabs a.item:not(.active):hover {
+    background: var(--hero-head);
+    text-decoration: underline;
+}
+.SCRPG.sheet.actor .scrpg-hero-layout :is(input,textarea)::placeholder {
+    color: #524753;
+    opacity: 1;
+}

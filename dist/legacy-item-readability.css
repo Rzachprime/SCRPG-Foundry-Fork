@@ -1,0 +1,22 @@
+/* These specific legacy Item panels already paint their own paper. Use
+   local ink at those boundaries; leave other native Item surfaces alone. */
+.SCRPG.sheet.item :is(.scrpg-trait-description h4,.principle-section) {
+    color: #2e2329;
+}
+.SCRPG.sheet.item :is(.mod-sheet,.minion-form-sheet,.heroMinion-sheet) :is(th,td) {
+    color: #2e2329;
+}
+.SCRPG.sheet.item :is(.archetype-description,.background-description,.personality-description,
+    .power-source-description,.principle) :is(prose-mirror,.editor-content) {
+    color: #2e2329;
+    --editor-text-color: #2e2329;
+    --input-text-color: #2e2329;
+}
+.SCRPG.sheet.item .personality-title input {
+    color: #192630;
+    background-color: #c0e8e6;
+}
+.SCRPG.sheet.item .personality-description input::placeholder {
+    color: #514048;
+    opacity: 1;
+}

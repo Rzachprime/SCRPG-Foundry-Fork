@@ -244,7 +244,6 @@
 }
 .scrpg-plan-sheet .scrpg-scene-mods [data-scene-mods-command="activate"] {background:#dceee0;}
 .scrpg-plan-sheet .scrpg-scene-mods [data-scene-mods-command="deactivate"] {background:#f9e1d9;}
-.scrpg-plan-sheet .scrpg-scene-mods [data-scene-mods-command]:disabled {opacity:.55;}
 .scrpg-scene-mod-hint,.scrpg-scene-mod-row small {font-size:.77rem;line-height:1.32;}
 .scrpg-scene-mod-list {display:grid;gap:.45rem;min-width:0;}
 .scrpg-scene-mod-row {
@@ -313,4 +312,20 @@
 @container campaign-plan (max-width: 450px) {
     .scrpg-scene-mod-row {grid-template-columns:minmax(0,1fr);}
     .scrpg-scene-mod-row > .scrpg-scene-mod-targets {border-inline-start:none;border-block-start:1px dashed var(--scene-mod-rule);}
+}
+
+/* Foundry headings and definition lists normally use theme ink rather than inheriting. */
+.scrpg-plan-sheet :is(.scrpg-scene-guide dt,.scrpg-scene-guide dd,
+    .scrpg-scene-initiative h4,.scrpg-plan-roster-wrap>h2) {
+    color: var(--plan-ink);
+}
+.scrpg-plan-sheet :is(input,textarea)::placeholder {
+    color: #534652;
+    opacity: 1;
+}
+.scrpg-plan-sheet .scrpg-scene-mods [data-scene-mods-command]:disabled {
+    opacity: 1;
+    background: #ebe6df;
+    color: #5b4a50;
+    cursor: not-allowed;
 }
