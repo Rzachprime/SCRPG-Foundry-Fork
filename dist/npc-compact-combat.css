@@ -70,3 +70,118 @@
 }
 .scrpg-npc .scrpg-summon-product .scrpg-summon-setup .npc-grid > label { min-width: 0; overflow-wrap: anywhere; }
 .scrpg-npc .scrpg-summon-product .scrpg-summon-setup .npc-grid :is(select,input) { width: 100%; max-width: 100%; }
+
+/* Comic panels share the product nameplate's dot-to-color fade. Keep rules and form values in readable body type. */
+.scrpg-npc .npc-product-sheet {
+    --npc-comic-font: "SCRPG Bangers", Impact, "Arial Narrow", sans-serif;
+    --npc-comic-copy: system-ui, sans-serif;
+    --npc-comic-ink:#261c26;
+    --npc-comic-edge:#7b303d;
+    --npc-comic-accent:#963240;
+    --npc-comic-a:#f2a69c;
+    --npc-comic-b:#fae0c3;
+    --npc-comic-dot:#8b293545;
+    --npc-comic-tint:#fff5eb;
+    font-family:var(--npc-comic-copy);
+
+}
+.scrpg-npc :is(.npc-product-sheet:has(> .npc-heroic-banner), .npc-product-sheet [data-comic-npc-side="heroic"]) {
+    --npc-comic-edge:#2d626b;
+    --npc-comic-accent:#185963;
+    --npc-comic-a:#80c6be;
+    --npc-comic-b:#dbece3;
+    --npc-comic-dot:#154f6150;
+    --npc-comic-tint:#f1faf6;
+}
+.scrpg-npc .npc-product-sheet :is(.npc-section > h3,.npc-section > summary,.npc-compact-tray > h4,
+    .npc-compact-save > h4,.npc-compact-save summary,.summon-roster-inspector > h4,.summon-roster-detail-header h3) {
+    color:var(--npc-comic-ink);
+    background:var(--npc-comic-fade);
+    border:1px solid var(--npc-comic-edge);
+    padding:.17rem .38rem;
+    font:400 1.08rem/1.12 var(--npc-comic-font);
+    letter-spacing:.04em;
+    overflow-wrap:anywhere;
+}
+.scrpg-npc .npc-product-sheet .npc-compact-save > h4 { margin-block-end:.28rem; }
+.scrpg-npc .npc-product-sheet .npc-compact-tray > h4 small {
+    align-self:center;
+    margin-inline-start:auto;
+    color:var(--npc-comic-ink);
+    font:700 .76rem/1.14 var(--npc-comic-copy);
+    letter-spacing:normal;
+}
+.scrpg-npc .npc-product-sheet :is(.npc-product-abilities,.npc-compact-actions,.npc-compact-tray,.npc-compact-chip-builder) {
+    border-color:var(--npc-comic-edge);
+    background-color:var(--npc-comic-tint);
+}
+.scrpg-npc .npc-product-sheet .npc-compact-chip-builder { background-image:none; }
+.scrpg-npc .npc-product-sheet .npc-compact-chip-builder legend {
+    padding:.16rem .38rem;
+    border:1px solid var(--npc-comic-edge);
+    background:var(--npc-comic-fade);
+    color:var(--npc-comic-ink);
+    font:400 1.13rem/1.1 var(--npc-comic-font);
+    letter-spacing:.035em;
+}
+.scrpg-npc .npc-product-sheet .npc-compact-chip-builder legend span { font-size:.87em; }
+.scrpg-npc .npc-product-sheet :is(.npc-compact-action-icons button,.npc-compact-chip-inputs button,
+    .npc-compact-chip-inputs input[type="number"],.npc-compact-save .npc-buttons button,.npc-product-abilities .npc-buttons button) {
+    border:1px solid var(--npc-comic-edge);
+    background:var(--npc-comic-fade);
+    color:var(--npc-comic-ink);
+}
+.scrpg-npc .npc-product-sheet :is([data-npc-chip-action="boost"],.npc-compact-chip.is-boost) {
+    --npc-comic-a:#c5dca2;
+    --npc-comic-b:#edf3db;
+    --npc-comic-dot:#486a3e48;
+    --npc-comic-edge:#577447;
+}
+.scrpg-npc .npc-product-sheet :is([data-npc-chip-action="hinder"],.npc-compact-chip.is-hinder) {
+    --npc-comic-a:#efaeb7;
+    --npc-comic-b:#fae4e5;
+    --npc-comic-dot:#812f3d43;
+    --npc-comic-edge:#975360;
+}
+/* Recompute the fade where palette variables are overridden (custom properties inherit computed values). */
+.scrpg-npc :is(.npc-product-sheet,[data-comic-npc-side="heroic"],[data-npc-chip-action="boost"],
+    [data-npc-chip-action="hinder"],.npc-compact-chip.is-boost,.npc-compact-chip.is-hinder) {
+    --npc-comic-strip: radial-gradient(circle at 1px 1px,var(--npc-comic-dot) .78px,transparent 1.03px) 0 0/5px 5px,
+        linear-gradient(105deg,var(--npc-comic-a),var(--npc-comic-b));
+    --npc-comic-fade: linear-gradient(105deg,transparent 20%,var(--npc-comic-b) 87%), var(--npc-comic-strip);
+}
+.scrpg-npc .npc-product-sheet :is(.npc-page-toggle button,.npc-compact-chip-inputs button,
+    .npc-compact-save .npc-buttons button,.npc-product-abilities .npc-buttons button) {
+    font-family:var(--npc-comic-font);
+    font-size:.94rem;
+    letter-spacing:.035em;
+}
+.scrpg-npc .npc-product-sheet .npc-compact-chip {
+    border-color:var(--npc-comic-edge);
+    background:var(--npc-comic-fade);
+    color:var(--npc-comic-ink);
+}
+.scrpg-npc .npc-product-sheet .npc-compact-chip b {
+    display:inline-block;
+    background:var(--npc-comic-strip);
+    border:1px solid var(--npc-comic-edge);
+    padding:0 .18rem;
+    font:700 .8rem/1.18 var(--npc-comic-copy);
+    font-variant-numeric:tabular-nums;
+}
+.scrpg-npc .npc-product-sheet .npc-product-abilities .npc-entry > strong {
+    display:inline-block;
+    max-inline-size:100%;
+    padding:.12rem .3rem;
+    border:1px solid var(--npc-comic-edge);
+    background:var(--npc-comic-fade);
+    color:var(--npc-comic-ink);
+    font:400 1.05rem/1.18 var(--npc-comic-font);
+    letter-spacing:.035em;
+}
+.scrpg-npc .npc-product-sheet .npc-compact-save {
+    border-color:var(--npc-comic-edge);
+}
+.scrpg-npc .npc-product-sheet .npc-compact-actions :is(button,input,select):focus-visible {
+    outline-color:var(--npc-comic-accent);
+}

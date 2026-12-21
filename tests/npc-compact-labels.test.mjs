@@ -18,7 +18,7 @@ test("shared compact NPC panel keeps drag and save routes while displaying the n
     };
     for (const profile of [{system:{saveModifier:-1}},{inlineMember:true},{externalSummon:true,manualSaveModifier:-1}]) {
         const html=render({compactCombat,...profile});
-        assert.match(html,/<legend>Boost or Hinder<\/legend>/);
+        assert.match(html,/<legend>Add New <span>Boost or Hinder<\/span><\/legend>/);
         assert.match(html,/<label>Value <input[^>]+min="1" max="99"[^>]+data-npc-chip-amount/);
         assert.match(html,/data-npc-chip-persistent[^>]*> Persistent/);
         assert.match(html,/data-npc-chip-tray="pool"[^>]+aria-label="Available Boosts \/ Hinders"/);

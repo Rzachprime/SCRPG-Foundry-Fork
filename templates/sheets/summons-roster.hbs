@@ -18,7 +18,7 @@
         {{else}}<li>No Summons linked yet.</li>{{/each}}
       </ul>
     </section>
-    <section class="summon-roster-inspector npc-section" aria-label="Selected Summon">
+    <section class="summon-roster-inspector npc-section" data-comic-npc-side="{{#if detail.villainSummon}}opposing{{else}}heroic{{/if}}" aria-label="Selected Summon">
       {{#if detail}}
         <header class="summon-roster-detail-header">
           {{#if detail.token}}<img src="{{detail.token}}" alt="Prototype token" />{{/if}}

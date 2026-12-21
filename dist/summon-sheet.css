@@ -36,10 +36,9 @@
     padding: .25rem .48rem;
     color: var(--summon-ink);
     border: 0;
-    border-bottom: 1px solid var(--summon-edge);
-    background: radial-gradient(circle at 1px 1px,#973e492b .65px,transparent 1px) 0 0/4px 4px,
-        linear-gradient(95deg,var(--summon-peach),#fbe9db);
-    font-family: "SCRPG Bangers", Impact, sans-serif;
+    border-bottom: 1px solid var(--npc-comic-edge);
+    background: var(--npc-comic-fade);
+    font-family: var(--npc-comic-font);
     font-size: 1.2rem;
     letter-spacing: .045em;
 }

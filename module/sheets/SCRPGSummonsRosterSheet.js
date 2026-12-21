@@ -126,6 +126,7 @@ export class SCRPGSummonsRosterSheet extends foundry.appv1.sheets.ActorSheet {
         const combatCanRoll = combatEditable && status === "Active";
         return {
             name: source.name, img: source.img, token: source.prototypeToken?.texture?.src,
+            villainSummon: source.flags?.scrpg?.villainSummon === true,
             status, die: system.dieType, saveModifier: system.saveModifier, combatEditable, combatCanRoll,
             compactCombat: combatCanRoll ? npcCombatView(source, actions, "self", this.combatProxy(source)) : null,
             alias: system.alias, origin: system.summonOrigin,
