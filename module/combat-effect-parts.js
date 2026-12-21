@@ -36,7 +36,7 @@ export function combatEffectDraftView(draft,kindNames,current) {
     const initialDamage=kind==="damage" && current?.kind === kind ? current.amount : adjustedMid;
     const bounded = Number.isSafeInteger(draft.borneExtraAttacks) && draft.borneExtraAttacks>11;
     return {kind,kinds:allowed.map(value=>({value,label:kindNames[value],selected:value===kind})),
-        ranks,rowKinds,initialEffectKind:allowed[0],attackMode:(compound || draft.attackBuilder || (selected.size && kind==="damage")) ? "builder" : "single",
+        ranks,rowKinds,initialEffectKind:allowed[0],attackMode:(!["damage","boost","hinder"].includes(kind) || compound || draft.attackBuilder || (selected.size && kind==="damage")) ? "builder" : "single",
         modifiers, selectedModifiers, modifierTotal, compound, initialModifierRows:JSON.stringify(initialRows),
         attackCountTruncated:bounded,singleAmount:initialDamage,
         damageParts:DAMAGE_PARTS.map(part=>({...part,
@@ -83,6 +83,10 @@ export function bindCombatEffectEditor(element) {
         section.querySelectorAll("input,select").forEach(field=>{field.disabled=!active;});
     }
     function sync() {
+        const damageKind=choice.value==="damage";
+        const manualAllowed=damageKind || choice.value==="boost" || choice.value==="hinder";
+        for (const option of mode.options) option.disabled=option.value==="single" ? !manualAllowed : option.value==="multiple" && !damageKind;
+        if (!manualAllowed || (!damageKind && mode.value==="multiple")) mode.value="builder";
         const building=mode.value==="builder";
         const isDamage=!building && choice.value==="damage";
         const separated=isDamage && mode.value==="multiple";
