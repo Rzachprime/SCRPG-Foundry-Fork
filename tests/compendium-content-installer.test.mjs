@@ -227,3 +227,31 @@ test("a same-ID Item without matching provenance is never overwritten", async ()
     assert.match(result.errors.join(), /stable world Item ID.*untouched/);
     assert.equal(world.items.get(id), unrelated);
 });
+
+test("new Villain imports separate build stages, ability origins, upgrades and masteries", async () => {
+    const records={
+        "core-villain-abilities":[{type:"ability",_id:"A000000000000001",name:"Approach Ability",folder:"a"}],
+        "core-villain-upgrades":[{type:"ability",_id:"A000000000000001",name:"Upgrade Ability",folder:"upgrade"}]
+    };
+    const {world,deps,installs}=fixture({records});
+    world.packs.get(PRIVATE_LIBRARY_ID+".core-villain-abilities").folders=new Collection([
+        ["a",{_id:"a",name:"Adaptive",folder:"parent"}],["parent",{_id:"parent",name:"Approaches",folder:null}]
+    ]);
+    world.packs.get(PRIVATE_LIBRARY_ID+".core-villain-upgrades").folders=new Collection([
+        ["upgrade",{_id:"upgrade",name:"Mook Squad",folder:null}]
+    ]);
+    const result=await installCompendiumContent(world,deps,["villain-creation","villain-abilities"]);
+    assert.deepEqual(result,{created:5,errors:[]});
+    const expected={
+        "Test core-villain-approaches":["Villain Creation","Approaches"],
+        "Test core-villain-archetypes":["Villain Creation","Archetypes"],
+        "Approach Ability":["Villain Abilities, Upgrades & Masteries","Abilities","Approaches / Adaptive"],
+        "Upgrade Ability":["Villain Abilities, Upgrades & Masteries","Upgrades","Mook Squad"],
+        "Test core-villain-masteries":["Villain Abilities, Upgrades & Masteries","Villainous Masteries"]
+    };
+    for (const doc of installs.flat()) {
+        const path=[];
+        for(let f=world.folders.get(doc.folder);f;f=f.folder) path.unshift(f.name);
+        assert.deepEqual(path,["SCRPG Private Library",...expected[doc.name]]);
+    }
+});

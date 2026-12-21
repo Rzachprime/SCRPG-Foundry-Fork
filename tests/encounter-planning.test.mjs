@@ -235,6 +235,7 @@ test("Scene and Adventure templates render linked sections and the selected diff
     const hero=mock("hero","Beacon");
     arena.items=[{id:"hero",type:"initiativeActor",name:"Old Name",system:{acted:false,actorUuid:hero.uuid}},
         {id:"villain",type:"initiativeActor",name:"Glass Regent",system:{acted:false,actorUuid:docs[3].uuid}},
+        {id:"self",type:"initiativeActor",name:arena.name,system:{acted:false,actorUuid:arena.uuid}},
         {id:"environment",type:"initiativeActor",name:"Rising Water",system:{acted:true,actorUuid:docs[4].uuid}}];
     const resolve=async uuid=>[...docs,arena,hero].find(actor=>actor.uuid===uuid);
     const scene=renderScene({actor:arena,sceneTracker:sceneTrackerBands(arena.system),sceneDifficulty:"moderate",sceneGuide:sceneQuickReference("moderate",5),
@@ -262,6 +263,8 @@ test("Scene and Adventure templates render linked sections and the selected diff
     assert.match(scene,/Current character: Beacon/);
     assert.match(scene,/Choose who goes next/);
     assert.match(scene,/Add Scene to Tracker/);
+    assert.equal(scene.match(/Current Scene and Environment/g)?.length,1);
+    assert.match(scene,/data-scene-initiative-id="self"[^>]*>[\s\S]*?Current Scene and Environment/);
     assert.match(scene,/data-scene-initiative-command="active"[^>]+aria-label="Make Glass Regent active"/);
     assert.match(scene,/data-scene-initiative-command="return"/);
     assert.doesNotMatch(scene,/Old Name|inline-edit|Doomsday Device Challenge here/);

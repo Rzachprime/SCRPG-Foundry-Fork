@@ -13,11 +13,11 @@ export const CONTENT_CATEGORIES = [
         pack("core-hero-red", "ability", "Red Abilities"), pack("dawn-hero-abilities", "ability", "Dawn of the Shardborne")
     ]},
     {id: "villain-creation", folder: "Villain Creation", packs: [
-        pack("core-villain-approaches", "villainApproach"), pack("core-villain-archetypes", "villainArchetype")
+        pack("core-villain-approaches", "villainApproach", "Approaches"), pack("core-villain-archetypes", "villainArchetype", "Archetypes")
     ]},
     {id: "villain-abilities", folder: "Villain Abilities, Upgrades & Masteries", packs: [
-        pack("core-villain-abilities", "ability"), pack("core-villain-upgrades", "ability"),
-        pack("core-villain-masteries", "ability")
+        pack("core-villain-abilities", "ability", "Abilities"), pack("core-villain-upgrades", "ability", "Upgrades"),
+        pack("core-villain-masteries", "ability", "Villainous Masteries")
     ]}
 ];
 const ROOT_FOLDER = "SCRPG Private Library";
@@ -108,7 +108,7 @@ async function ensureFolder(world, folders, name, parent = null) {
     }
 }
 
-/** Keep native source grouping within Foundry's four-level world folder limit. */
+/** Keep native source grouping within Foundry's four-level world folder limit for Hero and Villain imports. */
 export function heroImportFolderPath(spec, sourceFolders, item) {
     if (!spec.folder) return [];
     const ancestry = [];

@@ -89,7 +89,7 @@
     {{#*inline "participantName"}}
       {{#if canOpen}}<button type="button" class="scrpg-init-name" data-scene-initiative-command="open">{{name}}</button>
       {{else}}<span class="scrpg-init-name">{{name}}</span>{{/if}}
-      {{#if isScene}}<small>Current scene</small>{{/if}}
+      {{#if isScene}}<small title="Run the Environment on the Scene’s turn.">Current Scene and Environment</small>{{/if}}
       {{#if isDoomsday}}<small title="Advances the Scene Tracker by one on its turn until resolved.">Doomsday Device</small>{{/if}}
     {{/inline}}
     {{#*inline "participantRemove"}}
