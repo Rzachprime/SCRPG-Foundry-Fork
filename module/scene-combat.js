@@ -4,7 +4,8 @@ import {combatantInitiativeRef, planCombatantImport, planSceneParticipantProject
 import {syncSceneModsToMaps} from "./scene-mods.js";
 
 const SCENE_FLAG = "sceneSheetUuid";
-const PROJECTION = Object.freeze({scrpgCombatProjection:true});
+// Foundry mutates each database operation (including setting its parent).
+const projectionOptions = () => ({scrpgCombatProjection:true});
 const actorRef = /^Actor\.([\w-]+)$/;
 const values = collection => [...(collection?.values?.() ?? collection ?? [])];
 const warnings = message => globalThis.ui?.notifications.warn(message);
@@ -85,7 +86,7 @@ export async function selectSceneCombatSheet(combat,uuid,session=globalThis.game
     if (!session?.user?.isGM || combat.round>0 || !combat.canUserModify(session.user,"update")) return;
     const scene=sceneCombatCandidates(combat,session).find(candidate=>candidate.uuid===uuid && candidate.isOwner);
     if (!scene) return;
-    return combat.update({scene:encounterMap(combat,session).id,["flags.scrpg."+SCENE_FLAG]:scene.uuid},PROJECTION);
+    return combat.update({scene:encounterMap(combat,session).id,["flags.scrpg."+SCENE_FLAG]:scene.uuid},projectionOptions());
 }
 
 export async function advanceLinkedSceneRound(scene,reset,session=globalThis.game) {
@@ -98,7 +99,7 @@ export async function advanceLinkedSceneRound(scene,reset,session=globalThis.gam
             if (sceneCombatForScene(scene,session)!==combat) return;
             const result=await reset();
             if (!result || sceneCombatForScene(scene,session)!==combat) return result;
-            await combat.update({round:combat.round+1,turn:null},PROJECTION);
+            await combat.update({round:combat.round+1,turn:null},projectionOptions());
             return result;
         });
     } finally {advancingRounds.delete(combat);}
@@ -126,15 +127,15 @@ async function syncNativeCombatants(combat,scene,session,resolve,{removeRef}={})
     if (removeRef) {
         // Drop only the representation of the row explicitly removed on the Scene Sheet.
         const ids=values(combat.combatants).filter(c=>combatantInitiativeRef(c)===removeRef).map(c=>c.id);
-        if (ids.length) await combat.deleteEmbeddedDocuments("Combatant",ids,PROJECTION);
+        if (ids.length) await combat.deleteEmbeddedDocuments("Combatant",ids,projectionOptions());
     }
     const {additions,turn}=await planSceneParticipantProjection(scene,combat,resolve,session.user);
     if (editableLink(combat,session)!==scene) return;
     if (additions.length) {
-        await combat.createEmbeddedDocuments("Combatant",additions,PROJECTION);
+        await combat.createEmbeddedDocuments("Combatant",additions,projectionOptions());
         const after=await planSceneParticipantProjection(scene,combat,resolve,session.user);
-        if (combat.turn!==after.turn) await combat.update({turn:after.turn},PROJECTION);
-    } else if (combat.turn!==turn) await combat.update({turn},PROJECTION);
+        if (combat.turn!==after.turn) await combat.update({turn:after.turn},projectionOptions());
+    } else if (combat.turn!==turn) await combat.update({turn},projectionOptions());
 }
 
 async function importNativeCombatants(combat,scene,session,resolve,{removeRef,includeScene=false}={}) {
@@ -144,14 +145,14 @@ async function importNativeCombatants(combat,scene,session,resolve,{removeRef,in
             ? initiativeItems(scene).filter(item=>normalize(initiativeActorUuid(item))===removeRef) : [];
         const deleted=removed.map(item=>item.id);
         if (deleted.length) {
-            await scene.deleteEmbeddedDocuments("Item",deleted,PROJECTION);
+            await scene.deleteEmbeddedDocuments("Item",deleted,projectionOptions());
             if (deleted.includes(scene.system.activeInitiativeId)) {
-                await scene.update({"system.activeInitiativeId":"","system.initiativeStarted":true},PROJECTION);
+                await scene.update({"system.activeInitiativeId":"","system.initiativeStarted":true},projectionOptions());
             }
         }
         const {additions,updates}=planCombatantImport(scene,combat,{includeScene});
-        if (updates.length) await scene.updateEmbeddedDocuments("Item",updates,PROJECTION);
-        if (additions.length) await scene.createEmbeddedDocuments("Item",additions,PROJECTION);
+        if (updates.length) await scene.updateEmbeddedDocuments("Item",updates,projectionOptions());
+        if (additions.length) await scene.createEmbeddedDocuments("Item",additions,projectionOptions());
         if (deleted.length || updates.length || additions.length) {
             try {await syncSceneModsToMaps({actor:scene,isEditable:true},session);}
             catch (error) {warnings("Initiative synced, but Scene Mods could not sync: "+error.message);}

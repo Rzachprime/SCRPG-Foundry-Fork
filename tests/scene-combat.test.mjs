@@ -17,6 +17,11 @@ function fixture() {
     const hooks={on:(event,fn)=>handlers.set(event,fn)};
     const fire=(event,...args)=>handlers.get(event)?.(...args);
     const resolve=async uuid=>refs.get(uuid) ?? null;
+    // Foundry mutates operation options for embedded writes to include the parent.
+    function attachParent(options,parent) {
+        assert.equal(Object.hasOwn(options,"parent"),false,"database operation options were reused");
+        options.parent=parent;
+    }
     registerSceneCombatSync({hooks,getSession:()=>session,resolve,warn:message=>warnings.push(message)});
     const map={id:"Map",uuid:"Scene.Map",documentName:"Scene",name:"Downtown"};
     const otherMap={id:"Other",uuid:"Scene.Other",documentName:"Scene"};
@@ -28,6 +33,7 @@ function fixture() {
             getFlag:(_scope,key)=>key==="trackerMapUuid" ? linked?.uuid : null,
             items:list(),system:{activeInitiativeId:"",initiativeStarted:false,advancedDoomsdayIds:[]},
             async createEmbeddedDocuments(_type,inputs,options={}) {
+                attachParent(options,this);
                 return inputs.map(input=>{
                     const item={...structuredClone(input),id:"i"+(++itemSeq),parent:this,
                         update:async (change,options={})=>{
@@ -37,9 +43,11 @@ function fixture() {
                 });
             },
             async updateEmbeddedDocuments(_type,inputs,options={}) {
+                attachParent(options,this);
                 return Promise.all(inputs.map(({_id,...changes})=>this.items.get(_id).update(changes,options)));
             },
             async deleteEmbeddedDocuments(_type,ids,options={}) {
+                attachParent(options,this);
                 for (const id of ids) {
                     const item=this.items.get(id); this.items.delete(id); fire("deleteItem",item,options,session.user.id);
                 }
@@ -58,6 +66,7 @@ function fixture() {
             getFlag:(scope,key)=>c.flags[scope]?.[key],
             canUserModify:()=>true,
             async createEmbeddedDocuments(_type,inputs,options={}) {
+                attachParent(options,this);
                 return inputs.map(input=>{
                     const token=input.tokenId ? refs.get("Scene."+input.sceneId+".Token."+input.tokenId) : null;
                     const doc={...input,id:"c"+(++combatantSeq), parent:this,token,actor:token?.actor ?? actors.get(input.actorId),
@@ -66,6 +75,7 @@ function fixture() {
                 });
             },
             async deleteEmbeddedDocuments(_type,ids,options={}) {
+                attachParent(options,this);
                 for (const id of ids) {
                     const doc=this.combatants.get(id);
                     this.combatants.delete(id); if(doc) fire("deleteCombatant",doc,options,session.user.id);
