@@ -44,6 +44,8 @@
             "chooseDie": "Change die",
             "dieUpdateFailed": "The die rating could not be saved.",
             "healthRange": "Health Range",
+            "currentHealthBand": "Current personal Health range",
+            "effectiveStatusDie": "Current effective Status die",
             "principles": "Principles",
             "principlesHint": "See the Hero tab for Principles and twists.",
             "unspentHeroPoints": "Unspent Hero Points",

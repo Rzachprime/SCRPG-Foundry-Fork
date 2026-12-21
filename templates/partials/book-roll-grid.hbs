@@ -51,7 +51,8 @@
             {{#each bookStatusDice}}
             <span class="scrpg-dice-zone scrpg-zone-{{zone}}">{{localize label}}</span>
             {{> "systems/scrpg/templates/partials/book-die-picker.hbs" allowEdit=(and @root.bookCanEdit (not @root.actor.system.dividedStatus))
-                rating=rating label=(localize label) zone=zone}}
+                rating=rating label=(localize label) zone=zone
+                effectiveStatus=(and (gt @root.actor.system.wounds.value 0) (eq @root.actor.system.thirdDieName zone))}}
             {{/each}}
         </div>
     </section>

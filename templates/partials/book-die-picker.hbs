@@ -1,7 +1,9 @@
 {{!-- Summary is a native keyboard-operable disclosure; options have text and a decorative glyph. --}}
 {{#if allowEdit}}
 <details class="scrpg-book-die-picker{{#if zone}} scrpg-book-die-{{zone}}{{/if}}"{{#if zone}} data-book-status="{{zone}}"{{/if}}{{#if itemId}} data-hero-creation-trait-die{{/if}}>
-    <summary class="scrpg-book-die-trigger" aria-label="{{localize "SCRPG.heroSheet.chooseDie"}}: {{label}}, {{rating}}" title="{{localize "SCRPG.heroSheet.chooseDie"}}: {{label}}">
+    <summary class="scrpg-book-die-trigger"{{#if effectiveStatus}} data-effective-status="{{zone}}" aria-current="true"{{/if}}
+        aria-label="{{localize "SCRPG.heroSheet.chooseDie"}}: {{label}}, {{rating}}{{#if effectiveStatus}}, {{localize "SCRPG.heroSheet.effectiveStatusDie"}}{{/if}}"
+        title="{{#if effectiveStatus}}{{localize "SCRPG.heroSheet.effectiveStatusDie"}}{{else}}{{localize "SCRPG.heroSheet.chooseDie"}}{{/if}}: {{label}}">
         <span aria-hidden="true">{{scrpgDieLabel rating true}}</span>
     </summary>
     <div class="scrpg-book-die-options">
@@ -18,6 +20,6 @@
     </div>
 </details>
 {{else}}
-<span class="scrpg-book-die-readonly{{#if zone}} scrpg-book-die-{{zone}}{{/if}}" title="{{label}}: {{rating}}">{{scrpgDieLabel rating true}}</span>
+<span class="scrpg-book-die-readonly{{#if zone}} scrpg-book-die-{{zone}}{{/if}}" {{#if effectiveStatus}}data-effective-status="{{zone}}" aria-current="true" {{/if}}title="{{label}}: {{rating}}{{#if effectiveStatus}}, {{localize "SCRPG.heroSheet.effectiveStatusDie"}}{{/if}}">{{scrpgDieLabel rating true}}</span>
 {{/if}}
 

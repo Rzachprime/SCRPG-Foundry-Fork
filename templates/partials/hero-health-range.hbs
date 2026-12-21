@@ -1,6 +1,6 @@
 {{#if (or (not zone) (eq zone "green"))}}
 {{!-- Green health range --}}
-<div class="health-box scrpg-health-range green-border green-status-background">
+<div class="health-box scrpg-health-range green-border green-status-background"{{#if (and (gt actor.system.wounds.value 0) (gt actor.system.wounds.value actor.system.health.yellowHigh))}} data-current-health-band="green" aria-current="true" title="{{localize "SCRPG.heroSheet.currentHealthBand"}}: {{localize "SCRPG.scene.green"}}"{{/if}}>
     <span class="scrpg-health-range-values">
         <input class="max-update" data-hero-vital="maximum" type="number" min="0" step="1" {{#unless heroCanEditVital}}readonly{{/unless}}
             value="{{actor.system.wounds.max}}" aria-label="{{localize "SCRPG.heroSheet.maximumHealth"}}">
@@ -10,14 +10,14 @@
 {{/if}}
 {{#if (or (not zone) (eq zone "yellow"))}}
 {{!-- Yellow health range --}}
-<div class="health-box scrpg-health-range yellow-border yellow-status-background">
+<div class="health-box scrpg-health-range yellow-border yellow-status-background"{{#if (and (gt actor.system.wounds.value 0) (gt actor.system.wounds.value actor.system.health.redHigh) (lte actor.system.wounds.value actor.system.health.yellowHigh))}} data-current-health-band="yellow" aria-current="true" title="{{localize "SCRPG.heroSheet.currentHealthBand"}}: {{localize "SCRPG.scene.yellow"}}"{{/if}}>
     {{actor.system.health.yellowHigh}} -
     {{actor.system.health.yellowLow}}
 </div>
 {{/if}}
 {{#if (or (not zone) (eq zone "red"))}}
 {{!-- Red health range --}}
-<div class="health-box scrpg-health-range red-border red-status-background">
+<div class="health-box scrpg-health-range red-border red-status-background"{{#if (and (gt actor.system.wounds.value 0) (lte actor.system.wounds.value actor.system.health.redHigh))}} data-current-health-band="red" aria-current="true" title="{{localize "SCRPG.heroSheet.currentHealthBand"}}: {{localize "SCRPG.scene.red"}}"{{/if}}>
     {{actor.system.health.redHigh}} -
     {{actor.system.health.redLow}}
 </div>

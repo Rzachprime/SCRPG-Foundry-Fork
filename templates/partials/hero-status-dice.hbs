@@ -6,18 +6,14 @@
     {{!-- Green status dice type --}}
     {{#if heroSheetStyled}}<span class="scrpg-dice-zone scrpg-zone-green">{{localize "SCRPG.scene.green"}}</span>{{/if}}
     {{#if (eq actor.system.dividedStatus true)}}
-    {{#if (eq actor.system.poweredMode true)}}
-    <div class="health-box green-border green-status-background">
-        {{scrpgDieLabel actor.system.statusDie.green heroSheetStyled}}
+    <div class="health-box green-border green-status-background"{{#if (and (gt actor.system.wounds.value 0) (eq actor.system.thirdDieName "green"))}} data-effective-status="green" aria-current="true" title="{{localize "SCRPG.heroSheet.effectiveStatusDie"}}"{{/if}}>
+        {{#if actor.system.poweredMode}}{{scrpgDieLabel actor.system.statusDie.green heroSheetStyled}}
+        {{else}}{{scrpgDieLabel actor.system.statusDie.civilianGreen heroSheetStyled}}{{/if}}
     </div>
-    {{else}}
-    <div class="health-box green-border green-status-background">
-        {{scrpgDieLabel actor.system.statusDie.civilianGreen heroSheetStyled}}
-    </div>
-    {{/if}}
     {{else}}
     <select class="status-die-update green-border green-status-background"
-        name="system.statusDie.green" aria-label="{{localize "SCRPG.scene.green"}} {{localize "SCRPG.heroSheet.die"}}">
+        name="system.statusDie.green"{{#if (and (gt actor.system.wounds.value 0) (eq actor.system.thirdDieName "green"))}} data-effective-status="green" aria-current="true" title="{{localize "SCRPG.heroSheet.effectiveStatusDie"}}"{{/if}}
+        aria-label="{{localize "SCRPG.scene.green"}} {{localize "SCRPG.heroSheet.die"}}{{#if (and (gt actor.system.wounds.value 0) (eq actor.system.thirdDieName "green"))}}, {{localize "SCRPG.heroSheet.effectiveStatusDie"}}{{/if}}">
         {{selectOptions config.dieTypes selected=actor.system.statusDie.green localize=true}}
     </select>
     {{/if}}
@@ -27,18 +23,14 @@
     {{!-- Yellow status dice type --}}
     {{#if heroSheetStyled}}<span class="scrpg-dice-zone scrpg-zone-yellow">{{localize "SCRPG.scene.yellow"}}</span>{{/if}}
     {{#if (eq actor.system.dividedStatus true)}}
-    {{#if (eq actor.system.poweredMode true)}}
-    <div class="health-box yellow-border yellow-status-background">
-        {{scrpgDieLabel actor.system.statusDie.yellow heroSheetStyled}}
+    <div class="health-box yellow-border yellow-status-background"{{#if (and (gt actor.system.wounds.value 0) (eq actor.system.thirdDieName "yellow"))}} data-effective-status="yellow" aria-current="true" title="{{localize "SCRPG.heroSheet.effectiveStatusDie"}}"{{/if}}>
+        {{#if actor.system.poweredMode}}{{scrpgDieLabel actor.system.statusDie.yellow heroSheetStyled}}
+        {{else}}{{scrpgDieLabel actor.system.statusDie.civilianYellow heroSheetStyled}}{{/if}}
     </div>
-    {{else}}
-    <div class="health-box yellow-border yellow-status-background">
-        {{scrpgDieLabel actor.system.statusDie.civilianYellow heroSheetStyled}}
-    </div>
-    {{/if}}
     {{else}}
     <select class="status-die-update yellow-border yellow-status-background"
-        name="system.statusDie.yellow" aria-label="{{localize "SCRPG.scene.yellow"}} {{localize "SCRPG.heroSheet.die"}}">
+        name="system.statusDie.yellow"{{#if (and (gt actor.system.wounds.value 0) (eq actor.system.thirdDieName "yellow"))}} data-effective-status="yellow" aria-current="true" title="{{localize "SCRPG.heroSheet.effectiveStatusDie"}}"{{/if}}
+        aria-label="{{localize "SCRPG.scene.yellow"}} {{localize "SCRPG.heroSheet.die"}}{{#if (and (gt actor.system.wounds.value 0) (eq actor.system.thirdDieName "yellow"))}}, {{localize "SCRPG.heroSheet.effectiveStatusDie"}}{{/if}}">
         {{selectOptions config.dieTypes selected=actor.system.statusDie.yellow localize=true}}
     </select>
     {{/if}}
@@ -48,17 +40,13 @@
     {{!-- Red status dice type --}}
     {{#if heroSheetStyled}}<span class="scrpg-dice-zone scrpg-zone-red">{{localize "SCRPG.scene.red"}}</span>{{/if}}
     {{#if (eq actor.system.dividedStatus true)}}
-    {{#if (eq actor.system.poweredMode true)}}
-    <div class="health-box red-border red-status-background">
-        {{scrpgDieLabel actor.system.statusDie.red heroSheetStyled}}
+    <div class="health-box red-border red-status-background"{{#if (and (gt actor.system.wounds.value 0) (eq actor.system.thirdDieName "red"))}} data-effective-status="red" aria-current="true" title="{{localize "SCRPG.heroSheet.effectiveStatusDie"}}"{{/if}}>
+        {{#if actor.system.poweredMode}}{{scrpgDieLabel actor.system.statusDie.red heroSheetStyled}}
+        {{else}}{{scrpgDieLabel actor.system.statusDie.civilianRed heroSheetStyled}}{{/if}}
     </div>
     {{else}}
-    <div class="health-box red-border red-status-background">
-        {{scrpgDieLabel actor.system.statusDie.civilianRed heroSheetStyled}}
-    </div>
-    {{/if}}
-    {{else}}
-    <select class="status-die-update red-border red-status-background" name="system.statusDie.red" aria-label="{{localize "SCRPG.scene.red"}} {{localize "SCRPG.heroSheet.die"}}">
+    <select class="status-die-update red-border red-status-background" name="system.statusDie.red"{{#if (and (gt actor.system.wounds.value 0) (eq actor.system.thirdDieName "red"))}} data-effective-status="red" aria-current="true" title="{{localize "SCRPG.heroSheet.effectiveStatusDie"}}"{{/if}}
+        aria-label="{{localize "SCRPG.scene.red"}} {{localize "SCRPG.heroSheet.die"}}{{#if (and (gt actor.system.wounds.value 0) (eq actor.system.thirdDieName "red"))}}, {{localize "SCRPG.heroSheet.effectiveStatusDie"}}{{/if}}">
         {{selectOptions config.dieTypes selected=actor.system.statusDie.red localize=true}}
     </select>
     {{/if}}

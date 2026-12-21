@@ -85,3 +85,35 @@
         display: none;
     }
 }
+
+/* Personal Health and the effective Status die are independent indicators.
+   Enlarge only the decorative Health art so switching bands never shifts inputs. */
+.SCRPG.sheet.actor [data-current-health-band] {
+    font-weight: 900;
+}
+.SCRPG.sheet.actor form:not(.scrpg-hero-layout) [data-current-health-band] {
+    outline: 2px dashed currentColor;
+    outline-offset: -2px;
+}
+@supports (clip-path: polygon(0 0, 100% 0, 50% 100%)) {
+    .SCRPG.sheet.actor .scrpg-hero-layout .scrpg-health-range[data-current-health-band]::before,
+    .SCRPG.sheet.actor .scrpg-hero-layout .scrpg-health-range[data-current-health-band]::after {
+        transform: scale(1.085, 1.12);
+    }
+}
+
+/* A light keyline + dark outer ring remain visible on either theme. The tinted
+   halo uses the active Status band color without obscuring the die itself. */
+.SCRPG.sheet.actor [data-effective-status="green"] { --scrpg-status-glow: #3aba67; }
+.SCRPG.sheet.actor [data-effective-status="yellow"] { --scrpg-status-glow: #eaa91b; }
+.SCRPG.sheet.actor [data-effective-status="red"] { --scrpg-status-glow: #ef5167; }
+.SCRPG.sheet.actor .status-dice [data-effective-status] {
+    box-shadow: 0 0 0 1px #fffefb, 0 0 0 3px #24212b, 0 0 .68rem .19rem var(--scrpg-status-glow);
+}
+@media (forced-colors: active) {
+    .SCRPG.sheet.actor .scrpg-hero-layout .scrpg-health-range[data-current-health-band],
+    .SCRPG.sheet.actor .status-dice [data-effective-status] {
+        outline: 2px solid Highlight;
+        outline-offset: 1px;
+    }
+}
