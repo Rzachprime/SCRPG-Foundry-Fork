@@ -1,0 +1,23 @@
+<section class="scrpg-plan-sheet scrpg-combat-scene-view" data-scrpg-scene-combat aria-label="Sentinel Comics initiative">
+    {{#if choices.length}}
+    <label class="scrpg-combat-scene-link">Scene Sheet
+        <select data-scrpg-combat-choose-scene>
+            <option value="">Choose a Scene Sheet</option>
+            {{#each choices}}<option value="{{uuid}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{name}}</option>{{/each}}
+        </select>
+    </label>
+    {{/if}}
+    {{#if sceneName}}
+    <div class="scrpg-combat-scene-title">
+        <strong>{{sceneName}}</strong>
+        {{#if canOpen}}<button type="button" data-scrpg-combat-open>Open Scene Sheet</button>{{/if}}
+    </div>
+    {{#unless started}}<p>Start the encounter to sync initiative with this Scene Sheet.</p>{{/unless}}
+    {{> "systems/scrpg/templates/partials/scene-tracker-splash.hbs" bands=sceneTracker interactive=editable}}
+    {{> "systems/scrpg/templates/partials/scene-initiative.hbs" initiative=initiative editable=editable}}
+    {{else if unavailable}}
+    <p>This encounter is linked to a Scene Sheet that is unavailable to you.</p>
+    {{else}}
+    <p>Several Scene Sheets use this map. Choose which one should run this encounter.</p>
+    {{/if}}
+</section>

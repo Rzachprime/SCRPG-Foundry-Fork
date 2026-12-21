@@ -1,3 +1,4 @@
+import { registerSceneCombatTracker } from "./module/scene-combat-tracker.js";
 import { registerActorCreationDialog } from "./module/actor-create.js";
 import {styleComicChatMessage} from "./module/chat-message-shell.js";
 import {bindHeroOutChat} from "./module/hero-out.js";
@@ -52,6 +53,7 @@ async function preloadHandlebarsTemplates() {
         "systems/scrpg/templates/partials/encounter-roster.hbs",
         "systems/scrpg/templates/partials/planning-difficulty.hbs",
         "systems/scrpg/templates/partials/scene-tracker-splash.hbs",
+        "systems/scrpg/templates/partials/scene-initiative.hbs",
         "systems/scrpg/templates/partials/npc-portrait.hbs",
         "systems/scrpg/templates/partials/npc-product-overview.hbs",
         "systems/scrpg/templates/partials/npc-product-name.hbs",
@@ -122,6 +124,7 @@ Hooks.once("init", function () {
     CONFIG.SCRPG = SCRPG;
     registerDataModels();
     registerActorCreationDialog();
+    registerSceneCombatTracker();
 
     // Keep the existing sheet registration IDs so old sheet preferences still resolve.
     const { DocumentSheetConfig } = foundry.applications.apps;

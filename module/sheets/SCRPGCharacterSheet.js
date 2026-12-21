@@ -1,6 +1,6 @@
 import {bindSceneMods,sceneModsView,syncSceneModsToMaps} from "../scene-mods.js";
 import {sceneTrackerBands,sceneTrackerSelection,sceneTrackerSettings} from "../scene-tracker.js";
-import {sceneTrackerScope,setSceneTrackerMap,updateSceneParticipantStatus} from "../scene-participant-status.js";
+import {sceneTrackerScope,setSceneTrackerMap} from "../scene-participant-status.js";
 import {HERO_ROLL_PICKS,changeHeroRollPick,heroRollPicks,heroRollSlotTypes,selectedHeroRollTrait,standardHeroRollPool} from "../hero-roll-traits.js";
 import {heroAddAllModifierUpdates} from "../hero-roll-modifiers.js";
 import {bindPowerlessControls,isPowerlessMode,POWERLESS_NOTICE,powerlessAbilityAllowed,powerlessSelectedPower,powerlessView,preserveDefaultPowerSelection} from "../hero-powerless.js";
@@ -10,10 +10,9 @@ import {bindEnvironmentSheet,prepareEnvironmentView} from "./environment-sheet.j
 import {isCustomHeroAbility} from "../hero-creation-catalog.js";
 import { BASIC_ACTIONS } from "../npcs/rules.js";
 import { planningRoster, bindEncounterRoster } from "./SCRPGEncounterSheets.js";
-import { planningDifficulty, sceneQuickReference, sceneTurnTransition } from "../encounter-planning.js";
-import { doomsdayTurnPatch, isDoomsdayDevice, sceneClockZone } from "../doomsday-initiative.js";
-import { initiativeActorUuid, initiativeEntry, readInitiativeParticipant, readSceneInitiative, resolveInitiativeActor } from "../scene-initiative.js";
-import { isChallengeResolved } from "../challenge-resolution.js";
+import { planningDifficulty, sceneQuickReference } from "../encounter-planning.js";
+import { advanceLinkedSceneRound, readCombatSceneInitiative, sceneCombatForScene } from "../scene-combat.js";
+import { createSceneInitiativeController, withSceneInitiativeWrite } from "../scene-initiative-controller.js";
 import {parseAbilityEffects} from "../ability-effects.js";
 import {abilityAutomationFingerprint,abilityAutomationPlan} from "../ability-automation.js";
 import { boundAbilityPool, boundHeroFormPool, singleAbilityPool, describeAbilityBindings, prepareDroppedAbility, rebindOwnedAbility, traitBindingTags } from "../ability-bindings.js";
@@ -75,7 +74,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
             data.sceneDifficulty=planningDifficulty(system.difficulty);
             data.sceneGuide=sceneQuickReference(system.difficulty,system.heroCount);
             data.roster=await planningRoster(this.actor);
-            data.initiative=await readSceneInitiative(this.actor,fromUuid,game.user);
+            data.initiative=await readCombatSceneInitiative(this.actor,fromUuid,game.user);
             data.sceneMods=await sceneModsView(this);
             data.gm=game.user.isGM;
         }
@@ -1711,34 +1710,30 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     }
 
     async _applySceneTracker(build,{post=false}={}) {
-        if (!this.canEditSceneTracker || this._sceneTrackerBusy || this._handoffBusy) return;
-        const plan=build(this.actor.system);
-        if (!plan) return;
-        this._sceneTrackerBusy=true;
+        if (!this.canEditSceneTracker) return;
         try {
-            await this.actor.update(plan.patch);
-            await this._syncSceneParticipantStatus(plan.zone);
-            if (post) return await scene.postSceneTracker(plan.system);
-        } catch (error) {
-            ui.notifications.warn(error.message ?? error);
-        } finally { this._sceneTrackerBusy=false; }
+            return await withSceneInitiativeWrite(this.actor,async()=>{
+                const plan=build(this.actor.system);
+                if (!plan) return;
+                await this.actor.update(plan.patch);
+                await this.sceneInitiative.syncStatus(plan.zone);
+                if (post) return scene.postSceneTracker(plan.system);
+            });
+        } catch (error) { ui.notifications.warn(error.message ?? error); }
     }
 
     async _setSceneTrackerMap(link) {
-        if (this._addingSceneParticipant || this._sceneTrackerBusy || this._handoffBusy) return;
-        this._addingSceneParticipant=true;
-        try {
+        const combat=sceneCombatForScene(this.actor);
+        if (combat && (!link || globalThis.canvas?.scene?.id!==combat.scene?.id)) {
+            return ui.notifications.warn("End the linked Combat Encounter before changing the Scene Sheet’s map.");
+        }
+        return withSceneInitiativeWrite(this.actor,async()=>{
             const result=await setSceneTrackerMap(this,link);
             if (link && result) {
                 await syncSceneModsToMaps(this).catch(error=>ui.notifications.warn("Map linked, but Scene Mods could not sync: "+error.message));
                 if (result.added) ui.notifications.info("Added "+result.added+" Initiative entries.");
             }
-        } finally {this._addingSceneParticipant=false;}
-    }
-
-    async _syncSceneParticipantStatus(zone) {
-        const {failed}=await updateSceneParticipantStatus(this.actor,zone);
-        if (failed) ui.notifications.warn("The Scene Tracker changed, but some Hero Status updates could not be saved.");
+        });
     }
 
     _onSetScene(event) {
@@ -1764,90 +1759,22 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         return this.isEditable && this.actor.isOwner && this.actor.type==="scene";
     }
 
+    get sceneInitiative() {
+        return createSceneInitiativeController(this.actor,{canEdit:()=>this.canEditSceneInitiative});
+    }
+
     async useSceneInitiative(control) {
+        if (control.dataset.sceneInitiativeCommand==="reset") return this.resetSceneInitiative();
+        return this.sceneInitiative.use(control);
+    }
+    addSceneParticipant(uuid) { return this.sceneInitiative.add(uuid); }
+    setSceneParticipantActed(id,acted) { return this.sceneInitiative.setActed(id,acted); }
+    removeSceneParticipant(id,confirm=false) { return this.sceneInitiative.remove(id,confirm); }
+    resetSceneInitiative() {
         if (!this.canEditSceneInitiative) return;
-        const {sceneInitiativeCommand: command}=control.dataset;
-        const id=control.closest("[data-scene-initiative-id]")?.dataset.sceneInitiativeId;
-        if (command==="add-scene") return this.addSceneParticipant(this.actor.uuid);
-        if (command==="active") return this.handoffSceneTurn(id);
-        if (command==="remove") return this.removeSceneParticipant(id);
-        if (command==="done" || command==="return") return this.setSceneParticipantActed(id,command==="done");
-        if (command==="reset") return this.resetSceneInitiative();
-        if (command==="open") {
-            const item=this.actor.items.get(id);
-            if (item?.type!=="initiativeActor") return;
-            const actor=await readInitiativeParticipant(item,fromUuid,game.user);
-            if (actor?.sheet) return actor.sheet.render(actor.sheet.isV2 ? {force:true} : true);
-        }
+        return advanceLinkedSceneRound(this.actor,()=>this.sceneInitiative.reset());
     }
-
-    async addSceneParticipant(uuid) {
-        if (!this.canEditSceneInitiative || this._addingSceneParticipant || typeof uuid!=="string" || !uuid) return false;
-        this._addingSceneParticipant=true;
-        try {
-            const actor=await resolveInitiativeActor(uuid,ref=>ref===this.actor.uuid ? this.actor : fromUuid(ref),game.user);
-            if (!actor) throw Error("Drop an Actor you can see onto Initiative.");
-            if (this.actor.items.some(item=>item.type==="initiativeActor" && initiativeActorUuid(item)===actor.uuid)) {
-                throw Error("This Actor is already on the Initiative tracker.");
-            }
-            const entries=await this.actor.createEmbeddedDocuments("Item",[initiativeEntry(actor)]);
-            await syncSceneModsToMaps(this).catch(error=>ui.notifications.warn("Participant added, but Scene Mods could not sync: "+(error.message??error)));
-            return entries;
-        } finally { this._addingSceneParticipant=false; }
-    }
-
-    async setSceneParticipantActed(id,acted) {
-        const item=this.actor.items.get(id);
-        if (!this.canEditSceneInitiative || item?.type!=="initiativeActor" || item.system.acted===acted) return;
-        await item.update({"system.acted":acted});
-        if (this.actor.system.activeInitiativeId===id) await this.actor.update({
-            "system.activeInitiativeId":"","system.initiativeStarted":true
-        });
-    }
-
-    async removeSceneParticipant(id,confirm=false) {
-        const item=this.actor.items.get(id);
-        if (!this.canEditSceneInitiative || item?.type!=="initiativeActor") return;
-        if (confirm && !await foundry.applications.api.DialogV2.confirm({window:{title:"Remove participant?"},
-            content:"<p>Remove this entry from Initiative? The Actor will not be deleted.</p>",rejectClose:false})) return;
-        if (!this.canEditSceneInitiative || this.actor.items.get(id)!==item) return;
-        await this.actor.deleteEmbeddedDocuments("Item",[id]);
-        if (this.actor.system.activeInitiativeId===id) await this.actor.update({
-            "system.activeInitiativeId":"","system.initiativeStarted":true
-        });
-        await syncSceneModsToMaps(this).catch(error=>ui.notifications.warn("Participant removed, but Scene Mods could not sync: "+(error.message??error)));
-    }
-
-    async resetSceneInitiative() {
-        if (!this.canEditSceneInitiative) return;
-        const updates=this.actor.items.filter(item=>item.type==="initiativeActor")
-            .map(item=>({_id:item.id,"system.acted":false}));
-        if (updates.length) await this.actor.updateEmbeddedDocuments("Item",updates);
-        return this.actor.update({"system.activeInitiativeId":"","system.advancedDoomsdayIds":[],"system.initiativeStarted":false});
-    }
-
-    async doomsdayAdvanceForTurn(entry) {
-        const target=await readInitiativeParticipant(entry,fromUuid,game.user);
-        if (!isDoomsdayDevice(target,game.user)) return null;
-        return doomsdayTurnPatch(this.actor.system,entry,isChallengeResolved(target.system));
-    }
-
-    async handoffSceneTurn(id) {
-        if (!this.isEditable || !this.actor.isOwner || this.actor.type!=="scene" || this._handoffBusy || this._sceneTrackerBusy) return;
-        const plan=sceneTurnTransition(this.actor.items,this.actor.system.activeInitiativeId,id);
-        if (!plan) return;
-        this._handoffBusy=true;
-        try {
-            const previousZone=sceneClockZone(this.actor.system);
-            const advance=await this.doomsdayAdvanceForTurn(this.actor.items.get(plan.activeId));
-            if (plan.done) await this.actor.updateEmbeddedDocuments("Item",[{_id:plan.done,"system.acted":true}]);
-            await this.actor.update({"system.activeInitiativeId":plan.activeId,"system.initiativeStarted":true,...advance});
-            if (advance) {
-                const currentZone=sceneClockZone(this.actor.system);
-                if (currentZone!==previousZone) await this._syncSceneParticipantStatus(currentZone);
-            }
-        } finally { this._handoffBusy=false; }
-    }
+    handoffSceneTurn(id) { return this.sceneInitiative.handoff(id); }
 
     _onSceneOptions() {
         if (this.canEditSceneTracker) return this.actor.update({"system.options":!this.actor.system.options});

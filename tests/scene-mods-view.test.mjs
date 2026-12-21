@@ -22,7 +22,7 @@ const mods={editable:true,mapName:"Retro Station",active:false,canActivate:true,
 async function render(sceneMods){
     const hb=createRequire(join(app,"package.json"))("handlebars").create();
     hb.registerHelper({localize:k=>k.split(".").at(-1),eq:(a,b)=>a===b,scrpgSelected:(a,b)=>a===b?"selected":"",scrpgDieLabel:rating=>rating});
-    for(const name of ["scene-tracker-splash","planning-difficulty","encounter-roster"]){
+    for(const name of ["scene-tracker-splash","scene-initiative","planning-difficulty","encounter-roster"]){
         const path=`templates/partials/${name}.hbs`;
         hb.registerPartial("systems/scrpg/"+path,await read(path));
     }

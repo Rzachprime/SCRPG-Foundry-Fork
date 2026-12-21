@@ -224,6 +224,12 @@ test("Scene and Adventure templates render linked sections and the selected diff
     hb.registerPartial("systems/scrpg/templates/partials/encounter-roster.hbs",await template("partials/encounter-roster.hbs"));
     hb.registerPartial("systems/scrpg/templates/partials/planning-difficulty.hbs",await template("partials/planning-difficulty.hbs"));
     hb.registerPartial("systems/scrpg/templates/partials/scene-tracker-splash.hbs",await template("partials/scene-tracker-splash.hbs"));
+    const initiativePartial="systems/scrpg/templates/partials/scene-initiative.hbs";
+    hb.registerPartial(initiativePartial,await template("partials/scene-initiative.hbs"));
+    const renderInitiative=hb.compile(`{{> "${initiativePartial}" initiative=initiative editable=canEdit}}`);
+    const initiative={available:[{id:"first",name:"Example",entryExists:true}],done:[{id:"second",name:"Previous"}]};
+    assert.match(renderInitiative({initiative,canEdit:true,editable:false}),/data-scene-initiative-command="active"[\s\S]*data-scene-initiative-command="return"/);
+    assert.doesNotMatch(renderInitiative({initiative,canEdit:false,editable:true}),/data-scene-initiative-(?:command|drop)/);
     const renderScene=hb.compile(await template("sheets/scene-sheet.hbs"));
     const renderAdventure=hb.compile(await template("sheets/adventure-planner.hbs"));
     const arena=mock("scene","Storm at the Viaduct");

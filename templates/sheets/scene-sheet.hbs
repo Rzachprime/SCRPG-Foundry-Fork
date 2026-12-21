@@ -76,66 +76,7 @@
     </div>
   </section>
 
-  <section class="scrpg-plan-panel" {{#if editable}}data-scene-initiative-drop{{/if}}>
-    <header class="scrpg-plan-bar">
-      <h3 class="scrpg-plan-caption">Initiative</h3>
-      {{#if editable}}<button type="button" data-scene-initiative-command="add-scene">Add Scene to Tracker</button>{{/if}}
-    </header>
-    {{#if editable}}<p class="scrpg-init-hint">Drop a participant here to add it to Initiative.</p>{{/if}}
-    <div class="scrpg-active-turn" aria-live="polite">
-      {{#if initiative.active}}<strong>Current character: {{initiative.active}}</strong>{{/if}}
-      <span>{{#if initiative.started}}Choose who goes next.{{else}}Choose who goes first.{{/if}}</span>
-    </div>
-    {{#*inline "participantName"}}
-      {{#if canOpen}}<button type="button" class="scrpg-init-name" data-scene-initiative-command="open">{{name}}</button>
-      {{else}}<span class="scrpg-init-name">{{name}}</span>{{/if}}
-      {{#if isScene}}<small title="Run the Environment on the Scene’s turn.">Current Scene and Environment</small>{{/if}}
-      {{#if isDoomsday}}<small title="Advances the Scene Tracker by one on its turn until resolved.">Doomsday Device</small>{{/if}}
-    {{/inline}}
-    {{#*inline "participantRemove"}}
-      <button type="button" class="scrpg-init-remove" data-scene-initiative-command="remove" title="Remove from Initiative"
-              aria-label="Remove {{name}} from Initiative"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-    {{/inline}}
-    <div class="scrpg-scene-initiative">
-      <section aria-label="Available participants">
-        <h4>Available</h4>
-        <div class="scrpg-init-row scrpg-init-columns" aria-hidden="true">
-          <span>Participant</span><span>Make active</span><span>Remove</span>
-        </div>
-        {{#each initiative.available}}
-        <div class="scrpg-init-row" data-scene-initiative-id="{{id}}" data-active="{{active}}">
-          <div class="scrpg-init-participant">{{> participantName}}</div>
-          <div class="scrpg-init-controls">
-          {{#if @root.editable}}
-            {{#if active}}<i class="fa-solid fa-circle-check" aria-label="Active" title="Active"></i>
-            {{else}}<button type="button" data-scene-initiative-command="active" title="Make active" aria-label="Make {{name}} active"
-                            {{#unless entryExists}}disabled{{/unless}}><i class="fa-solid fa-play" aria-hidden="true"></i></button>{{/if}}
-            <button type="button" data-scene-initiative-command="done">Done</button>
-          {{/if}}
-          </div>
-          {{#if @root.editable}}{{> participantRemove}}{{/if}}
-        </div>
-        {{else}}<p>No available participants.</p>{{/each}}
-      </section>
-      <section aria-label="Participants who already acted">
-        <header class="scrpg-plan-bar"><h4>Done</h4>
-          {{#if editable}}<button type="button" data-scene-initiative-command="reset">Reset for Next Round</button>{{/if}}
-        </header>
-        <div class="scrpg-init-row scrpg-init-columns" aria-hidden="true">
-          <span>Participant</span><span>Return</span><span>Remove</span>
-        </div>
-        {{#each initiative.done}}
-        <div class="scrpg-init-row" data-scene-initiative-id="{{id}}">
-          <div class="scrpg-init-participant">{{> participantName}}</div>
-          <div class="scrpg-init-controls">
-            {{#if @root.editable}}<button type="button" data-scene-initiative-command="return">Return</button>{{/if}}
-          </div>
-          {{#if @root.editable}}{{> participantRemove}}{{/if}}
-        </div>
-        {{else}}<p>No participants have acted.</p>{{/each}}
-      </section>
-    </div>
-  </section>
+  {{> "systems/scrpg/templates/partials/scene-initiative.hbs" initiative=initiative editable=editable}}
 
   <div class="scrpg-plan-roster-wrap">
     <h2>Scene Elements</h2>

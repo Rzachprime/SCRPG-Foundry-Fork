@@ -13,7 +13,7 @@ export function initiativeEntry(actor,token) {
         system:{actorUuid:token?.uuid ?? actor.uuid,acted:false}};
 }
 
-async function resolveInitiativeDocument(uuid,resolve,user) {
+export async function resolveInitiativeDocument(uuid,resolve,user) {
     if (!uuid) return null;
     try {
         const doc=await resolve(uuid);
@@ -45,11 +45,12 @@ export async function rosterInitiativeActorUuids(scene,resolve,user) {
     return actors;
 }
 
-export async function readSceneInitiative(scene,resolve,user) {
+export async function readSceneInitiative(scene,resolve,user,{include=()=>true}={}) {
     const sceneSystem=scene.system;
     const activeId=sceneSystem.activeInitiativeId;
     const entries=(await Promise.all(scene.items.filter(item=>item.type==="initiativeActor").map(async item=>{
         const uuid=initiativeActorUuid(item);
+        if (!include(uuid)) return null;
         const document=await resolveInitiativeDocument(uuid,resolve,user);
         if (document?.hidden) return null;
         const {actor,token}=document ?? {};

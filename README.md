@@ -14,6 +14,7 @@ This is an unofficial package and a copy of the rulebook will be required to use
 
 - Support for Heroes, Villain and Environment character sheets
 - Support for Scene Tracker and Initiative
+    - On a linked map, start an encounter in **Combat Encounters** to use the same Available/Done lists, active participant, and tracker spaces as the **Scene Sheet**. If several Scene Sheets share the map, pick one before starting. Use **Reset for Next Round** in either view to advance the encounter round. Ending the encounter leaves the Scene Sheet and its tracker intact. Maps without a linked Scene Sheet keep Foundry’s standard initiative.
     - Scene Tracker updates only Heroes in that Scene’s Initiative. **Link Current Map** adds the Scene and visible map tokens to Initiative, keeping separate entries for copies of the same Actor. **Add Map Tokens** picks up reinforcements without resetting the order. The tracker updates roster Heroes on the linked map; unlinked tokens keep their own Status. Without a map, it uses the explicit Initiative entries.
 - Support for Modular, Form-Changer, Divided, Minion-Maker archetypes
     - Modular characters can choose to have a non-powered form
