@@ -1,0 +1,26 @@
+<section class="scrpg-scene-splash" aria-label="Scene Tracker splash">
+  {{#each bands}}
+  <div class="scrpg-scene-splash-band" data-zone="{{zone}}">
+    <h4 class="scrpg-scene-splash-label">{{localize label}}</h4>
+    <div class="scrpg-scene-splash-spaces">
+      {{#each spaces}}
+      {{#if ../../interactive}}
+      <button type="button" class="set-scene scrpg-scene-splash-space" data-color="{{../zone}}" data-num="{{number}}"
+        data-marked="{{marked}}" aria-label="{{localize ../label}} step {{number}}" aria-pressed="{{marked}}">
+        <span class="scrpg-scene-splash-number">{{number}}</span>
+        {{#if marked}}<span class="scrpg-scene-splash-mark" aria-hidden="true"></span>{{/if}}
+      </button>
+      {{else}}
+      <span class="scrpg-scene-splash-space" data-marked="{{marked}}" role="img"
+        aria-label="{{localize ../label}} step {{number}}, {{#if marked}}marked{{else}}unmarked{{/if}}">
+        <span class="scrpg-scene-splash-number">{{number}}</span>
+        {{#if marked}}<span class="scrpg-scene-splash-mark" aria-hidden="true"></span>{{/if}}
+      </span>
+      {{/if}}
+      {{else}}
+      <span class="scrpg-scene-splash-empty">No spaces</span>
+      {{/each}}
+    </div>
+  </div>
+  {{/each}}
+</section>

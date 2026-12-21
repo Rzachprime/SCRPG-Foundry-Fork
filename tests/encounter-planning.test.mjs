@@ -1,3 +1,4 @@
+import {sceneTrackerBands,sceneTrackerSelection,sceneTrackerSettings} from "../module/scene-tracker.js";
 import assert from "node:assert/strict";
 import {test} from "node:test";
 import {readFile,writeFile} from "node:fs/promises";
@@ -65,6 +66,7 @@ test("Adventure Scene row can preview and activate separately without unlinking"
     if (root) {
         const hb=createRequire(join(process.env.FOUNDRY_APP_ROOT,"package.json"))("handlebars").create();
         hb.registerHelper("eq",(a,b)=>a===b);
+    hb.registerHelper("localize",s=>({green:"Green",yellow:"Yellow",red:"Red"})[s.split(".").at(-1)] ?? s);
         const source=await readFile(new URL("../templates/partials/encounter-roster.hbs",import.meta.url),"utf8");
         const html=hb.compile(source)({groups,editable:true,gm:true});
         assert.match(html,/data-encounter-command="open" data-uuid="Scene.Docks"/);
@@ -202,6 +204,7 @@ test("Scene and Adventure templates render linked sections and the selected diff
     const require=createRequire(join(root,"package.json"));
     const hb=require("handlebars").create();
     hb.registerHelper("eq",(a,b)=>a===b);
+    hb.registerHelper("localize",s=>({green:"Green",yellow:"Yellow",red:"Red"})[s.split(".").at(-1)] ?? s);
     hb.registerHelper("gte",(a,b)=>a>=b);
     hb.registerHelper("scrpgSelected",(a,b)=>a===b?"selected":"");
     hb.registerHelper("scrpgDieLabel",value=>new hb.SafeString('<span class="scrpg-polymath-die" data-die="'+value+'">'+value+'</span>'));
@@ -211,6 +214,7 @@ test("Scene and Adventure templates render linked sections and the selected diff
     const template=async name=>readFile(new URL("../templates/"+name,import.meta.url),"utf8");
     hb.registerPartial("systems/scrpg/templates/partials/encounter-roster.hbs",await template("partials/encounter-roster.hbs"));
     hb.registerPartial("systems/scrpg/templates/partials/planning-difficulty.hbs",await template("partials/planning-difficulty.hbs"));
+    hb.registerPartial("systems/scrpg/templates/partials/scene-tracker-splash.hbs",await template("partials/scene-tracker-splash.hbs"));
     const renderScene=hb.compile(await template("sheets/scene-sheet.hbs"));
     const renderAdventure=hb.compile(await template("sheets/adventure-planner.hbs"));
     const arena=mock("scene","Storm at the Viaduct");
@@ -224,13 +228,23 @@ test("Scene and Adventure templates render linked sections and the selected diff
         {id:"villain",type:"initiativeActor",name:"Glass Regent",system:{acted:false,actorUuid:docs[3].uuid}},
         {id:"environment",type:"initiativeActor",name:"Rising Water",system:{acted:true,actorUuid:docs[4].uuid}}];
     const resolve=async uuid=>[...docs,arena,hero].find(actor=>actor.uuid===uuid);
-    const scene=renderScene({actor:arena,sceneDifficulty:"moderate",sceneGuide:sceneQuickReference("moderate",5),
+    const scene=renderScene({actor:arena,sceneTracker:sceneTrackerBands(arena.system),sceneDifficulty:"moderate",sceneGuide:sceneQuickReference("moderate",5),
         roster:await encounterGroups(arena,resolve,{}),initiative:await readSceneInitiative(arena,resolve,{}),editable:true,gm:true});
     assert.match(scene,/data-difficulty="moderate"/);
     assert.match(scene,/data-value="moderate"[\s\S]*scrpg-difficulty-badge" aria-hidden="true">Moderate/);
     assert.match(scene,/<option value="moderate" selected>/);
     assert.equal([...scene.matchAll(/class="set-scene"/g)].length,8);
     assert.match(scene,/data-color="green" data-num="1"/);
+    assert.match(scene,/scrpg-scene-clock-controls[\s\S]+scrpg-scene-splash/);
+    assert.equal([...scene.matchAll(/class="set-scene scrpg-scene-splash-space"/g)].length,8);
+    assert.equal([...scene.matchAll(/data-marked="true"/g)].length,3);
+    const chat=hb.compile(await template("chat/scenestatus.hbs"))({bands:sceneTrackerBands(arena.system)});
+    assert.equal([...chat.matchAll(/data-marked="true"/g)].length,3);
+    assert.equal([...chat.matchAll(/class="scrpg-scene-splash-space"/g)].length,8);
+    assert.doesNotMatch(chat,/<button|data-color=/);
+    const observer=renderScene({actor:arena,sceneTracker:sceneTrackerBands(arena.system),editable:false});
+    assert.doesNotMatch(observer,/class="set-scene scrpg-scene-splash-space"|display-scene|scene-options/);
+    assert.match(observer,/class="set-scene"[^>]+disabled/);
     assert.match(scene,/data-scene-initiative-drop/);
     assert.match(scene,/Current character: Beacon/);
     assert.match(scene,/Choose who goes next/);
@@ -246,9 +260,66 @@ test("Scene and Adventure templates render linked sections and the selected diff
     const adventureMarkup=renderAdventure({actor:adventure,plan:adventure.system,roster:await encounterGroups(adventure,resolve,{}),editable:true,gm:true});
     assert.match(adventureMarkup,/Open Adventure Pages[\s\S]*Scene Actors[\s\S]*Storm at the Viaduct[\s\S]*Open the floodgate/);
     if (process.env.SCRPG_SCENE_PREVIEW) {
-        const css=["hero-book-lettering.css","fonts/polymath/polymath.css","encounter-planning.css"]
+        const css=["hero-book-lettering.css","fonts/polymath/polymath.css","encounter-planning.css","scene-tracker-comic.css"]
             .map(name=>'<link rel="stylesheet" href="'+new URL("../dist/"+name,import.meta.url).href+'">').join("");
         await writeFile(process.env.SCRPG_SCENE_PREVIEW,'<!DOCTYPE html><meta charset="utf-8">'+css+
             '<style>*{box-sizing:border-box}body{margin:0;background:#342b35;font:14px system-ui}main{width:min(96%,820px);margin:16px auto}textarea,input,button,select{font:inherit;padding:.2rem}</style><main class="SCRPG">'+scene+'</main>');
     }
+});
+
+test("Scene tracker selection skips zero bands, bounds options and rewinds or resets",()=>{
+    const system={greenSpace:{setting:0,current:0},yellowSpace:{setting:2,current:1},redSpace:{setting:1,current:1}};
+    const sequence=sceneTrackerSelection(system,"yellow",1);
+    assert.deepEqual(sequence.patch,{"system.greenSpace.current":0,"system.yellowSpace.current":1,"system.redSpace.current":0});
+    assert.equal(sequence.zone,"yellow");
+    const reset=sceneTrackerSelection(sequence.system,"yellow",1);
+    assert.deepEqual(Object.values(reset.patch),[0,0,0]);
+    assert.equal(reset.zone,"yellow");
+    assert.equal(sceneTrackerSelection(system,"green",1),null);
+    assert.equal(sceneTrackerSelection(system,"red",2),null);
+    assert.equal(sceneTrackerSettings(system,{zone:"red",number:11}),null);
+    assert.equal(sceneTrackerSettings(system,{zone:"yellow",number:0}).zone,"red");
+    assert.deepEqual(sceneTrackerBands(sceneTrackerSettings(system,{preset:"epic"}).system).map(x=>x.setting),[1,3,4]);
+});
+
+test("Scene sheet splash and number use the same atomic click handler and authoritatively post marks",async()=>{
+    const {default:Sheet}=await import("../module/sheets/SCRPGCharacterSheet.js");
+    const before=globalThis.game;
+    const old=globalThis.foundry;
+    const messages=[],writes=[],heroUpdates=[];
+    const actor={type:"scene",isOwner:true,system:{greenSpace:{setting:2,current:0},yellowSpace:{setting:0,current:0},redSpace:{setting:2,current:0}},
+        async update(patch){writes.push(patch); for(const [key,value] of Object.entries(patch)) {
+            const [,band,field]=key.split(".");
+            if(field) this.system[band][field]=value; else this.system[band]=value;
+        }}};
+    globalThis.game={actors:[{type:"hero",isOwner:true,system:{wounds:{value:20},health:{yellowHigh:10,redHigh:4},statusDie:{green:"d10",red:"d6"}},
+        async update(patch){heroUpdates.push(patch);}}]};
+    globalThis.foundry={...old,applications:{handlebars:{renderTemplate:async (_path,data)=>data}},
+        documents:{ChatMessage:{getSpeaker:()=>({}),create:async data=>{messages.push(data.content.bands);}}}};
+    const sheet=Object.assign(Object.create(Sheet.prototype),{actor,isEditable:true});
+    const click=(className,color,num)=>sheet._onSetScene({preventDefault(){},currentTarget:{className,dataset:{color,num}}});
+    try {
+        await click("set-scene","green","2");
+        assert.equal(writes.length,1);
+        assert.equal(heroUpdates.at(-1)["system.scene"],"red");
+        assert.deepEqual(messages.at(-1).map(b=>b.current),[2,0,0]);
+        await click("set-scene scrpg-scene-splash-space","red","1");
+        assert.equal(writes.length,2);
+        assert.deepEqual(messages.at(-1).map(b=>b.current),[2,0,1]);
+        await click("set-scene scrpg-scene-splash-space","red","1");
+        assert.deepEqual(messages.at(-1).map(b=>b.current),[0,0,0]);
+        assert.equal(heroUpdates.at(-1)["system.scene"],"green");
+        await sheet._onUpdateScene({preventDefault(){},currentTarget:{value:"10",dataset:{color:"yellow"}}});
+        assert.equal(actor.system.yellowSpace.setting,10);
+        await sheet._onSceneTrackerSetting({preventDefault(){},currentTarget:{dataset:{type:"standard"}}});
+        assert.equal(actor.system.yellowSpace.setting,4);
+        await sheet._onDisplayScene();
+        assert.deepEqual(messages.at(-1).map(b=>b.setting),[2,4,2]);
+        assert.equal(writes.length,5);
+        sheet.isEditable=false;
+        await click("set-scene","green","1");
+        await sheet._onDisplayScene();
+        assert.equal(writes.length,5);
+        assert.equal(messages.length,4);
+    } finally {globalThis.game=before;globalThis.foundry=old;}
 });

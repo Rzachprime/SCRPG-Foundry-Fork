@@ -1,3 +1,4 @@
+import {sceneTrackerBands,sceneTrackerSelection,sceneTrackerSettings} from "../scene-tracker.js";
 import {heroAddAllModifierUpdates} from "../hero-roll-modifiers.js";
 import {bindPowerlessControls,isPowerlessMode,POWERLESS_NOTICE,powerlessAbilityAllowed,powerlessSelectedPower,powerlessView,preserveDefaultPowerSelection} from "../hero-powerless.js";
 import {createInherentBoost,inherentBoostSetup} from "../inherent-boost.js";
@@ -65,6 +66,8 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         data.config = CONFIG.SCRPG;
         if (this.actor.type === "scene") {
             const system=this.actor.system;
+            data.editable=this.canEditSceneTracker;
+            data.sceneTracker=sceneTrackerBands(system);
             data.sceneDifficulty=planningDifficulty(system.difficulty);
             data.sceneGuide=sceneQuickReference(system.difficulty,system.heroCount);
             data.roster=await planningRoster(this.actor);
@@ -1757,107 +1760,41 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
 
     }
 
-    //When selecting a space on the scene, updates all section that should be selected and updates character scene
+    get canEditSceneTracker() {
+        return this.isEditable && this.actor.isOwner && this.actor.type==="scene";
+    }
+
+    async _applySceneTracker(build,{post=false}={}) {
+        if (!this.canEditSceneTracker || this._sceneTrackerBusy || this._handoffBusy) return;
+        const plan=build(this.actor.system);
+        if (!plan) return;
+        this._sceneTrackerBusy=true;
+        try {
+            await this.actor.update(plan.patch);
+            await scene[{green:"SetGreen",yellow:"SetYellow",red:"SetRed"}[plan.zone]]();
+            if (post) return await scene.postSceneTracker(plan.system);
+        } catch (error) {
+            ui.notifications.warn(error.message ?? error);
+        } finally { this._sceneTrackerBusy=false; }
+    }
+
     _onSetScene(event) {
         event.preventDefault();
-        let element = event.currentTarget;
-        let current = parseInt(element.dataset.num);
-        let greenCurrent = this.actor.system.greenSpace.current;
-        let greenSetting = this.actor.system.greenSpace.setting;
-        let yellowCurrent = this.actor.system.yellowSpace.current;
-        let yellowSetting = this.actor.system.yellowSpace.setting;
-        let redCurrent = this.actor.system.redSpace.current;
-        let redSetting = this.actor.system.redSpace.setting;
-
-        switch (element.dataset.color) {
-            case "green":
-                if (greenSetting == current && (yellowCurrent == 0 || redCurrent > 0 || yellowCurrent == yellowSetting)) {
-                    scene.SetYellow();
-                } else if (current < greenSetting && greenSetting == greenCurrent) {
-                    scene.SetGreen();
-                }
-                this.actor.update({ "system.greenSpace.current": current });
-                this.actor.update({ "system.yellowSpace.current": 0 });
-                this.actor.update({ "system.redSpace.current": 0 });
-                if (greenCurrent == current && yellowCurrent == 0) {
-                    scene.SceneReset(this.actor);
-                    scene.SetGreen();
-                    scene.SceneStatus(0, 0, 0, greenSetting, yellowSetting, redSetting);
-                } else {
-                    scene.SceneStatus(current, 0, 0, greenSetting - current, yellowSetting, redSetting);
-                }
-                break
-
-            case "yellow":
-                if ((greenCurrent < greenSetting || yellowCurrent == yellowSetting) && current != yellowSetting) {
-                    scene.SetYellow();
-                } else if (yellowSetting == current && yellowCurrent < yellowSetting) {
-                    scene.SetRed();
-                }
-                this.actor.update({ "system.yellowSpace.current": current });
-                this.actor.update({ "system.greenSpace.current": greenSetting });
-                this.actor.update({ "system.redSpace.current": 0 });
-                if (yellowCurrent == current && redCurrent == 0) {
-                    scene.SceneReset(this.actor);
-                    scene.SetGreen();
-                    scene.SceneStatus(0, 0, 0, greenSetting, yellowSetting, redSetting);
-                } else {
-                    scene.SceneStatus(greenSetting, current, 0, 0, yellowSetting - current, redSetting);
-                }
-                break
-
-            case "red":
-
-                if (redSetting == current && redCurrent != current) {
-                    scene.SetRed();
-                } else if (yellowCurrent < this.actor.system.yellowSpace.setting) {
-                    scene.SetRed();
-                }
-                this.actor.update({ "system.redSpace.current": current });
-                this.actor.update({ "system.yellowSpace.current": yellowSetting });
-                this.actor.update({ "system.greenSpace.current": greenSetting });
-                if (redCurrent == current) {
-                    scene.SceneReset(this.actor);
-                    scene.SetGreen();
-                    scene.SceneStatus(0, 0, 0, greenSetting, yellowSetting, redSetting);
-                } else {
-                    scene.SceneStatus(greenSetting, yellowSetting, current, 0, 0, redSetting - current);
-                }
-
-        }
+        const {color,num}=event.currentTarget.dataset;
+        return this._applySceneTracker(system=>sceneTrackerSelection(system,color,Number(num)),{post:true});
     }
 
-    //when changing the number of scene elements updates selected elements
     _onUpdateScene(event) {
         event.preventDefault();
-        scene.SceneReset(this.actor);
-        scene.SetGreen();
+        const select=event.currentTarget;
+        const number=select.value==="" ? NaN : Number(select.value);
+        return this._applySceneTracker(system=>sceneTrackerSettings(system,{zone:select.dataset.color,number}));
     }
 
-    //Set the scene tracker to one of the defaults from the books
     _onSceneTrackerSetting(event) {
         event.preventDefault();
-        let element = event.currentTarget;
-
-        switch (element.dataset.type) {
-            case "standard":
-                this.actor.update({ "system.greenSpace.setting": 2 });
-                this.actor.update({ "system.yellowSpace.setting": 4 });
-                this.actor.update({ "system.redSpace.setting": 2 });
-                break;
-            case "prolonged":
-                this.actor.update({ "system.greenSpace.setting": 3 });
-                this.actor.update({ "system.yellowSpace.setting": 5 });
-                this.actor.update({ "system.redSpace.setting": 3 });
-                break;
-            case "epic":
-                this.actor.update({ "system.greenSpace.setting": 1 });
-                this.actor.update({ "system.yellowSpace.setting": 3 });
-                this.actor.update({ "system.redSpace.setting": 4 });
-                break;
-        }
-        scene.SceneReset(this.actor);
-        scene.SetGreen();
+        const preset=event.currentTarget.dataset.type;
+        return this._applySceneTracker(system=>sceneTrackerSettings(system,{preset}));
     }
 
     get canEditSceneInitiative() {
@@ -1930,7 +1867,7 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
     }
 
     async handoffSceneTurn(id) {
-        if (!this.isEditable || !this.actor.isOwner || this.actor.type!=="scene" || this._handoffBusy) return;
+        if (!this.isEditable || !this.actor.isOwner || this.actor.type!=="scene" || this._handoffBusy || this._sceneTrackerBusy) return;
         const plan=sceneTurnTransition(this.actor.items,this.actor.system.activeInitiativeId,id);
         if (!plan) return;
         this._handoffBusy=true;
@@ -1949,24 +1886,11 @@ export default class SCRPGCharacterSheet extends foundry.appv1.sheets.ActorSheet
         } finally { this._handoffBusy=false; }
     }
 
-    //Disables and Enables the scene options
     _onSceneOptions() {
-        if (this.actor.system.options) {
-            this.actor.update({ "system.options": false })
-        } else {
-            this.actor.update({ "system.options": true })
-        }
+        if (this.canEditSceneTracker) return this.actor.update({"system.options":!this.actor.system.options});
     }
 
-    //Displays Scene in Chat
     _onDisplayScene() {
-        let greenCurrent = this.actor.system.greenSpace.current;
-        let greenSetting = this.actor.system.greenSpace.setting;
-        let yellowCurrent = this.actor.system.yellowSpace.current;
-        let yellowSetting = this.actor.system.yellowSpace.setting;
-        let redCurrent = this.actor.system.redSpace.current;
-        let redSetting = this.actor.system.redSpace.setting;
-
-        scene.SceneStatus(greenCurrent, yellowCurrent, redCurrent, greenSetting - greenCurrent, yellowSetting - yellowCurrent, redSetting - redCurrent);
+        if (this.canEditSceneTracker) return scene.postSceneTracker(this.actor.system);
     }
 }

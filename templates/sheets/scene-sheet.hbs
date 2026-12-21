@@ -31,35 +31,39 @@
         <button type="button" class="scene-options">{{#if actor.system.options}}Hide Settings{{else}}Tracker Settings{{/if}}</button>
       </div>{{/if}}
     </header>
-    {{#if actor.system.options}}{{#if editable}}
-      <div class="scrpg-plan-buttons">
-        <button type="button" class="scene-tracker-setting" data-type="standard">Standard</button>
-        <button type="button" class="scene-tracker-setting" data-type="prolonged">Prolonged</button>
-        <button type="button" class="scene-tracker-setting" data-type="epic">Epic</button>
+    <div class="scrpg-scene-clock-layout">
+      <div class="scrpg-scene-clock-controls">
+        {{#if actor.system.options}}{{#if editable}}
+        <div class="scrpg-plan-buttons">
+          <button type="button" class="scene-tracker-setting" data-type="standard">Standard</button>
+          <button type="button" class="scene-tracker-setting" data-type="prolonged">Prolonged</button>
+          <button type="button" class="scene-tracker-setting" data-type="epic">Epic</button>
+        </div>
+        {{/if}}{{/if}}
+        {{#each sceneTracker}}
+        <div class="scrpg-clock-band" data-zone="{{zone}}">
+          <h4>{{localize label}}</h4>
+          <div class="scrpg-clock-boxes">
+            {{#each spaces}}
+            <button type="button" class="set-scene" data-color="{{../zone}}" data-num="{{number}}"
+              aria-label="{{localize ../label}} step {{number}}" aria-pressed="{{marked}}"
+              {{#unless @root.editable}}disabled{{/unless}}>{{number}}</button>
+            {{else}}
+            <span>No spaces</span>
+            {{/each}}
+          </div>
+          {{#if @root.actor.system.options}}{{#if @root.editable}}
+          <label>Spaces
+            <select class="update-scene" data-scrpg-local data-color="{{zone}}" aria-label="{{localize label}} spaces">
+              {{#each options}}<option value="{{number}}" {{#if selected}}selected{{/if}}>{{number}}</option>{{/each}}
+            </select>
+          </label>
+          {{/if}}{{/if}}
+        </div>
+        {{/each}}
       </div>
-    {{/if}}{{/if}}
-    {{#*inline "clockBand"}}
-    <div class="scrpg-clock-band" data-zone="{{zone}}">
-      <h4>{{label}}</h4>
-      <div class="scrpg-clock-boxes">
-        {{#multiple band.setting}}
-          <button type="button" class="set-scene" data-color="{{../zone}}" data-num="{{@index}}"
-            aria-label="{{../label}} step {{@index}}" aria-pressed="{{#if (gte ../band.current @index)}}true{{else}}false{{/if}}"
-            {{#unless @root.editable}}disabled{{/unless}}>{{@index}}</button>
-        {{/multiple}}
-      </div>
-      {{#if @root.actor.system.options}}{{#if @root.editable}}
-        <label>Spaces
-          <select name="{{field}}" class="update-scene" data-color="{{zone}}">
-            {{#multiple 10}}<option value="{{@index}}" {{scrpgSelected ../band.setting @index}}>{{@index}}</option>{{/multiple}}
-          </select>
-        </label>
-      {{/if}}{{/if}}
+      {{> "systems/scrpg/templates/partials/scene-tracker-splash.hbs" bands=sceneTracker interactive=editable}}
     </div>
-    {{/inline}}
-    {{> clockBand label="Green" zone="green" field="system.greenSpace.setting" band=actor.system.greenSpace}}
-    {{> clockBand label="Yellow" zone="yellow" field="system.yellowSpace.setting" band=actor.system.yellowSpace}}
-    {{> clockBand label="Red" zone="red" field="system.redSpace.setting" band=actor.system.redSpace}}
   </section>
 
   <section class="scrpg-plan-panel" {{#if editable}}data-scene-initiative-drop{{/if}}>

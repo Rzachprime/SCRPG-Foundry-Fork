@@ -48,6 +48,7 @@ async function preloadHandlebarsTemplates() {
         "systems/scrpg/templates/partials/npc-abilities.hbs",
         "systems/scrpg/templates/partials/encounter-roster.hbs",
         "systems/scrpg/templates/partials/planning-difficulty.hbs",
+        "systems/scrpg/templates/partials/scene-tracker-splash.hbs",
         "systems/scrpg/templates/partials/npc-portrait.hbs",
         "systems/scrpg/templates/partials/npc-product-overview.hbs",
         "systems/scrpg/templates/partials/npc-compact-combat.hbs",
@@ -288,6 +289,3 @@ Handlebars.registerHelper("multiple", function (n, content) {
     }
     return result;
 });
-
-
-

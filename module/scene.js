@@ -1,3 +1,4 @@
+import {sceneTrackerBands} from "./scene-tracker.js";
 // Update documents directly, independent of whether the Actors sidebar is open.
 export async function SceneReset(actor) {
     return actor.update({
@@ -34,17 +35,13 @@ export function SetGreen() { return setScene("green"); }
 export function SetYellow() { return setScene("yellow"); }
 export function SetRed() { return setScene("red"); }
 
-export async function SceneStatus(gc = 0, yc = 0, rc = 0, gt = 0, yt = 0, rt = 0) {
+export function SceneStatus(gc = 0, yc = 0, rc = 0, gt = 0, yt = 0, rt = 0) {
+    const band = (current,remaining) => ({current,setting:Number(current)+Number(remaining)});
+    return postSceneTracker({greenSpace:band(gc,gt),yellowSpace:band(yc,yt),redSpace:band(rc,rt)});
+}
 
-    let chatData = {
-        gc: gc,
-        yc: yc,
-        rc: rc,
-        gt: gt,
-        yt: yt,
-        rt: rt
-    }
-
+export async function postSceneTracker(system) {
+    const chatData = {bands:sceneTrackerBands(system)};
     const messageTemplate = "systems/scrpg/templates/chat/scenestatus.hbs";
 
     let render = await foundry.applications.handlebars.renderTemplate(messageTemplate, chatData)
