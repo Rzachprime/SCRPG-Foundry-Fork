@@ -1,3 +1,5 @@
+import {GROUP_CAPACITY} from "./npcs/rules.js";
+
 const openPanels=new WeakMap();
 
 function node(tag,text="",attrs={}) {
@@ -31,7 +33,7 @@ function panelMarkup(theme) {
     const mode=node("select","",{"data-key":"mode"});
     mode.append(node("option","Fixed count",{value:"fixed"}),node("option","Per Hero",{value:"perHero"}));
     row.append(labeled("Quantity",mode),labeled("Count",node("input","",{
-        type:"number",min:"1",max:"99",step:"1",value:"1","data-key":"count"
+        type:"number",min:"1",max:String(GROUP_CAPACITY),step:"1",value:"1","data-key":"count"
     })));
     config.append(row);
     const recipeActions=node("div","",{class:"scrpg-env-minion-actions"});
@@ -42,7 +44,7 @@ function panelMarkup(theme) {
     const destination=node("section","",{class:"scrpg-env-panel"});
     destination.append(node("h3","Add to Scene"),
         labeled("Linked Scene",node("select","",{"data-key":"scene"})),
-        node("p","Adds Minions to the Scene roster. No tokens are placed on the map."));
+        node("p","One Minion links directly. A group of 2 to 12 becomes one Minion Control. No tokens are placed on the map."));
     const spawnActions=node("div","",{class:"scrpg-env-minion-actions"});
     spawnActions.append(node("button","Add Minions",{type:"button","data-minion-cmd":"add"}));
     destination.append(spawnActions,node("p","",{class:"scrpg-env-minion-status","aria-live":"polite","data-minion-status":""}));
@@ -61,7 +63,7 @@ function bindPanel(root,actions) {
     const status=root.querySelector("[data-minion-status]");
     const buttons=Object.fromEntries([...root.querySelectorAll("[data-minion-cmd]")].map(el=>[el.dataset.minionCmd,el]));
     let busy=false;
-    const draft=()=>actions.validate({minion:minion.value,mode:mode.value,count:count.value});
+    const draft=()=>Number(count.value)<=GROUP_CAPACITY ? actions.validate({minion:minion.value,mode:mode.value,count:count.value}) : null;
     const eligible=recipe=>Boolean(recipe && actions.options().some(doc=>doc.uuid===recipe.minion));
     const sceneIsLinked=()=>actions.scenes().some(doc=>doc.uuid===scene.value);
     const sync=()=>{
@@ -99,7 +101,7 @@ function bindPanel(root,actions) {
     scene.addEventListener("change",()=>{if(sceneIsLinked())actions.selectScene?.(scene.value);});
     buttons.save.addEventListener("click",guarded(async()=>{
         const recipe=draft();
-        if(!eligible(recipe))throw Error("Choose an available Minion and enter a count from 1 to 99.");
+        if(!eligible(recipe))throw Error("Choose an available Minion and enter a count from 1 to "+GROUP_CAPACITY+".");
         await actions.setRecipe(recipe);
         return "Recipe saved.";
     }));

@@ -27,7 +27,7 @@ async function exercise() {
     env.update=async patch=>{env.flags.scrpg.environmentMinionTemplates=patch["flags.scrpg.environmentMinionTemplates"];return env;};
     const scene=mk("Docks","scene",{heroCount:3,encounterLinks:[]});
     scene.update=async patch=>{scene.system.encounterLinks=patch["system.encounterLinks"];return scene;};
-    const minion=mk("Drone","singleMinion");
+    const minion=mk("Drone","singleMinion",{dieType:"d8"});
     const item={id:"twist",name:"Something Wicked",type:"environmentTwist",flags:{scrpg:{}},update:async patch=>{item.flags.scrpg.environmentSpawn=patch["flags.scrpg.environmentSpawn"];return item;}};
     env.items=new Map([[item.id,item]]);
     const actors=[env,scene,minion];
@@ -37,7 +37,12 @@ async function exercise() {
     globalThis.fromUuid=async uuid=>actors.find(actor=>actor.uuid===uuid);
     let dialog, closeDialog, opens=0;
     globalThis.foundry={utils:{randomID:()=>Math.random().toString(36).slice(2)},
-        documents:{Actor:{implementation:{canUserCreate:()=>true}}},
+        documents:{Actor:{implementation:{canUserCreate:()=>true,
+            create:async data=>{
+                const spawned={...mk("Group"+(actors.length-2),data.type,data.system),...data};
+                actors.push(spawned);
+                return spawned;
+            }}}},
         applications:{api:{DialogV2:{input:async()=>({minion:minion.uuid,mode:"perHero",count:"2"}),
             wait:async opts=>{
                 opens++;
@@ -70,7 +75,8 @@ async function exercise() {
     const click=(scope,text)=>[...scope.querySelectorAll("button")].find(button=>button.textContent===text).click();
     click(root,"Add to Scene…");
     await tick();
-    assert(scene.system.encounterLinks.find(link=>link.uuid===minion.uuid)?.count===6,"Per-Hero spawn did not reach the Scene roster");
+    assert(scene.system.encounterLinks.find(link=>link.uuid==="Actor.Group1")?.count===1 &&
+        actors.get("Group1")?.system.memberCards.length===6,"Per-Hero spawn needs one linked six-member Minion Control");
     const twist=root.querySelector("[data-environment-twist-spawn]");
     assert(twist.querySelectorAll("button").length===1,"Twist row must have only one Minions button");
     click(twist,"Minions");
@@ -95,7 +101,8 @@ async function exercise() {
     assert(dialog.querySelector("[data-key=count]").value==="2","The saved recipe was not restored");
     click(dialog,"Add Minions");
     await tick();
-    assert(scene.system.encounterLinks.find(link=>link.uuid===minion.uuid)?.count===12,"Twist spawn did not increment the Scene roster");
+    assert(scene.system.encounterLinks.find(link=>link.uuid==="Actor.Group2")?.count===1 &&
+        actors.get("Group2")?.system.memberCards.length===6,"Twist spawn did not link a six-member Minion Control");
     const countField=dialog.querySelector("[data-key=count]");
     countField.value="3";
     countField.dispatchEvent(new Event("input"));
@@ -103,7 +110,7 @@ async function exercise() {
     click(dialog,"Clear Recipe");
     await tick();
     assert(!item.flags.scrpg.environmentSpawn,"Clear did not remove the recipe");
-    assert(scene.system.encounterLinks.find(link=>link.uuid===minion.uuid)?.count===12,"Clear removed existing Scene Minions");
+    assert(scene.system.encounterLinks.find(link=>link.uuid==="Actor.Group2")?.count===1,"Clear removed existing Scene Minions");
     click(dialog,"Close");
     await tick();
     globalThis.game.user.isGM=false;
@@ -114,7 +121,7 @@ async function exercise() {
 test("rendered Environment setup notices Scene links and runs normal and Twist spawns",{
     skip:!process.env.SCRPG_CHROMIUM_PATH,timeout:19000
 },async()=>{
-    const names=["environment-scene-setup.js","environment-minion-panel.js","sheets/environment-sheet.js","environment-spawns.js","twist-logs.js","adventure-gm-notes.js","campaign-journal.js","linked-foundry-scenes.js","encounter-planning.js","doomsday-initiative.js","scene-initiative.js","challenge-resolution.js"];
+    const names=["environment-scene-setup.js","environment-minion-panel.js","sheets/environment-sheet.js","environment-spawns.js","twist-logs.js","adventure-gm-notes.js","campaign-journal.js","linked-foundry-scenes.js","encounter-planning.js","doomsday-initiative.js","scene-initiative.js","challenge-resolution.js","npcs/rules.js","npcs/group-member-cards.js","npcs/combat-modifiers.js"];
     const scripts=Object.fromEntries(await Promise.all(names.map(async name=>["/"+name,await readFile(new URL("../module/"+name,import.meta.url),"utf8")])));
     const driver="("+exercise.toString()+")().then(()=>document.querySelector('output').textContent='OK',error=>document.querySelector('output').textContent=error.message);";
     const server=createServer((req,res)=>{

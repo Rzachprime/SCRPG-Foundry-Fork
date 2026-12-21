@@ -1,6 +1,7 @@
 import {canActivateFoundryScene} from "./linked-foundry-scenes.js";
 import {CHALLENGE_TYPES,effectiveChallengeType} from "./challenge-resolution.js";
 import {isDoomsdayDevice} from "./doomsday-initiative.js";
+import {groupOccupancy} from "./npcs/rules.js";
 import {rosterInitiativeActorUuids} from "./scene-initiative.js";
 export const DIFFICULTY = Object.freeze(["easy","moderate","difficult"]);
 
@@ -64,9 +65,12 @@ export async function encounterGroups(actor, resolve, user) {
         try { target=await resolve(row.uuid); } catch { /* A linked entity was deleted or is unavailable. */ }
         const label=encounterGroup(actor.type,target);
         const canOpen=label && target.testUserPermission(user,"LIMITED");
+        const isSceneMinionControl=Boolean(canOpen && target.type==="minionGroup" && target.flags?.scrpg?.sceneMinionControl);
         return {...row,group:canOpen ? label : "Unavailable",name:canOpen ? target.name : "Missing or unavailable link",canOpen,
             canAddInitiative:Boolean(canOpen && canAddRosterInitiative(actor,target,user)),
             inInitiative:inInitiative.has(row.uuid),
+            isSceneMinionControl, minionControlSize:isSceneMinionControl
+                ? groupOccupancy(target.system?.counts,target.system?.defeatedCount) : null,
             challengeTypeLabel:canOpen && label==="Challenges" ? CHALLENGE_TYPES[effectiveChallengeType(target.system ?? {})] : "",
             foundryScene:canOpen && label==="Foundry Scenes",
             activatable:Boolean(canOpen && user.isGM && actor.type==="adventure" && canActivateFoundryScene(target)),

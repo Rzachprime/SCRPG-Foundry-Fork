@@ -1,6 +1,7 @@
 import {attachPrivatePlanningNotes} from "./twist-logs.js";
 import {canUseEnvironmentSpawnMinion,spawnEnvironmentMinion} from "./environment-spawns.js";
 import {openEnvironmentMinionPanel} from "./environment-minion-panel.js";
+import {GROUP_CAPACITY} from "./npcs/rules.js";
 import {environmentThemeName} from "./sheets/environment-sheet.js";
 
 const envSelected=new WeakMap();
@@ -14,6 +15,10 @@ const spawnErrors={
     "invalid-count":"Enter a count from 1 to 99.", "invalid-hero-count":"Set a valid Hero count on the Scene.",
     "no-heroes":"The linked Scene has zero Heroes; no Minions were added.", "count-limit":"A Scene roster row can hold at most 99 Minions.",
     "invalid-roster":"Check the linked Scene roster for invalid or duplicate rows.", "link-limit":"The linked Scene roster is full.",
+    "group-limit":"A Minion Control holds up to "+GROUP_CAPACITY+" Minions. Send a smaller batch.",
+    "invalid-die":"Set the source Minion’s die rating before sending a group.",
+    "cannot-create-group":"The GM needs permission to create a Minion Control Actor.",
+    "group-not-created":"The Minion Control could not be created.",
     "busy":"A spawn is already being added to this Scene.", "update-unverified":"Check the Scene roster before trying again."
 };
 const linkCap=24;
@@ -75,11 +80,11 @@ async function spawnDialog(title,options,initial) {
     content.append(selectField("minion","Minion",options.map(doc=>[doc.uuid,doc.name]),initial?.minion),
         selectField("mode","Quantity", [["fixed","Fixed count"],["perHero","Per Hero"]],initial?.mode),
         label("label","Count"));
-    content.lastElementChild.append(label("input","",{name:"count",type:"number",min:"1",max:"99",step:"1",value:String(initial?.count ?? 1),required:""}));
+    content.lastElementChild.append(label("input","",{name:"count",type:"number",min:"1",max:String(GROUP_CAPACITY),step:"1",value:String(initial?.count ?? 1),required:""}));
     const input=await selector().input({window:{title},content:content.outerHTML,ok:{label:title},rejectClose:false});
     if (!input) return;
     const recipe=environmentSpawnRecipe(input);
-    if (!recipe || !options.some(doc=>doc.uuid===recipe.minion)) throw Error("Choose an available Minion and enter a count from 1 to 99.");
+    if (!recipe || recipe.count>GROUP_CAPACITY || !options.some(doc=>doc.uuid===recipe.minion)) throw Error("Choose an available Minion and enter a count from 1 to "+GROUP_CAPACITY+".");
     return recipe;
 }
 

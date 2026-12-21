@@ -235,8 +235,10 @@ test("Scene and Adventure templates render linked sections and the selected diff
     arena.isOwner=true;
     docs[0].system={challengeType:"easy"};
     let device={...mock("challenge","Collapse Ray"),system:{challengeType:"doomsday"}};
-    docs.push(device);
-    arena.system.encounterLinks.push({uuid:device.uuid,count:1});
+    const group={...mock("minionGroup","Nuke Ghost Control"),system:{counts:{d8:6},defeatedCount:1},
+        flags:{scrpg:{sceneMinionControl:{sceneUuid:arena.uuid}}}};
+    docs.push(device,group);
+    arena.system.encounterLinks.push({uuid:device.uuid,count:1},{uuid:group.uuid,count:1});
     arena.isOwner=true;
     const hero=mock("hero","Beacon");
     arena.items=[{id:"hero",type:"initiativeActor",name:"Old Name",system:{acted:false,actorUuid:hero.uuid}},
@@ -273,6 +275,8 @@ test("Scene and Adventure templates render linked sections and the selected diff
     assert.match(scene,/Collapse Ray<\/button>[\s\S]*?class="scrpg-encounter-challenge-type">Doomsday Device<\/small>/);
     assert.match(scene,/title="Add Collapse Ray to Initiative Tracker[^"]*"[^>]*>[\s\S]*?fa-plus/);
     assert.doesNotMatch(scene,/Add Open the floodgate to Initiative Tracker/);
+    assert.match(scene,/Nuke Ghost Control<\/button>[\s\S]*?title="Minions in this Minion Control">7 Minions/);
+    assert.doesNotMatch(scene,/aria-label="Count for Nuke Ghost Control"/);
     assert.equal(scene.match(/Current Scene and Environment/g)?.length,1);
     assert.match(scene,/data-scene-initiative-id="self"[^>]*>[\s\S]*?Current Scene and Environment/);
     assert.match(scene,/data-scene-initiative-command="active"[^>]+aria-label="Make Glass Regent active"/);
