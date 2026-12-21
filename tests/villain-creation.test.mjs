@@ -150,7 +150,9 @@ test("wizard renders every step with current native templates and reaches both e
  assert.match(steps[4], /Villainous Mastery/);
  assert.match(steps[5], /Calculate &amp; Apply Health/);
  assert.match(steps[6], /data-note="appearance"/);
- for(const markup of steps) assert.match(markup, /Core Rulebook/);
+ for(const markup of steps) assert.match(markup, /Core Rulebook for the full character creation rules[\s\S]*not the complete rules\.<\/p>\s*<nav/);
+ const heroTemplate=await readFile(href("templates/apps/hero-creation.hbs"),"utf8");
+ assert.match(heroTemplate, /Core Rulebook for the full character creation rules[\s\S]*not the complete rules\.<\/p>\s*<nav/);
  const css=[pathToFileURL(nativeCss),...["dist/hero-creation.css","dist/villain-creation.css",
      "dist/fonts/polymath/polymath.css"].map(href)].map(url=>'<link rel="stylesheet" href="'+url.href+'">').join("");
  const dir=await mkdtemp(join(tmpdir(),"scrpg-villain-creation-"));

@@ -38,6 +38,11 @@
 }
 .scrpg-hero-creation .hero-create-banner p { font-weight:650; }
 .scrpg-hero-creation .hero-create-banner button { display:block; margin:.25rem 0 0 auto; background:#fff0d9; color:var(--hero-create-ink); }
+.scrpg-hero-creation .hero-create-wizard .hero-create-rules-notice {
+    padding:.32rem .44rem;
+    background:var(--hero-create-cream);
+    border-inline-start:.22rem solid var(--hero-create-blue);
+}
 .scrpg-hero-creation .hero-create-tabs { display:flex; flex-wrap:wrap; gap:.27rem; }
 .scrpg-hero-creation .hero-create-tabs button { padding:.12rem .55rem; border:1px solid var(--hero-create-edge); background:#f9e3c7; }
 .scrpg-hero-creation .hero-create-tabs button[aria-pressed="true"] { background:var(--hero-create-red); color:#fff; }

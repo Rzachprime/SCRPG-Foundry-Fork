@@ -3,6 +3,7 @@
 .scrpg-villain-creation .window-content { min-block-size:0; overflow:auto; }
 .scrpg-villain-creation .villain-create-wizard {
     --hero-create-paper:#eeebed;
+    --hero-create-cream:#fbf7fa;
     --hero-create-ink:#241d26;
     --hero-create-edge:#826876;
     --hero-create-red:#792638;
@@ -58,11 +59,6 @@
     color:#fff;
 }
 .scrpg-villain-creation .hero-create-source-list button[aria-pressed="true"] { background:#e5d7ed; }
-.scrpg-villain-creation .villain-create-reference {
-    padding:.32rem .44rem;
-    background:#fbf7fa;
-    border-inline-start:.2rem solid var(--hero-create-blue);
-}
 .scrpg-villain-creation .villain-create-actions { display:flex; flex-wrap:wrap; gap:.35rem; }
 .scrpg-villain-creation .villain-create-fields {
     display:grid;

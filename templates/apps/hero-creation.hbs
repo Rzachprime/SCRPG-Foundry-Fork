@@ -6,6 +6,7 @@
     <div><p>Sentinel Comics RPG</p><h1>Hero Creation</h1></div>
     <div><strong>{{name}}</strong><button type="button" data-action="refresh" {{#if busy}}disabled{{/if}}>Refresh Library</button></div>
   </header>
+  <p class="hero-create-rules-notice"><strong>Use the Core Rulebook for the full character creation rules.</strong> The steps below are a guide, not the complete rules.</p>
   <nav class="hero-create-tabs" aria-label="Creation steps">
     {{#each tabs}}
     <button type="button" data-action="heroCreationTab" data-creation-tab="{{id}}" aria-pressed="{{active}}" {{#if @root.busy}}disabled{{/if}}>{{title}}</button>

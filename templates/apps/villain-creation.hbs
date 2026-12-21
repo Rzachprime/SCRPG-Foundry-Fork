@@ -7,10 +7,10 @@
     <div><p>Sentinel Comics RPG</p><h1>Villain Creation</h1></div>
     <div><strong>{{actorName}}</strong><button type="button" data-action="villainRefresh">Refresh Library</button></div>
   </header>
+  <p class="hero-create-rules-notice"><strong>Use the Core Rulebook for the full character creation rules.</strong> The steps below are a guide, not the complete rules.</p>
   <nav class="hero-create-tabs" aria-label="Villain creation steps">
     {{#each tabs}}<button type="button" data-action="villainStep" data-step="{{id}}" aria-pressed="{{active}}">{{title}}</button>{{/each}}
   </nav>
-  <p class="villain-create-reference">Use the <strong>Core Rulebook ({{step.ref}})</strong> for the full rules, including how many options to choose. For supplemental entries, check the listed source.</p>
   {{#if feedback}}<p class="hero-create-feedback" role="status">{{feedback}}</p>{{/if}}
   <div class="hero-create-spread{{#unless step.kind}} hero-create-red-only{{/unless}}">
     {{#if step.kind}}
@@ -30,7 +30,7 @@
     </aside>
     {{/if}}
     <main class="hero-create-detail" aria-label="{{step.title}} details">
-      <p class="hero-create-detail-note">{{step.note}}</p>
+      <p class="hero-create-detail-note">{{step.note}} <strong>Core Rulebook, {{step.ref}}.</strong> For supplemental entries, check the listed source.</p>
       {{#if profile}}
       <section class="hero-create-panel">
         <header class="hero-create-profile">
